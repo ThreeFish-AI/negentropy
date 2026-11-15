@@ -172,3 +172,13 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [jev--src-03-alert-triage-workflow.png](./agent-infra/jev--src-03-alert-triage-workflow.png) | 博客〈Workflow evals〉节配图「最简单的一个 workflow」（2048×704，安全告警分诊四段流水线） | 同上 | 剥未命中像素的 tRNS 索引（103 KiB） |
 | [jev--src-04-accuracy-vs-cost.png](./agent-infra/jev--src-04-accuracy-vs-cost.png) | 博客〈Workflow evals〉节配图 "Average of 4 workflows: accuracy vs cost"（1672×918，workflow/prompt 散点与前沿） | 同上 | 原样（29 KiB） |
 | [jev--src-05-kev-jev-accuracy.png](./agent-infra/jev--src-05-kev-jev-accuracy.png) | [kev README @58d9438](https://github.com/jaredpalmer/kev/blob/58d9438/docs/kev-family.png) 配图 "Accuracy by source for Kev and Jev"（2380×1615，11 源哑铃图） | Apache-2.0 | 原样（263 KiB，RGBA 全不透明） |
+
+### agent-infra · Skill Adapter 精读（[240](../../research/agent-infra/240-skill-adapter.md)）
+
+抓取基准：arXiv:2611.17007v1 HTML 版（2026-11-12 发布，抓取日期 2026-11-15），论文题名《Skill Adapter: Personalized Modification and Online Routing of General-Purpose Skills》（Qijia Zhuang 等）。原论文基于 arXiv.org 非独占分发许可（non-exclusive license to distribute），经用户 2026-11-15 明示指令（保留信源高价值原图例与图解说明）入库，署名「arXiv:2611.17007，仅作学习引用」。单图 ≤ 1280 KiB，原样入库。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [skill-adapter--src-01-user-requirements-influence.png](./agent-infra/skill-adapter--src-01-user-requirements-influence.png) | 论文 Figure 1（960×704，用户要求对技能选择与流程编排的影响） | arXiv:2611.17007，仅作学习引用（用户授权 2026-11-15） | 原样（157 KiB） |
+| [skill-adapter--src-02-framework-architecture.png](./agent-infra/skill-adapter--src-02-framework-architecture.png) | 论文 Figure 2（4040×2088，Skill Adapter 总体系统架构与双轨 GRPO 闭环） | 同上 | 原样（936 KiB） |
+| [skill-adapter--src-03-scaling-and-training.png](./agent-infra/skill-adapter--src-03-scaling-and-training.png) | 论文 Figure 3（972×328，千级技能池扩展与修改/路由双策略训练收敛曲线） | 同上 | 原样（49 KiB） |
