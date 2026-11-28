@@ -1,7 +1,7 @@
 ---
 last_update:
   author: Aurelius Huang
-  as-of: 2026-11-05
+  as-of: 2026-11-29
 ---
 
 # 研究文献总览
@@ -84,6 +84,7 @@ last_update:
 | [Jev 精读与通俗拆解](./agent-infra/200-jev-system-one-model.md) | TypeSafe「System One Model」四机制：闭合输出空间 × 共享读·隔离问 × 校准概率与 confidence（adapter 固定公式，读数≠概率）× 快慢分工；上游 Jev 1.14.0（images/Box/262k）两说并陈，官方口径与第三方实测逐项对账（193.6× 复算仅 97.8×、校准领地：分布内 ECE 0.031 / 密封集 0.220、JevBench v1.8 三线）；含纯标准库原型 S1–S11 + B1–B5 破坏实验与 laya 复刻归档实测，字数门 6000 |
 | [Agent Skills 开放标准精读与通俗拆解](./agent-infra/230-agent-skills-standard.md) | agentskills.io 精读（钉 69ef37e9 + 四家客户端口径实测）：三级渐进披露记账、description 独扛路由与触发评测法、规范↔参考实现↔客户端十三处分歧、四家对照表；配套 agent_skills_lab4.py（X1–X5）与 agent_skills_lab2.py（补充 X1/X3/X4/X5）两组破坏实验 |
 | [客户域 Agent Long Memory · 2027 产品规划](./agent-infra/230-customer-domain-long-memory-2027-planning.md) | Context Layer 客户域（tenant / user 两级）长期记忆的年度产品规划：5 条能力线 × 18 个功能点（写入沉淀 / 治理合规 / 读取注入 / 可见可改与运营 / 评估与扩展），含用户场景、验收标准、Gate-0 + 四个季度里程碑、成功指标与待决策项；不含人力与成本估算 |
+| [Slack「AI in Slack」精读与通俗拆解](./agent-infra/256-slack-ai-in-slack.md) | Slack Developer Docs「AI in Slack」分区 32 页（2026-11-28 快照，功能使用口径）精读：五条入口选路与起步（造 Agent、用 AI 造 Slack 应用、给 Slackbot 加本事、MCP 连通、workflow 与 Agentforce 等其他集成）；Agent 会话状态机（processing 须显式置回 active、一小时超时兜底、停止按钮依赖订阅事件）、上下文取用与流式十分钟对整段发送、Slack Code 的 code channel 生命周期（上下文条 5 项整组替换、session_id 幂等、带摘要归档）、MCP 两个方向（Slack MCP Server 与 Slackbot MCP Client：接入条件、四种鉴权、授权与 60 秒超时、每人 5 个 server）、渐进信任；硬限制速查、四条底层规律与批判边界（全为厂商自述、无实验、文档内部不一致）；配套 [slack_ai_lab.py](./agent-infra/assets/slack_ai_lab.py)（五机制、D1–D5 破坏实验、`--count` 字数门）与 1 张 archify 能力地图；字数门 5000 内（4893，去链接口径 4871） |
 
 ## 六、自进化与工具 · `self-evolution/`
 
