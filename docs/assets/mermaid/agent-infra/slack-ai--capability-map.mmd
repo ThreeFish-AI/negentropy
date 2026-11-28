@@ -1,0 +1,17 @@
+%% source: docs/research/agent-infra/256-slack-ai-in-slack.md §2 全貌概览（信源：Slack Developer Docs「AI in Slack」分区 2026-11-28 快照的索引页五分类，与 MCP overview、Slack MCP server overview、Connecting an MCP server to the Slackbot MCP Client 三页）
+%% slug: agent-infra/slack-ai--capability-map
+%% type: architecture
+%% derived: docs/assets/architecture/agent-infra/slack-ai--capability-map.html
+flowchart LR
+    BUILD["用 AI 造 Slack 应用<br/>编码助手 + Skills 插件"] -.->|"造 Agent"| APP["Agent 应用<br/>会话状态机 · 响应环"]
+    APP -->|"订阅与回复"| WS["Slack 工作区<br/>频道 · DM · canvas"]
+    CLIENT["外部 AI 客户端<br/>Claude Code · Cursor 等"] -->|"OAuth 用户令牌"| MCP["Slack MCP Server<br/>mcp.slack.com/mcp · Slack 提供工具"]
+    MCP -->|"工具由 Slack 提供"| WS
+    BOT["Slackbot<br/>Slack 自带的助手 · 外部提供工具"] -->|"授权后调用"| EXT["外部 MCP server<br/>工单 · 知识库等"]
+    SKILL["Slackbot 技能<br/>markdown 指令"] -.->|"加本事"| BOT
+    OTHER["其他集成<br/>workflow · Agentforce 等"] -.->|"放进 workflow 等"| WS
+    subgraph SLACK["Slack 平台"]
+        MCP
+        WS
+        BOT
+    end
