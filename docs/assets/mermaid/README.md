@@ -12,7 +12,7 @@
 > `docs/research/agent-harness/` 的五层 Harness 精读、并发独立重学（176）、AI Native 手册精读（180）、Hermes Agent 精读（190）与 Agent-Reflex 精读（252，下表 `agent-harness/` 分节）、
 > `docs/research/self-evolution/` 的 Dream-RSI 精读（下表 `self-evolution/` 分节）、
 > `docs/research/agent-infra/` 的 Agent Skills 规范精读（230）与 Jev（System One 决策模型）精读（下表 `agent-infra/` 分节）、
-> `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/video-production/` 的 MoneyPrinterTurbo 精读（256，下表 `video-production/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
+> `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/video-production/` 的 MoneyPrinterTurbo 精读（257，下表 `video-production/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
 > `docs/reference/cognizes/`（已退役遗产），**不在此管线**，原地保留渲染。
 
 ## 约定
@@ -357,11 +357,11 @@
 | [pai--closed-loop-elements](./physical-ai/pai--closed-loop-elements.mmd) | [251 §3](../../research/physical-ai/251-physical-ai-monograph.md) | workflow | ✓ | done | 闭环四要素：物理世界→感知估计→世界模型→决策控制→执行器主链，物理后果读回经上方通道闭合环；数据与仿真底座以部署期飞轮（虚线）回流世界模型；三卡：三尺度反馈/环经物理世界闭合/判据四推论；candidate JSON 入 `docs/diagrams/pai--closed-loop-elements/` |
 | [pai--methodology-stack](./physical-ai/pai--methodology-stack.mmd) | [251 §5](../../research/physical-ai/251-physical-ai-monograph.md) | architecture | ✓ | done | Part II 技术栈三层落位：数据与仿真层（Ch3 感知/Ch4 数据仿真）供料基础模型层（Ch5 世界模型/Ch6 操作/Ch7 全身运动），智能体与硬件层（Ch8/Ch9）承载执行并回到物理世界闭环；三卡：供料链/四要素落位/闭环出口；candidate JSON 入 `docs/diagrams/pai--methodology-stack/` |
 
-### video-production/（docs/research/video-production/ 的 MoneyPrinterTurbo 精读（256））
+### video-production/（docs/research/video-production/ 的 MoneyPrinterTurbo 精读（257））
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| [mpt--pipeline](./video-production/mpt--pipeline.mmd) | [256 §2](../../research/video-production/256-moneyprinterturbo.md) | workflow | ✓ | done | 流水线总览：阶段放列（生成文字 → 配音定时长 → 取料与合成），谱系放泳道（输入与预检 / 大模型仅两处调用 / 配音与素材服务 / 确定性程序）；预检通过才开工，大模型只写文案与搜索词，配音的真实长度流向素材站、词时间流向字幕，素材取够即停后进入拼接与终渲；三卡：配音定时长 / 素材取够即停 / 失败留得住；candidate JSON 入 `docs/diagrams/mpt--pipeline/`；finalize showcase 四门回执与双主题 PNG 入库（2026-11-28） |
+| [mpt--pipeline](./video-production/mpt--pipeline.mmd) | [257 §2](../../research/video-production/257-moneyprinterturbo.md) | workflow | ✓ | done | 流水线总览：阶段放列（生成文字 → 配音定时长 → 取料与合成），谱系放泳道（输入与预检 / 大模型仅两处调用 / 配音与素材服务 / 确定性程序）；预检通过才开工，大模型只写文案与搜索词，配音的真实长度流向素材站、词时间流向字幕，素材取够即停后进入拼接与终渲；三卡：配音定时长 / 素材取够即停 / 失败留得住；candidate JSON 入 `docs/diagrams/mpt--pipeline/`；finalize showcase 四门回执与双主题 PNG 入库（2026-11-28） |
 
 ### 原地保留（无 archify 对应类型 / 不在本管线）
 

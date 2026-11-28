@@ -109,7 +109,7 @@ last_update:
 | 文档 | 主旨 |
 |:---|:---|
 | [视频动效建模与 Web 可视化搭建工具全景调研](./video-production/160-video-motion-modeling-web-visual-tooling.md) | 以现役 Remotion 科普视频管线为基线的全网与 GitHub 全景调研（54+9 候选、四路深评、87 条主张双反驳核验）：A 轨 `@remotion` 官方增强簇即刻提升表达力、B 轨 HyperFrames（Apache-2.0、agent 原生）平行试点、C 轨 Cavalry/Jitter→Lottie 设计师资产管线，附四道击穿门评估框架、迁移成本口径与 POC 验收清单 |
-| [MoneyPrinterTurbo 精读与通俗拆解](./video-production/256-moneyprinterturbo.md) | 开源 AI 短视频生成器精读（GitHub 仓库，钉 commit `86f89116f`，2026-11-28，MIT）：一条以配音长度为基准的流水线，做视频时大模型只写文案与搜索词（回包清洗、JSON 解析回退、截断即拒收），先合成配音并按落盘文件量时长，字幕用词时间拼回整句（全有或全无，不自动回退听写），库存素材每词只搜一页、取够即停，画面经切片、排序、补齐、适配画布四步拼接、不够再循环；五规律、两争议、五条没有证明的事；配套 [moneyprinter_turbo_lab.py](./video-production/assets/moneyprinter_turbo_lab.py)（纯标准库原型与破坏实验）与 1 张 archify 流水线图；字数门 6000（实测 5994） |
+| [MoneyPrinterTurbo 精读与通俗拆解](./video-production/257-moneyprinterturbo.md) | 开源 AI 短视频生成器精读（GitHub 仓库，钉 commit `86f89116f`，2026-11-28，MIT）：一条以配音长度为基准的流水线，做视频时大模型只写文案与搜索词（回包清洗、JSON 解析回退、截断即拒收），先合成配音并按落盘文件量时长，字幕用词时间拼回整句（全有或全无，不自动回退听写），库存素材每词只搜一页、取够即停，画面经切片、排序、补齐、适配画布四步拼接、不够再循环；五规律、两争议、五条没有证明的事；配套 [moneyprinter_turbo_lab.py](./video-production/assets/moneyprinter_turbo_lab.py)（纯标准库原型与破坏实验）与 1 张 archify 流水线图；字数门 6000（实测 5994） |
 
 ---
 
