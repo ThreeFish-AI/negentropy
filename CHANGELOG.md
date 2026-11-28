@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### MoneyPrinterTurbo 精读入库（256，I-261，2026-11-29）
+
+- 新增 `docs/research/video-production/256-moneyprinterturbo.md`：开源短视频生成器 MoneyPrinterTurbo（GitHub 仓库钉 commit `86f89116f`，MIT）首读：以配音长度为基准的流水线，做视频时大模型只写文案与搜索词、先合成配音并按落盘文件量时长、字幕由词时间拼回整句（全有或全无）、库存素材取够即停、画面切片排序补齐四步；五规律、两争议、五条没有证明的事；字数门 6000（实测 5994）。
+- 新增配套原型 `assets/moneyprinter_turbo_lab.py`（纯标准库确定性，八场景 selftest 全绿，E1–E9 破坏实验实测退化：按最后一个词计时少备 1 秒、全量乱序同源重复 1→3、切片不反推速度 10→19 片或跳过 22.5 秒源画面、去预检先花 4 次外部调用）与 `--count` 字数门。
+- 新增 archify 图 `mpt--pipeline`（workflow，candidate JSON 入 `docs/diagrams/`，finalize showcase 四门回执与双主题 PNG 入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
+- 信源原图沉淀：仓库 README「界面预览」两张截图（网页界面、HTTP 接口文档页，MIT，仅 JPG→PNG 格式转换）入 [source-figures/video-production/](./docs/assets/source-figures/video-production/)；[readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 同步登记。
+
 ### claude-code-harness 系列片头空白压缩与配音提速 1.25×（I-255，2026-11-08）
 
 - 片头：20 集 `video/src/timing.json` 的 `leadInSec` 23.5→18.7，口播收声到正文起声由约 5s 压到约 1s（ch01 实测 1.03s）；片头组件字节不变，26 路径孪生门与旧系列五集不受影响。

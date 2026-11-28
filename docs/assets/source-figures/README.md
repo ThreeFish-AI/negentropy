@@ -172,3 +172,12 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [jev--src-03-alert-triage-workflow.png](./agent-infra/jev--src-03-alert-triage-workflow.png) | 博客〈Workflow evals〉节配图「最简单的一个 workflow」（2048×704，安全告警分诊四段流水线） | 同上 | 剥未命中像素的 tRNS 索引（103 KiB） |
 | [jev--src-04-accuracy-vs-cost.png](./agent-infra/jev--src-04-accuracy-vs-cost.png) | 博客〈Workflow evals〉节配图 "Average of 4 workflows: accuracy vs cost"（1672×918，workflow/prompt 散点与前沿） | 同上 | 原样（29 KiB） |
 | [jev--src-05-kev-jev-accuracy.png](./agent-infra/jev--src-05-kev-jev-accuracy.png) | [kev README @58d9438](https://github.com/jaredpalmer/kev/blob/58d9438/docs/kev-family.png) 配图 "Accuracy by source for Kev and Jev"（2380×1615，11 源哑铃图） | Apache-2.0 | 原样（263 KiB，RGBA 全不透明） |
+
+### video-production · MoneyPrinterTurbo 精读（[256](../../research/video-production/256-moneyprinterturbo.md)）
+
+抓取基准：仓库 `harry0703/MoneyPrinterTurbo` commit `86f89116f`（2026-11-28，MIT）下 `docs/webui.jpg`、`docs/api.jpg`，即 README「界面预览」的两张截图（界面标注 v1.3.2，比所据版本旧，正文图注已写明差异）；JPG 经 `sips` 仅做格式转换，像素未改，RGB 无透明；逐图署名与 SHA 固定链接见 [256 正文](../../research/video-production/256-moneyprinterturbo.md)。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [mpt--src-01-webui.png](./video-production/mpt--src-01-webui.png) | README「界面预览」第 1 张图 `docs/webui.jpg`（2550×1776，网页界面四栏设置截图，blob `6d64c116`） | MIT | JPG→PNG（828 KiB） |
+| [mpt--src-02-api.png](./video-production/mpt--src-02-api.png) | README「界面预览」第 2 张图 `docs/api.jpg`（2510×1950，HTTP 接口文档页 15 个端点截图，blob `8af1670e`） | MIT | JPG→PNG（823 KiB） |

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "976b0cc1-4cdd-41f2-9d04-756ebd882303",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/handfish/docs/diagrams/mpt--pipeline/mpt--pipeline.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/handfish/docs/assets/architecture/video-production/mpt--pipeline.html",
+  "specification": {
+    "sha256": "1121dba24d5ebebc050ff9755a62e497ca37d33398a3ee30ffb3b55c31501405",
+    "bytes": 4430
+  },
+  "artifact": {
+    "sha256": "2f8fc1c4331c6edb389322272d71df99ab231b727e8fc83498c57fbc62eec42e",
+    "bytes": 757254
+  }
+}
