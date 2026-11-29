@@ -130,6 +130,17 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [trustworthy-rsi--fig9-three-level-comparison.png](./self-evolution/trustworthy-rsi--fig9-three-level-comparison.png) | 论文 Fig.9（chap7.2_figure.png，2029×739） | 版权归原作者，仅作学习引用 | 原样（576 KiB） |
 | [trustworthy-rsi--fig10-application-settings.png](./self-evolution/trustworthy-rsi--fig10-application-settings.png) | 论文 Fig.10（assets/chap8_figure.png，原图 1667×766） | 版权归原作者，仅作学习引用 | 等比降采样 1440px（1195 KiB） |
 
+### self-evolution · SkillCycle 精读（[258](../../research/self-evolution/258-skillcycle.md)）
+
+抓取基准为 [arXiv:2610.09430v1](https://arxiv.org/html/2610.09430v1) HTML 版（2026-11-28 curl 快照）；图件取 HTML 版引用的原始 PNG 与 SVG，fig3 超单图体积门等比降采样到 1400px（无内容改动）；论文许可 CC BY 4.0。原文图 1 为概念示意（题注自述非实测轨迹），原文图 4 与图 5 的读数已由正文表格承载，三者不入库。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [skillcycle--fig2-architecture.png](./self-evolution/skillcycle--fig2-architecture.png) | 论文 Fig.2（skillcycle_architecture.png，1705×947） | CC BY 4.0 | 原样（375 KiB） |
+| [skillcycle--fig3-trajectory.png](./self-evolution/skillcycle--fig3-trajectory.png) | 论文 Fig.3（trajectory_step_by_step.png，原图 1705×947） | CC BY 4.0 | 等比降采样 1400px（912 KiB） |
+| [skillcycle--fig6-rule-retirement.png](./self-evolution/skillcycle--fig6-rule-retirement.png) | 论文 Fig.6 第 1 页（x1.svg，612×792） | CC BY 4.0 | SVG 经 `<img>` 嵌入本地页面后无头 Chrome 3× 栅格化、白底（1836×2376，177 KiB） |
+| [skillcycle--fig6-rule-retirement-p2.png](./self-evolution/skillcycle--fig6-rule-retirement-p2.png) | 论文 Fig.6 第 2 页（x2.svg，612×792） | CC BY 4.0 | 同法 3× 栅格化后裁去下半页空白与左右页边、保留行号栏（1440×1320，154 KiB） |
+
 ### cognitive-context · PowerContext 精读（[016](../../research/cognitive-context/016-powercontext-context-runtime.md)）
 
 抓取基准为 [oceanbase/powercontext](https://github.com/oceanbase/powercontext) master `5032075ad`（2026-11-01 curl 快照，v1.4.1；仓库许可 Apache-2.0）；4 张官方 SVG 图以 Chrome headless `--headless=new` 2× 栅格化（按各自 viewBox 定尺寸，仅格式转换）、5 张博客 PNG 等比降采样至 1400px（原图 ~1.5 MiB 超单图体积门，无内容改动）。
