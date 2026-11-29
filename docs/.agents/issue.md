@@ -266,6 +266,7 @@
 | I-258 | OpenViking 迁移备份件清理：旧 1536 维向量库与旧网关配置（到期 2026-11-17） | 🔄 进行中 | — | [详情](#I-258) |
 | I-259 | OpenViking vlm 槽本地轻量化全程：三代模型切换、输出帽耦合根因、到达率死局与用户裁决冻结 | ✅ 已完成 | 2026-11-12 | [详情](#I-259) |
 | I-260 | OV 云端 vlm 供应商现价评估与 GLM 免费档实证否决（终选公司平台 production 并于 11-13 执行上线，210 条排水 100% 挽回） | ✅ 已完成 | 2026-11-13 | [详情](#I-260) |
+| I-263 | SkillCycle 精读入库（258）：独立审计补出待核表漏登的 30 句、多页原图两页入文、编号撞车改号与四测三题已知局限 | ✅ 已完成 | 2026-11-29 | [详情](#I-263) |
 
 ---
 
@@ -5998,3 +5999,25 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **失败重投方法**（v0.5.3 无 retry_archive、retry_archive 为上游 Unreleased）：Phase 1 已归档的 session 直接重发 commit 会因 `no_messages` 幂等跳过；正确做法＝把 `history/archive_NNN/messages.jsonl` 逐条经 `POST /sessions/{sid}/messages` 灌回活动区（保留 role/parts/peer_id/created_at/turn_id 等原字段）→ 再发 `POST /sessions/{sid}/commit`。存量 210 条首轮 175 成功（83%），35 条 parse_error 全部来自同一父会话的 subagent 会话（nano 对受限 DSL——仅 `sdk.create_*/set_*` 赋值与调用——遵循不足，4 轮迭代纠不回）；四轮重投后 210/210 = 100%，证明 parse_error 属采样运气而非能力死局（2 条顽固例第 4 轮通过）。
 - **Azure 3-small 限速与防御**：`embedding.dense.max_concurrent` 缺省 10，对 Azure East US 2 档位触发 `429 RateLimitReached`（仅大批量 reindex 场景，日常个位数调用零触发）；已固化 `max_concurrent=1` + `max_retries=6`（429 指数退避 5s→120s，容忍窗 ~4.5 分钟）+ 每晚 22:10 launchd 差量 reindex 自愈（`ai.openviking.reindex-nightly`，幂等、只补失败差量）。预算看门狗（`ai.openviking.budget-watchdog`，10 分钟周期）读本机 usage_audit 按牌价计费：≥$2.5 macOS 通知预警、≥$5 自动 bootout 停服并清 18790 孤儿网关、未知云模型按 $10/M 高位警示防漂移到贵模型。
 - **运维坑复现**：18790 孤儿网关在 bootout→bootstrap 循环中复现两次（kickstart 逃逸子进程占端口），每次启动前须 `lsof -nP -tiTCP:18790 -sTCP:LISTEN` 预检并 `kill -9`；`ov reindex` 全树 `viking://` 会超 CLI 等待窗（服务端异步继续），按子树分批或只看 `ov task list` 即可。执行实录全文见 OpenViking 笔记 `viking://user/default/resources/openviking/notes/2026-11-13-cloud-cutover-execution.md`。
+
+<a id="I-263"></a>
+
+## I-263：SkillCycle 精读入库（258）
+
+**问题描述**：自进化与工具组缺少对「技能库怎样随模型一起修订」这一课题的一手论文精读；SkillCycle（arXiv:2610.09430v1）给出同权重师生概率差定位、冻结学生上的成对验证两道闸与交替冻结的完整机制。
+
+**表因根因**：论文把代码、配置、技能库都写成「将发布」，没有官方实现可对照；头条成绩取自训练侧开发面板、基线数字取自另一篇论文，直接转述会把非同场比较讲成「超过 SOTA」；信源图 6 是分页 SVG，只嵌第 1 页时图注与图面对不上；正文题名与 arXiv 摘要页题名不一致；待核表的候选抽取只收带数字或比较级的句子，表格条件列、读法列与设计规格表这类判断句整批漏登。
+
+**处理方式**：按 guided-learn 完整流水线精读入库 [258-skillcycle.md](../research/self-evolution/258-skillcycle.md)（五条规律、两争议、五条没有证明的事；补读 OPID、Skill0、Skill0.5、Skill1、WebShop、ALFWorld）。Phase 4 对账全绿后另派独立审计（四镜头找未核事实、错引、图文不符、原型数字不符，再逐条对抗核验），40 条候选里约 25 条已在三轮 Checker 返工中先行改正，其余有效项全部落改，其中待核表漏登约 30 句（6 处有事实问题）；八批独立 Checker 对账 144 行、Phase 5 增量核对 36 行。配套原型 `assets/skillcycle_lab.py`（五次破坏实验）、archify 图 `skillcycle--gates`、信源原图 3 张（图 6 两页）。成文精修：三镜头诊断 69 条、逐条对抗核验 61 条成立、落改 34 条；盲评 3 章六票全偏好成稿；外行四测 9 题通过 6 题，3 题记已知局限。登记面同步（readme、knowledge-map、CHANGELOG、mermaid README、source-figures README、本文件）。
+
+**后续防范**：
+- 对账门禁只核已登记的行，COUNTS 全绿不等于全稿已核：交 Phase 5 前对表格每个单元格、开篇三块与使用边界章做一次覆盖对账，或另派一轮独立审计。
+- 多页信源图两页一起入文，或图注写明只嵌第几页；图注里出现的数字与符号要对着放大后的图面核（图 6 的三条证据读数是两正一负，「带增益」写错）。
+- 独立审计与诊断的发现先逐条对照当前成稿再动手：审计对象多是快照，其中相当一部分已在返工里改过。
+- 精读编号与 Issue 编号在提交前对远端分支重查一次（`git ls-tree origin/<分支> docs/research` 与各分支的 issue.md），不能只看基线分支。
+- 字数硬门下起草要给精修与四测补阙留出余量；补阙优先靠删重复例证与原型细节腾字，不删作者自述的负面结果。
+- 预测题的新输入若取决于「采样留下哪些个体」，文档原则上给不出方向，命题时应换成可由成稿数字推出的变式。
+
+**同类问题影响**：后续精读在 Phase 4 对账后加一轮覆盖审计；下一篇精读编号与 Issue 编号以合并时仓内最大号为准（当前在途分支已占 255、256、257 与 I-261、I-262）。
+
+**处理注意事项**：A/B 盲评的版本映射要由脚本写进回执再读回（本次映射字段写反，首读得到「两位判官都偏好草稿」的假象，靠判官理由里的原文引述才更正）；lab 归档先移动再清理（本次一条命令顺序写反，第 1 轮作答文件靠工作流日志恢复）；改动门禁脚本里的变量行要用单引号，双引号会让 `$L` 被提前展开成空，门禁读到不存在的文件而全绿。
