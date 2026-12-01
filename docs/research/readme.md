@@ -71,7 +71,7 @@ last_update:
 | [Neo4j 图数据库调研](./knowledge-graph/050-neo4j.md) | Neo4j 承载 KG 的能力评估 |
 | [PostgreSQL 支撑 KG：Neo4j 替代路径](./knowledge-graph/051-postgres-neo4j.md) | 多模型 DB 全景与替代分析 |
 | [BettaFish 微舆调研](./knowledge-graph/060-bettafish.md) | Bettafish 端侧推理框架 |
-| [Graphify 深度调研与精读](./knowledge-graph/070-graphify.md) | 面向 Coding Agent 的无向量纯静态 AST 解析与 Leiden 社区图谱引擎 |
+| [Graphify 精读与通俗拆解](./knowledge-graph/070-graphify.md) | 面向 Coding Agent 的无向量纯静态 AST 解析与 Leiden 社区图谱引擎 |
 
 ## 五、Agent 基础设施 · `agent-infra/`
 

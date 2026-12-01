@@ -143,21 +143,21 @@ Graphify 依靠内容哈希实现大仓高效增量更新：
 
 ## 5. 动手实验
 
-在实验沙箱（`.temp/graphify-lab/`）中编写纯标准库原型 `prototype.py`，复现 AST 图组装、God Nodes 识别、木桶短板寻路与破坏性退化。
+原型 [graphify_lab.py](./assets/graphify_lab.py) 为纯标准库、确定性实现（社区发现按排序遍历，任意 `PYTHONHASHSEED` 下输出逐字节一致），复现图组装、God Nodes 识别、木桶短板寻路与破坏性退化。它只验证机制逻辑，不复制上游的任何实测数字；其中的聚类是连通分量，只是 Leiden 的占位，不做模块度优化。
 
 ### 5.1. 运行方式与机制速查
 
 ```bash
-python3 .temp/graphify-lab/prototype.py
+python3 docs/research/knowledge-graph/assets/graphify_lab.py
 ```
 
 | 核心机制 | 原型实现位置 | 核心逻辑验证点 |
 | :--- | :--- | :--- |
-| **双轨关系与属性存储** | `prototype.py:27-39` | 节点属性登记与有向边字典组装，标注事实置信度 |
-| **God Nodes 枢纽侦测** | `prototype.py:41-48` | 度数直方图统计，超阈值判定为全局 Hub |
-| **木桶短板最短路径寻路** | `prototype.py:50-84` | BFS 拓扑遍历，动态聚合沿途最低置信度得分 |
-| **上帝节点阻尼过滤** | `prototype.py:65-67` | 开启 `suppress_gods=True` 阻断全局公用中介点 |
-| **密度社区发现** | `prototype.py:86-108` | 连通分量与模块度边界初筛 |
+| **双轨关系与属性存储** | `graphify_lab.py:29-46` | 节点属性登记与有向边字典组装，标注事实置信度 |
+| **God Nodes 枢纽侦测** | `graphify_lab.py:48-56` | 度数直方图统计，超阈值判定为全局 Hub |
+| **木桶短板最短路径寻路** | `graphify_lab.py:58-88` | BFS 拓扑遍历，动态聚合沿途最低置信度得分 |
+| **上帝节点阻尼过滤** | `graphify_lab.py:73-74` | 开启 `suppress_gods=True` 阻断全局公用中介点 |
+| **社区发现（Leiden 占位）** | `graphify_lab.py:90-110` | 无向边集上的连通分量，不含模块度优化 |
 
 ### 5.2. 破坏性实验实测退化分析
 
@@ -239,9 +239,9 @@ python3 .temp/graphify-lab/prototype.py
 
 ## 9. 本仓相关
 
-- **知识图谱子系统**：[036 The Knowledge Graph](../../subsystems/036-the-knowledge-graph.md) · [联邦知识图谱设计](../../subsystems/037-federated-kg.md)
+- **知识图谱子系统**：[036 The Knowledge Graph](../../concepts/subsystems/036-the-knowledge-graph.md) · [联邦知识图谱设计](../../concepts/subsystems/037-federated-kg.md)
 - **知识库平台技术方案**：[036 知识库平台竞品与理论调研](./036-knowledge-base-platform-competitors.md) · [知识库架构方案](../../concepts/design/knowledge-base-platform.md)
-- **Claude Code 与 Agent 执行集成**：[038 Claude Code Integration](../../subsystems/038-claude-code-integration.md) · [Agent Harness 精读](../../research/agent-harness/252-agent-reflex.md)
+- **Claude Code 与 Agent 执行集成**：[038 Claude Code Integration](../../concepts/subsystems/038-claude-code-integration.md) · [Agent Harness 精读](../../research/agent-harness/252-agent-reflex.md)
 
 ---
 
