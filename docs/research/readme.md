@@ -98,6 +98,7 @@ last_update:
 | [Procedural Graph 论文精读](./self-evolution/142-procedural-graphs.md) | arXiv:2609.09153：程序性知识外置为带 condition/guidance/pitfalls 属性的有向图 + 邻域定位软指导 + 过验证门的自进化，含最小原型与破坏性实验 |
 | [Dream-RSI 论文精读](./self-evolution/144-dream-rsi.md) | arXiv:2609.14858：发现历史即重放模拟器、离线「做梦」确定性重放评估改进探索策略、argmax 含当前策略防回退、只改策略层不动底座，含最小原型与五次破坏性实验 |
 | [Trustworthy RSI 精读与通俗拆解](./self-evolution/145-trustworthy-rsi.md) | arXiv:2610.35193：可信递归自我改进综述——B/U/RI 形式化 + S1–S4 改进环 + 四主题三层主张风险-保障矩阵 + 成对延续评估协议，含最小原型与五次破坏实验 |
+| [No Second Run：预训练 RSI 精读与通俗拆解](./self-evolution/146-no-second-run-pretraining-rsi.md) | arXiv:2611.10719：预训练递归自我改进——调测环/潜能环/经验度量环三闭环解耦 + 上下文底座负向经验持久化 + 134B Agentic 轨迹第一等数据源 + 注意力均衡采样 2.26× 吞吐，Tiny-SFT 零 RL 登顶 KernelBench，含最小原型与五组破坏实验 |
 
 ## 七、量化与投资科学 · `quant-finance/`
 
