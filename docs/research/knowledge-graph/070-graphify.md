@@ -46,39 +46,10 @@ Graphify 的目标是用**零模型信用（$0 LLM credits）**、**本地毫秒
 
 Graphify 将仓库与技术文档转化为图谱的流程由三段流水线驱动，核心哲学为**“动静分流”**：形式化符号走确定性静态解析，非结构化富媒体按需走并发语义代理。
 
-```mermaid
-flowchart TD
-    subgraph Pass1["Pass 1 · 代码结构解析（本地确定性 · 0 模型信用）"]
-        SrcCode["多语言源码 (40+ 语言)"] --> TS["Tree-sitter AST 解析器"]
-        SQL["SQL 模式 (.sql)"] --> SQLP["SQL 表/外键/JOIN 确定性解析"]
-        TS --> ExtCode["提取节点与显式边 (EXTRACTED)"]
-        SQLP --> ExtCode
-        ExtCode --> Resolver["静态接收者与第二轮调用解析 (INFERRED)"]
-    end
+![Graphify 三阶段流水线：Pass 1 确定性解析、Pass 2 本地转录、Pass 3 并发抽取，汇入图组装与拓扑计算后产出交付工件](../../assets/architecture/knowledge-graph/graphify--three-pass-pipeline-dark.png)
+*Pass 1 本地确定性解析与 Pass 2 本地 Whisper 转录均不耗模型信用，转录稿并入 Pass 3 的转换步骤，由并发 LLM 子代理抽取；两路产物汇入 Graph Assembly，经 NetworkX 有向图承载 Leiden 聚类与 God Nodes 分析后产出三件交付工件*
 
-    subgraph Pass2["Pass 2 · 音视频转录（本地 Whisper · 0 信用）"]
-        Media["音视频文件"] --> Whisper["faster-whisper 本地模型"]
-        Whisper --> Transcripts["结构化转录文本 (缓存复用)"]
-    end
-
-    subgraph Pass3["Pass 3 · 文档与富媒体抽取（并发 LLM 子代理）"]
-        Docs["Markdown / PDF / 架构图 / 转录稿"] --> Sidecar["Converted 转换"]
-        Sidecar --> LLMAgents["并发 LLM Subagents"]
-        LLMAgents --> Frag["局部图碎片 (JSON Fragments)"]
-    end
-
-    Resolver --> Builder["Graph Assembly 图组装 (build.py)"]
-    Transcripts --> Sidecar
-    Frag --> Builder
-
-    subgraph Topology["拓扑计算与交付输出"]
-        Builder --> NetX["NetworkX 有向图 (arc order 保持)"]
-        NetX --> Leiden["Leiden 聚类 (cluster.py)"]
-        NetX --> GodAnalysis["God Nodes 识别与环路检测"]
-        Leiden --> OutputArtifacts["产物: graph.json / graph.html / GRAPH_REPORT.md"]
-        GodAnalysis --> OutputArtifacts
-    end
-```
+图源 [.mmd](../../assets/mermaid/knowledge-graph/graphify--three-pass-pipeline.mmd) · 交互版 [HTML](../../assets/architecture/knowledge-graph/graphify--three-pass-pipeline.html) · candidate [JSON](../../diagrams/graphify--three-pass-pipeline/graphify--three-pass-pipeline.json)
 
 系统交付工件：
 1. `graph.json`：持久化全量图拓扑，存储节点属性、有向弧与社区归属，供 Agent 随用随查。

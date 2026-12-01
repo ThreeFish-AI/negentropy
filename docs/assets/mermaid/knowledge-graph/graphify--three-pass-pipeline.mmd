@@ -1,0 +1,35 @@
+%%source: docs/research/knowledge-graph/070-graphify.md §2 全貌概览（信源：Graphify-Labs/graphify@d4a5b32 与官方文档站）
+%%slug: knowledge-graph/graphify--three-pass-pipeline
+%%type: workflow
+%%derived: archify workflow v2（五泳道：Pass 1 / Pass 2 / Pass 3 三路抽取 → 图组装 → 拓扑计算与交付输出；Pass 1 双输入双解析器、Pass 3 并发子代理与图碎片、拓扑层 Leiden / God Nodes 各自同列上下叠放以压进 6 列；18 节点 18 边与 Mermaid 一一对应，不新增边标签）
+flowchart TD
+    subgraph Pass1["Pass 1 · 代码结构解析（本地确定性 · 0 模型信用）"]
+        SrcCode["多语言源码 (40+ 语言)"] --> TS["Tree-sitter AST 解析器"]
+        SQL["SQL 模式 (.sql)"] --> SQLP["SQL 表/外键/JOIN 确定性解析"]
+        TS --> ExtCode["提取节点与显式边 (EXTRACTED)"]
+        SQLP --> ExtCode
+        ExtCode --> Resolver["静态接收者与第二轮调用解析 (INFERRED)"]
+    end
+
+    subgraph Pass2["Pass 2 · 音视频转录（本地 Whisper · 0 信用）"]
+        Media["音视频文件"] --> Whisper["faster-whisper 本地模型"]
+        Whisper --> Transcripts["结构化转录文本 (缓存复用)"]
+    end
+
+    subgraph Pass3["Pass 3 · 文档与富媒体抽取（并发 LLM 子代理）"]
+        Docs["Markdown / PDF / 架构图 / 转录稿"] --> Sidecar["Converted 转换"]
+        Sidecar --> LLMAgents["并发 LLM Subagents"]
+        LLMAgents --> Frag["局部图碎片 (JSON Fragments)"]
+    end
+
+    Resolver --> Builder["Graph Assembly 图组装 (build.py)"]
+    Transcripts --> Sidecar
+    Frag --> Builder
+
+    subgraph Topology["拓扑计算与交付输出"]
+        Builder --> NetX["NetworkX 有向图 (arc order 保持)"]
+        NetX --> Leiden["Leiden 聚类 (cluster.py)"]
+        NetX --> GodAnalysis["God Nodes 识别与环路检测"]
+        Leiden --> OutputArtifacts["产物: graph.json / graph.html / GRAPH_REPORT.md"]
+        GodAnalysis --> OutputArtifacts
+    end
