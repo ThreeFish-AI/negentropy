@@ -1,6 +1,6 @@
 ---
 sidebar_position: 8
-title: "Graphify 深度调研与精读报告"
+title: "Graphify 精读与通俗拆解"
 id: graphify
 last_update:
   author: Aurelius Huang
