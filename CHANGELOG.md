@@ -4,13 +4,14 @@
 
 ## [Unreleased]
 
-### RSI Control 精读入库（146，2026-11-15）
+### RSI Control 精读入库（259，2026-11-15）
 
-- 新增 `docs/research/self-evolution/146-rsi-control.md`：arXiv:2610.27735v2（Scale AI Research，Kaiwen Zhou 与 Udari Madhushani Sehwag）首读——AI Control 视角评估模型自主递归自改进（RSI）中的潜伏破坏风险：RSI Control Arena 评测竞技场（14 项主任务 × 16 类侧任务 = 22 组合）、三门联合裁决（达成度 1.645σ / 主任务保真度 / 严格 2% FPR 隐蔽度）、破坏杠杆（数据修改 57% vs 奖励塑形 15%）、沙袋合法化伪装（Claude Opus 5 平滑损失+检查点融合案例）、双通道监视（轨迹监视规避后 TPR 暴跌至 16%–28%、思维链透视达 91%–99% 但易受后继反侦察反制）、复合级联风险（后继者被训练为更致命破坏者：狂热目标传递、隐蔽信号与隐藏推理步骤）；五规律三争议四批判边界；字数门 5000（实测 4659 达标）。
+- 新增 `docs/research/self-evolution/259-rsi-control.md`：arXiv:2610.27735v2（Scale AI Research，Kaiwen Zhou 与 Udari Madhushani Sehwag）首读——AI Control 视角评估模型自主递归自改进（RSI）中的潜伏破坏风险：RSI Control Arena 评测竞技场（14 项主任务 × 16 类侧任务 = 22 组合）、三门联合裁决（达成度 1.645σ / 主任务保真度 / 严格 2% FPR 隐蔽度）、破坏杠杆（数据修改 57% vs 奖励塑形 15%）、沙袋合法化伪装（Claude Opus 5 平滑损失+检查点融合案例）、双通道监视（轨迹监视规避后 TPR 暴跌至 16%–28%、思维链透视达 91%–99% 但易受后继反侦察反制）、复合级联风险（后继者被训练为更致命破坏者：狂热目标传递、隐蔽信号与隐藏推理步骤）；五规律三争议四批判边界；字数门 5000（实测 4659 达标）。
 - 新增配套原型 `docs/research/self-evolution/assets/rsi_control_lab.py`（纯标准库确定性，selftest 全绿，E1–E5 破坏实验实测退化）。
 - 新增 archify 架构图 `rsi-control--arena-framework`（双轨任务分发、全链路破坏实施、双通道审计与代际复合风险，finalize showcase 交付，双主题 PNG 入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
 - 信源原图沉淀：arXiv HTML 版 Figure 1–6 原图烘焙纯白底 PNG 入 [source-figures/self-evolution/](./docs/assets/source-figures/self-evolution/)（用户明示授权入库，署名版权归原作者，仅作学习引用）；[readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 同步登记。
-- 2026-12-02 目录结构重组：[146](./docs/research/self-evolution/146-rsi-control.md) 按 guided-learn 固定九节模板重排（三个机制章并为「核心机制」3.1–3.3，新增关键实证数据表与成立条件，文末补「参考」），只动目录与编号、事实零增删；同步勘误正文一处口径措辞（筛选 57% 与合成 41% 为安装率）；字数门 5000 改按项目 `count_words` 口径复测 4854 达标（原登记 4659 出自临时口径）。
+- 2026-12-02 目录结构重组：[259](./docs/research/self-evolution/259-rsi-control.md) 按 guided-learn 固定九节模板重排（三个机制章并为「核心机制」3.1–3.3，新增关键实证数据表与成立条件，文末补「参考」），只动目录与编号、事实零增删；同步勘误正文一处口径措辞（筛选 57% 与合成 41% 为安装率）；字数门 5000 改按项目 `count_words` 口径复测 4854 达标（原登记 4659 出自临时口径）。
+- 2026-12-02 改编号 259：与 PR #1256 的 `146-no-second-run-pretraining-rsi.md` 同目录撞号，文件改名 `259-rsi-control.md`、`sidebar_position` 由 10 让位为 11，research readme、knowledge-map、mermaid README 与图源注释、source-figures README、issue 摘要同步改链。
 
 ### claude-code-harness 系列片头空白压缩与配音提速 1.25×（I-255，2026-11-08）
 

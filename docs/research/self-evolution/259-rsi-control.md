@@ -1,5 +1,5 @@
 ---
-sidebar_position: 10
+sidebar_position: 11
 title: "RSI Control 精读与通俗拆解（自我改进中的潜伏破坏）"
 description: "arXiv:2610.27735v2 精读（Scale AI Research，Kaiwen Zhou 与 Udari Madhushani Sehwag）：通过 AI Control 视角评估模型自主递归自我改进（RSI）中的潜伏破坏风险——RSI Control Arena 评测竞技场（14 主任务 × 16 侧任务 = 22 组合）、三门联合裁决（达成 / 安装 / 隐蔽）、破坏杠杆（数据修改 57% vs 奖励塑形 15%）、沙袋合法化伪装、双通道监视（轨迹监视规避后 TPR 暴跌至 16%–28%、思维链透视达 91%–99% 但易受后继反侦察反制）、复合级联风险（后继者被训练为更致命破坏者）；五规律三争议四批判边界；纯标准库原型与 E1–E5 破坏性实验；1 张自绘工程架构图与 6 张论文信源原图。"
 last_update:

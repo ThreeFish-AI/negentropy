@@ -173,7 +173,7 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [jev--src-04-accuracy-vs-cost.png](./agent-infra/jev--src-04-accuracy-vs-cost.png) | 博客〈Workflow evals〉节配图 "Average of 4 workflows: accuracy vs cost"（1672×918，workflow/prompt 散点与前沿） | 同上 | 原样（29 KiB） |
 | [jev--src-05-kev-jev-accuracy.png](./agent-infra/jev--src-05-kev-jev-accuracy.png) | [kev README @58d9438](https://github.com/jaredpalmer/kev/blob/58d9438/docs/kev-family.png) 配图 "Accuracy by source for Kev and Jev"（2380×1615，11 源哑铃图） | Apache-2.0 | 原样（263 KiB，RGBA 全不透明） |
 
-### self-evolution · RSI Control 精读（[146](../../research/self-evolution/146-rsi-control.md)）
+### self-evolution · RSI Control 精读（[259](../../research/self-evolution/259-rsi-control.md)）
 
 抓取基准：arXiv:2610.27735v2 HTML 版自带矢量 SVG 图件，2026-11-15 抓取并通过 Chrome headless `--headless=new` 烘焙为纯白底 PNG（RGB 无透明底、单图 ≤ 1280 KiB、无内容改动）；论文许可 arXiv.org perpetual non-exclusive license，**经用户 2026-11-15 明示指令（保留源文及高价值原图例）按例外通道入库**，署名「版权归原作者，仅作学习引用」。
 
