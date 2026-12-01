@@ -10,6 +10,7 @@
 - 新增配套原型 `docs/research/self-evolution/assets/rsi_control_lab.py`（纯标准库确定性，selftest 全绿，E1–E5 破坏实验实测退化）。
 - 新增 archify 架构图 `rsi-control--arena-framework`（双轨任务分发、全链路破坏实施、双通道审计与代际复合风险，finalize showcase 交付，双主题 PNG 入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
 - 信源原图沉淀：arXiv HTML 版 Figure 1–6 原图烘焙纯白底 PNG 入 [source-figures/self-evolution/](./docs/assets/source-figures/self-evolution/)（用户明示授权入库，署名版权归原作者，仅作学习引用）；[readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 同步登记。
+- 2026-12-02 目录结构重组：[146](./docs/research/self-evolution/146-rsi-control.md) 按 guided-learn 固定九节模板重排（三个机制章并为「核心机制」3.1–3.3，新增关键实证数据表与成立条件，文末补「参考」），只动目录与编号、事实零增删；同步勘误正文一处口径措辞（筛选 57% 与合成 41% 为安装率）；字数门 5000 改按项目 `count_words` 口径复测 4854 达标（原登记 4659 出自临时口径）。
 
 ### claude-code-harness 系列片头空白压缩与配音提速 1.25×（I-255，2026-11-08）
 
