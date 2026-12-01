@@ -118,6 +118,20 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [agent4sci--fig3-methods-word-clouds.png](./agent-harness/agent4sci--fig3-methods-word-clouds.png) | Agent4Sci 论文 Fig.3(a)（methods_word_clouds.png，2037×428） | 版权归原作者，仅作学习引用 | 原样（RGB，383 KiB） |
 | [agent4sci--fig5-neurips2025-filtering-funnel.png](./agent-harness/agent4sci--fig5-neurips2025-filtering-funnel.png) | Agent4Sci 论文 Fig.5(a)（neurips2025_filtering_overview.png，3703×579） | 版权归原作者，仅作学习引用 | 原样（RGB，1023 KiB） |
 
+### self-evolution · No Second Run 精读（[146](../../research/self-evolution/146-no-second-run-pretraining-rsi.md)）
+
+信源基准为 [arXiv:2611.10719v1](https://arxiv.org/abs/2611.10719)（2026-11-07 发布，SII & Xinxu AI 论文原件）；图件由原始 PDF 高精度提取并转为标准 PNG，全部产物单图体积严格控制在 1280 KiB 门限内；论文许可为 arXiv.org perpetual non-exclusive license（版权归原作者所有，仅作学习与研究引用）。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [no-second-run--fig1-pretrain-vs-posttrain-rsi.png](./self-evolution/no-second-run--fig1-pretrain-vs-posttrain-rsi.png) | 论文 Fig. 1（预训练 vs 后训练 RSI 范式与 801 战报） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（241 KiB） |
+| [no-second-run--fig2-decomposed-rsi-loops.png](./self-evolution/no-second-run--fig2-decomposed-rsi-loops.png) | 论文 Fig. 2（预训练 RSI 解耦闭环与上下文底座） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（265 KiB） |
+| [no-second-run--fig4-three-month-recipe-timeline.png](./self-evolution/no-second-run--fig4-three-month-recipe-timeline.png) | 论文 Fig. 4（三个月试跑与主训练迭代时间线） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（207 KiB） |
+| [no-second-run--fig11-checkpoint-ranking-divergence.png](./self-evolution/no-second-run--fig11-checkpoint-ranking-divergence.png) | 论文 Fig. 11（Base 与 SFT 检查点排位脱钩与假性停滞） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（227 KiB） |
+| [no-second-run--fig18-agentic-data-pipeline-funnel.png](./self-evolution/no-second-run--fig18-agentic-data-pipeline-funnel.png) | 论文 Fig. 18（260K PR 到 1.1M 验证轨迹漏斗图） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（142 KiB） |
+| [no-second-run--fig22-attention-work-imbalance.png](./self-evolution/no-second-run--fig22-attention-work-imbalance.png) | 论文 Fig. 22（注意力方差与排序窗口 W 均衡效果） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（98 KiB） |
+| [no-second-run--fig25-learning-aptitude.png](./self-evolution/no-second-run--fig25-learning-aptitude.png) | 论文 Fig. 25（SWE-bench Pro 与 BFCL 对数学习潜质） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（121 KiB） |
+
 ### self-evolution · Trustworthy RSI 精读（[145](../../research/self-evolution/145-trustworthy-rsi.md)）
 
 抓取基准为 [arXiv:2610.35193v1](https://arxiv.org/html/2610.35193v1) HTML 版（2026-10-30 curl 快照，与 abs 页元数据双核验；webReader 首取文本与快照不一致判为幽灵全文，一切以 curl 快照为准）；图件取 HTML 版引用的原始 PNG，fig10 超单图体积门等比降采样（无内容改动）；论文许可 arXiv.org perpetual non-exclusive license（未另附开放许可，按署名学习引用处理）。
