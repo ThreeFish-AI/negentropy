@@ -1,7 +1,7 @@
 %%source: docs/research/knowledge-graph/070-graphify.md §2 全貌概览（信源：Graphify-Labs/graphify@d4a5b32 与官方文档站）
 %%slug: knowledge-graph/graphify--three-pass-pipeline
 %%type: workflow
-%%derived: archify workflow v2（五泳道：Pass 1 / Pass 2 / Pass 3 三路抽取 → 图组装 → 拓扑计算与交付输出；Pass 1 双输入双解析器、Pass 3 并发子代理与图碎片、拓扑层 Leiden / God Nodes 各自同列上下叠放以压进 6 列；18 节点 18 边与 Mermaid 一一对应，不新增边标签）
+%%derived: archify workflow v2（五泳道：Pass 1 / Pass 2 / Pass 3 三路抽取 → 图组装 → 拓扑计算与交付输出；Pass 1 双输入双解析器、Pass 3 并发子代理与图碎片、拓扑层 Leiden / God Nodes 各自同列上下叠放以压进 6 列；Pass 3 泳道标题略去括注「（并发 LLM 子代理）」，为转录稿自顶向下汇入转换节点让出走廊，该语义由节点「并发 LLM Subagents」承载；18 节点 18 边与 Mermaid 一一对应，不新增边标签）
 flowchart TD
     subgraph Pass1["Pass 1 · 代码结构解析（本地确定性 · 0 模型信用）"]
         SrcCode["多语言源码 (40+ 语言)"] --> TS["Tree-sitter AST 解析器"]
