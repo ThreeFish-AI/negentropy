@@ -1,0 +1,95 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Graphify 三阶段流水线：动静分流，汇入图组装与拓扑计算",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/knowledge-graph/graphify--three-pass-pipeline.html",
+    "legend": {
+      "entries": {
+        "external": { "label": "输入源" },
+        "backend": { "label": "处理组件" },
+        "database": { "label": "图数据 / 中间产物" },
+        "cloud": { "label": "交付产物" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "pass1", "label": "Pass 1 · 代码结构解析（本地确定性 · 0 模型信用）" },
+    { "id": "pass2", "label": "Pass 2 · 音视频转录（本地 Whisper · 0 信用）" },
+    { "id": "pass3", "label": "Pass 3 · 文档与富媒体抽取" },
+    { "id": "assembly", "label": "图组装" },
+    { "id": "topology", "label": "拓扑计算与交付输出" }
+  ],
+  "mainPath": ["src", "tsParser", "extracted", "resolver", "assembly", "digraph", "leiden", "artifacts"],
+  "nodes": [
+    { "id": "src", "lane": "pass1", "col": 0, "yOffset": -40, "type": "external", "label": "多语言源码", "sublabel": "40+ 语言", "width": 124 },
+    { "id": "schema", "lane": "pass1", "col": 0, "yOffset": 40, "type": "external", "label": "SQL 模式", "sublabel": "(.sql)", "width": 124 },
+    { "id": "tsParser", "lane": "pass1", "col": 1, "yOffset": -40, "type": "backend", "label": "Tree-sitter", "sublabel": "AST 解析器", "width": 124 },
+    { "id": "sqlParser", "lane": "pass1", "col": 1, "yOffset": 40, "type": "backend", "label": "SQL 确定性解析", "sublabel": "表 / 外键 / JOIN", "width": 136 },
+    { "id": "extracted", "lane": "pass1", "col": 2, "yOffset": -40, "type": "database", "label": "提取节点与显式边", "tag": "EXTRACTED", "width": 136 },
+    { "id": "resolver", "lane": "pass1", "col": 3, "yOffset": -40, "type": "backend", "label": "第二轮调用解析", "sublabel": "静态接收者", "tag": "INFERRED", "width": 136 },
+    { "id": "media", "lane": "pass2", "col": 0, "type": "external", "label": "音视频文件", "width": 124 },
+    { "id": "whisper", "lane": "pass2", "col": 1, "type": "backend", "label": "faster-whisper", "sublabel": "本地模型", "width": 132 },
+    { "id": "transcripts", "lane": "pass2", "col": 2, "type": "database", "label": "结构化转录文本", "sublabel": "缓存复用", "width": 132 },
+    { "id": "docs", "lane": "pass3", "col": 0, "yOffset": -40, "type": "external", "label": "Markdown / PDF", "sublabel": "架构图 / 转录稿", "width": 136 },
+    { "id": "sidecar", "lane": "pass3", "col": 1, "yOffset": -40, "type": "backend", "label": "Converted 转换", "width": 124 },
+    { "id": "subagents", "lane": "pass3", "col": 2, "yOffset": -40, "type": "backend", "label": "并发 LLM Subagents", "width": 148 },
+    { "id": "fragments", "lane": "pass3", "col": 2, "yOffset": 40, "type": "database", "label": "局部图碎片", "sublabel": "JSON Fragments", "width": 132 },
+    { "id": "assembly", "lane": "assembly", "col": 3, "type": "backend", "label": "Graph Assembly", "sublabel": "图组装 · build.py", "width": 140 },
+    { "id": "digraph", "lane": "topology", "col": 3, "yOffset": -40, "type": "database", "label": "NetworkX 有向图", "sublabel": "arc order 保持", "width": 140 },
+    { "id": "leiden", "lane": "topology", "col": 4, "yOffset": -40, "type": "backend", "label": "Leiden 聚类", "sublabel": "cluster.py", "width": 132 },
+    { "id": "godNodes", "lane": "topology", "col": 4, "yOffset": 40, "type": "backend", "label": "God Nodes 识别", "sublabel": "环路检测", "width": 132 },
+    { "id": "artifacts", "lane": "topology", "col": 5, "yOffset": 40, "type": "cloud", "label": "交付产物", "sublabel": "graph.json / graph.html", "tag": "GRAPH_REPORT.md", "width": 148 }
+  ],
+  "edges": [
+    { "id": "e1", "from": "src", "to": "tsParser", "variant": "emphasis" },
+    { "id": "e2", "from": "schema", "to": "sqlParser" },
+    { "id": "e3", "from": "tsParser", "to": "extracted" },
+    { "id": "e4", "from": "sqlParser", "to": "extracted", "fromSide": "right", "toSide": "bottom" },
+    { "id": "e5", "from": "extracted", "to": "resolver" },
+    { "id": "e6", "from": "media", "to": "whisper", "variant": "emphasis" },
+    { "id": "e7", "from": "whisper", "to": "transcripts" },
+    { "id": "e8", "from": "docs", "to": "sidecar", "variant": "emphasis" },
+    { "id": "e9", "from": "sidecar", "to": "subagents" },
+    { "id": "e10", "from": "subagents", "to": "fragments" },
+    { "id": "e11", "from": "resolver", "to": "assembly", "fromSide": "bottom", "toSide": "top" },
+    { "id": "e12", "from": "transcripts", "to": "sidecar", "route": "drop", "fromSide": "bottom", "toSide": "top" },
+    { "id": "e13", "from": "fragments", "to": "assembly", "fromSide": "right", "toSide": "left" },
+    { "id": "e14", "from": "assembly", "to": "digraph" },
+    { "id": "e15", "from": "digraph", "to": "leiden" },
+    { "id": "e16", "from": "digraph", "to": "godNodes" },
+    { "id": "e17", "from": "leiden", "to": "artifacts", "variant": "emphasis" },
+    { "id": "e18", "from": "godNodes", "to": "artifacts", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "动静分流",
+      "items": [
+        "形式化符号走确定性静态解析，非结构化富媒体按需走并发语义代理",
+        "Pass 1：本地 Tree-sitter 提取类、函数与显式调用，0 模型信用",
+        "Pass 3：仅对 Markdown/PDF/图片使用轻量子代理提取语义关联"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "双轨置信度",
+      "items": [
+        "EXTRACTED（置信度 1.0）：源代码 AST 中写明的确凿事实",
+        "INFERRED（评分 0.55 ~ 0.95）：基于静态类型分析做出的合理演绎",
+        "AMBIGUOUS：多义或冲突调用，在报告中标记供人工复核"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "语义边与拓扑治理",
+      "items": [
+        "LLM 提取的文档关联边（semantically_similar_to）直接作为边权参与图计算",
+        "God Nodes 治理：path 与 query 中禁止或衰减将其作为中间跳跃点",
+        "全工程代码图谱构建的 LLM 信用消耗为 $0：代码与 SQL 走本地 AST"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "837fa61c-3e3a-4a1c-89a8-7010d2a41bd8",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/darter/.temp/no-second-run-lab/no-second-run-decoupled-loops.workflow.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/darter/docs/assets/architecture/self-evolution/no-second-run--decoupled-loops.html",
+  "specification": {
+    "sha256": "622ef61aa1740281915748c3b987c6001df74872aaacf76c946f43a51df73e6e",
+    "bytes": 5365
+  },
+  "artifact": {
+    "sha256": "24d463ed9ff0e9904ce42747ef89a8a5831f525d894443af8ea08110cdd7d9f0",
+    "bytes": 768645
+  }
+}
