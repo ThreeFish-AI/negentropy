@@ -266,6 +266,7 @@
 | I-258 | OpenViking 迁移备份件清理：旧 1536 维向量库与旧网关配置（到期 2026-11-17） | 🔄 进行中 | — | [详情](#I-258) |
 | I-259 | OpenViking vlm 槽本地轻量化全程：三代模型切换、输出帽耦合根因、到达率死局与用户裁决冻结 | ✅ 已完成 | 2026-11-12 | [详情](#I-259) |
 | I-260 | OV 云端 vlm 供应商现价评估与 GLM 免费档实证否决（终选公司平台 production 并于 11-13 执行上线，210 条排水 100% 挽回） | ✅ 已完成 | 2026-11-13 | [详情](#I-260) |
+| I-264 | 精读笔记 146 目录偏离固定九节模板：按 guided-learn 模板重组并校准字数门口径 | ✅ 已完成 | 2026-12-02 | [详情](#I-264) |
 
 ---
 
@@ -5998,3 +5999,13 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **失败重投方法**（v0.5.3 无 retry_archive、retry_archive 为上游 Unreleased）：Phase 1 已归档的 session 直接重发 commit 会因 `no_messages` 幂等跳过；正确做法＝把 `history/archive_NNN/messages.jsonl` 逐条经 `POST /sessions/{sid}/messages` 灌回活动区（保留 role/parts/peer_id/created_at/turn_id 等原字段）→ 再发 `POST /sessions/{sid}/commit`。存量 210 条首轮 175 成功（83%），35 条 parse_error 全部来自同一父会话的 subagent 会话（nano 对受限 DSL——仅 `sdk.create_*/set_*` 赋值与调用——遵循不足，4 轮迭代纠不回）；四轮重投后 210/210 = 100%，证明 parse_error 属采样运气而非能力死局（2 条顽固例第 4 轮通过）。
 - **Azure 3-small 限速与防御**：`embedding.dense.max_concurrent` 缺省 10，对 Azure East US 2 档位触发 `429 RateLimitReached`（仅大批量 reindex 场景，日常个位数调用零触发）；已固化 `max_concurrent=1` + `max_retries=6`（429 指数退避 5s→120s，容忍窗 ~4.5 分钟）+ 每晚 22:10 launchd 差量 reindex 自愈（`ai.openviking.reindex-nightly`，幂等、只补失败差量）。预算看门狗（`ai.openviking.budget-watchdog`，10 分钟周期）读本机 usage_audit 按牌价计费：≥$2.5 macOS 通知预警、≥$5 自动 bootout 停服并清 18790 孤儿网关、未知云模型按 $10/M 高位警示防漂移到贵模型。
 - **运维坑复现**：18790 孤儿网关在 bootout→bootstrap 循环中复现两次（kickstart 逃逸子进程占端口），每次启动前须 `lsof -nP -tiTCP:18790 -sTCP:LISTEN` 预检并 `kill -9`；`ov reindex` 全树 `viking://` 会超 CLI 等待窗（服务端异步继续），按子树分批或只看 `ov task list` 即可。执行实录全文见 OpenViking 笔记 `viking://user/default/resources/openviking/notes/2026-11-13-cloud-cutover-execution.md`。
+
+<a id="I-264"></a>
+
+## I-264：精读笔记 146 目录偏离固定九节模板：按 guided-learn 模板重组并校准字数门口径
+
+- **问题描述**：[146](../research/self-evolution/146-rsi-control.md) 在 guided-learn 把精读笔记目录固化为固定九节（2026-11-12）三天后成稿，骨架仍是「三个机制各占一个 H2」的旧排法：缺「核心机制」总章、关键实证数据、使用边界（含成立条件）与文末「参考」。本篇原型 `rsi_control_lab.py` 也没有 `count` 子命令，字数门登记值 4659 出自临时口径。
+- **表因 / 根因**：成稿时未按固定九节组织（原因未查证）。字数门口径没有单一事实源：项目口径是各精读笔记原型各带一份 `count_words`（剥代码围栏、独占一行图片行、URL，CJK 字符数加 ASCII 词），本篇缺位后改用「整文件不剥任何内容」的临时口径，同一篇文两口径相差约 270 字（4387 对 4659）。
+- **处理方式**：2026-12-02 按模板重组，只动目录与编号、事实零增删：三个机制章并为 §3 的 3.1–3.3，三门裁决留 §2 编号 2.1，新增 §4 关键实证数据表与 §7.1 成立条件（只复述正文既有事实），原「四项批判边界」改挂 §7.2，文末补「参考」。独立核验 Subagent 查出新表把 57% 与 41% 标成「达成率」，对论文快照核实三数同为安装口径后改正，并同步勘误正文一处措辞。字数门改按项目口径复测：重组前 4387、重组后 4854，门 5000 未破。
+- **后续防范**：精读交付自检加两项：目录逐节对模板九节核对；字数门一律用项目 `count_words` 口径并在登记处写明口径（原型缺 `count` 子命令先补再测）。拿临时口径的登记值当基线判断超支会误判约 270 字。
+- **同类问题影响**：2026-11-12 之后成稿的精读笔记都应回查目录是否符合九节；存量笔记对齐新模板时，缺位节只许复述文内既有事实，新写表格的指标名要回信源核对，不能把正文的动词短语直接当指标名。
