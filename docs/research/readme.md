@@ -1,7 +1,7 @@
 ---
 last_update:
   author: Aurelius Huang
-  as-of: 2026-11-29
+  as-of: 2026-12-02
 ---
 
 # 研究文献总览
@@ -147,6 +147,7 @@ last_update:
 |:---|:---|
 | [Can Visual Generation Expand What Unified Multimodal Models Know? 精读与通俗拆解](./multimodal-models/240-visual-generation-knowledge-transfer.md) | arXiv:2610.21459v1（Tsinghua × Z.AI）首读：KTP 用只藏在训练图里的虚构事实做探针，测统一多模态模型学画图学到的知识能否在纯文字问答里说出来——直接迁移画得出远多于说得出（BAGEL / GLM-Omni / SenseNova-U1 平均落差 +22.57 / +39.43 / +41.14 个百分点），一半实体加问答样本能让另一半在多数模型上平均更会说，同一回答里先画、再看、再答的交错样本平均最好且很大一部分来自图像损失（GLM-Omni 消融 26.86% → 13.71%），推理时先画再读把号码从 0% 拉到 4% / 36% / 20%；补读八篇对齐口径，五条规律、两个争议与「材料没有证明的事」五条（样本粒度、表 2 分母、全合成数据、两把尺子松紧、跨模型混杂）；配表格复算与玩具模型原型（E1–E5 破坏实验）、两张 archify 图与 7 张论文原图 |
 | [From Fragmentation to Fusion: Omnimodal Embeddings 综述精读](./multimodal-models/253-omnimodal-embeddings-survey.md) | arXiv:2611.00172v1（Ant Group × 上交/ANU/同济/NUS，2026-10-30）首读：各模态嵌入研究表面碎片化（1,352 篇普查跨模态 <5%）、底下四轴收敛（同一对比目标/Transformer 骨干/预训练-微调配方/粒度上移）；五件套解剖（数据单元→tokenizer→编码器→聚合→表征对象，模态差异住 tokenizer、表征对象定生死）+ 3C 能力阶梯（覆盖→可比→组合，逐级更难分立举证）× 三条统一路径（变换换覆盖、对齐换可比、融合瞄准组合且是对齐的严格泛化，Δcomp 为真融合判据）；modality gap 三成因（锥效应/初始化/低温局部最优）；MAEB 53 编码器无一家占优、Table 13 十系统 9P+1D（唯一强证据仅两模态），「融合终局」在统一基准建成前是假说；五规律三争议、45 行 Checker 对账全绿、确定性原型（26 断言 + E1–E5 破坏实验：错配正对检索 1.0→0.0 且无报警、交互项清零退化为相加检索）、两张 archify 图与 4 张论文原图，字数门 6000 |
+| [IndexTTS 2.5 与 Breeze TTS 2 精读对比（255）](./multimodal-models/255-index-tts-vs-breeze-tts.md) | 两条开放权重 zero-shot TTS 路线对照首读（IndexTTS 2.5 TR arXiv:2601.03888v5 · breeze-tts repo daa6cb2 无论文，配 HF 模型卡/官方博客/AA 榜 2026-11-15 快照）：级联可控（T2S 语义码 25Hz + S2M flow matching mel + BigVGAN，0.8B 五语，时长嵌入共享位置表钉死说多长，GRL 解耦情感，GRPO 组相对奖励 WER 6.75→6.00，RTF 2.28×）vs 单模型实时（Sesame CSM 一派双自回归：backbone 12.5Hz 第 1 层码 + depth decoder 并行补 RVQ + Qwen3-TTS 流式 codec，3.47B 中英，克隆/凭描述造声/边克隆边指挥全走 CFG 双前向外推，五段 CUDA Graph 预热重放换 TTFA<40ms@H100）；口径核验（Breeze「开源第一胜闭源」为 2026-08 时点、本地 TTFA/RTF 无公开复现、IndexTTS TR 自述约 100K 小时与五个分项之和对不上、两系统零同基准对拍、许可两极）；五规律三争议与批判边界；配套 [tts_compare_lab.py](./multimodal-models/assets/tts_compare_lab.py)（纯标准库五机制、D1–D5 破坏实验）、本机 IndexTTS 2.5 实测、4 张信源原图与 1 张 archify 双泳道同轴对照图；字数门 5000（4922） |
 
 ---
 
