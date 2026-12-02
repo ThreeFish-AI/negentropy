@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "629e7211-20f4-4069-922c-e5e1036627c9",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/soapfish/docs/diagrams/slack-ai--capability-map/slack-ai--capability-map.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/soapfish/docs/assets/architecture/agent-infra/slack-ai--capability-map.html",
+  "specification": {
+    "sha256": "330f099496fb80058258de2868ef3ee703ff65e167c8028802dac601afadad60",
+    "bytes": 3844
+  },
+  "artifact": {
+    "sha256": "8d4522ca5de1061c091896af70961cc5b40b4f7ceb1064ca78466d0818973a54",
+    "bytes": 760411
+  }
+}

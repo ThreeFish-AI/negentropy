@@ -1,7 +1,7 @@
 ---
 last_update:
   author: Aurelius Huang
-  as-of: 2026-11-05
+  as-of: 2026-12-02
 ---
 
 # 研究文献总览
@@ -85,6 +85,7 @@ last_update:
 | [Jev 精读与通俗拆解](./agent-infra/200-jev-system-one-model.md) | TypeSafe「System One Model」四机制：闭合输出空间 × 共享读·隔离问 × 校准概率与 confidence（adapter 固定公式，读数≠概率）× 快慢分工；上游 Jev 1.14.0（images/Box/262k）两说并陈，官方口径与第三方实测逐项对账（193.6× 复算仅 97.8×、校准领地：分布内 ECE 0.031 / 密封集 0.220、JevBench v1.8 三线）；含纯标准库原型 S1–S11 + B1–B5 破坏实验与 laya 复刻归档实测，字数门 6000 |
 | [Agent Skills 开放标准精读与通俗拆解](./agent-infra/230-agent-skills-standard.md) | agentskills.io 精读（钉 69ef37e9 + 四家客户端口径实测）：三级渐进披露记账、description 独扛路由与触发评测法、规范↔参考实现↔客户端十三处分歧、四家对照表；配套 agent_skills_lab4.py（X1–X5）与 agent_skills_lab2.py（补充 X1/X3/X4/X5）两组破坏实验 |
 | [客户域 Agent Long Memory · 2027 产品规划](./agent-infra/230-customer-domain-long-memory-2027-planning.md) | Context Layer 客户域（tenant / user 两级）长期记忆的年度产品规划：5 条能力线 × 18 个功能点（写入沉淀 / 治理合规 / 读取注入 / 可见可改与运营 / 评估与扩展），含用户场景、验收标准、Gate-0 + 四个季度里程碑、成功指标与待决策项；不含人力与成本估算 |
+| [Slack「AI in Slack」精读与通俗拆解](./agent-infra/256-slack-ai-in-slack.md) | Slack Developer Docs「AI in Slack」分区 32 页（2026-11-28 快照，功能使用口径）精读：五条入口选路与起步（造 Agent、用 AI 造 Slack 应用、给 Slackbot 加本事、MCP 连通、workflow 与 Agentforce 等其他集成）；Agent 会话状态机（processing 须显式置回 active、一小时超时兜底、停止按钮依赖订阅事件）、上下文取用与流式十分钟对整段发送、Slack Code 的 code channel 生命周期（上下文条 5 项整组替换、session_id 幂等、带摘要归档）、MCP 两个方向（Slack MCP Server 与 Slackbot MCP Client：接入条件、四种鉴权、授权与 60 秒超时、每人 5 个 server）、渐进信任；硬限制速查、四条底层规律与批判边界（全为厂商自述、无实验、文档内部不一致）；配套 [slack_ai_lab.py](./agent-infra/assets/slack_ai_lab.py)（五机制、D1–D5 破坏实验、`--count` 字数门）与 1 张 archify 能力地图；字数门 5000 内（4893，去链接口径 4871） |
 | [Archify 精读与通俗拆解](./agent-infra/259-archify.md) | tt-a1i/archify v3.3.4（commit `0bca221`，Apache-2.0）与 archify.si/guide 精读：Agent 只写带类型的 JSON 候选，由不依赖模型的 finalize 四道门（validate / deliver / check / browser-check）首败即停地校验，诊断带证据，同一个问题修两轮还在、至多再试一次就报告缺口，图上的事实钉到代码提交的具体行（只认已提交字节），guide 用 17 份配方按关键词加权先选问题再选图型；五条底层规律 × 两个争议（Agent 布局还是自动布局 / 机器门禁还是人眼审阅），并如实标出项目自述证据的边界（仓库里没找到第三方复现、布局对照实验仅业主自评）；配套纯标准库原型 archify_lab.py（13 个样本 + X1–X5 破坏实验）、两张 archify 图（finalize 四门 workflow、证据钉定 sequence）与 3 张信源原图 |
 
 ## 六、自进化与工具 · `self-evolution/`
@@ -147,6 +148,7 @@ last_update:
 |:---|:---|
 | [Can Visual Generation Expand What Unified Multimodal Models Know? 精读与通俗拆解](./multimodal-models/240-visual-generation-knowledge-transfer.md) | arXiv:2610.21459v1（Tsinghua × Z.AI）首读：KTP 用只藏在训练图里的虚构事实做探针，测统一多模态模型学画图学到的知识能否在纯文字问答里说出来——直接迁移画得出远多于说得出（BAGEL / GLM-Omni / SenseNova-U1 平均落差 +22.57 / +39.43 / +41.14 个百分点），一半实体加问答样本能让另一半在多数模型上平均更会说，同一回答里先画、再看、再答的交错样本平均最好且很大一部分来自图像损失（GLM-Omni 消融 26.86% → 13.71%），推理时先画再读把号码从 0% 拉到 4% / 36% / 20%；补读八篇对齐口径，五条规律、两个争议与「材料没有证明的事」五条（样本粒度、表 2 分母、全合成数据、两把尺子松紧、跨模型混杂）；配表格复算与玩具模型原型（E1–E5 破坏实验）、两张 archify 图与 7 张论文原图 |
 | [From Fragmentation to Fusion: Omnimodal Embeddings 综述精读](./multimodal-models/253-omnimodal-embeddings-survey.md) | arXiv:2611.00172v1（Ant Group × 上交/ANU/同济/NUS，2026-10-30）首读：各模态嵌入研究表面碎片化（1,352 篇普查跨模态 <5%）、底下四轴收敛（同一对比目标/Transformer 骨干/预训练-微调配方/粒度上移）；五件套解剖（数据单元→tokenizer→编码器→聚合→表征对象，模态差异住 tokenizer、表征对象定生死）+ 3C 能力阶梯（覆盖→可比→组合，逐级更难分立举证）× 三条统一路径（变换换覆盖、对齐换可比、融合瞄准组合且是对齐的严格泛化，Δcomp 为真融合判据）；modality gap 三成因（锥效应/初始化/低温局部最优）；MAEB 53 编码器无一家占优、Table 13 十系统 9P+1D（唯一强证据仅两模态），「融合终局」在统一基准建成前是假说；五规律三争议、45 行 Checker 对账全绿、确定性原型（26 断言 + E1–E5 破坏实验：错配正对检索 1.0→0.0 且无报警、交互项清零退化为相加检索）、两张 archify 图与 4 张论文原图，字数门 6000 |
+| [IndexTTS 2.5 与 Breeze TTS 2 精读对比（255）](./multimodal-models/255-index-tts-vs-breeze-tts.md) | 两条开放权重 zero-shot TTS 路线对照首读（IndexTTS 2.5 TR arXiv:2601.03888v5 · breeze-tts repo daa6cb2 无论文，配 HF 模型卡/官方博客/AA 榜 2026-11-15 快照）：级联可控（T2S 语义码 25Hz + S2M flow matching mel + BigVGAN，0.8B 五语，时长嵌入共享位置表钉死说多长，GRL 解耦情感，GRPO 组相对奖励 WER 6.75→6.00，RTF 2.28×）vs 单模型实时（Sesame CSM 一派双自回归：backbone 12.5Hz 第 1 层码 + depth decoder 并行补 RVQ + Qwen3-TTS 流式 codec，3.47B 中英，克隆/凭描述造声/边克隆边指挥全走 CFG 双前向外推，五段 CUDA Graph 预热重放换 TTFA<40ms@H100）；口径核验（Breeze「开源第一胜闭源」为 2026-08 时点、本地 TTFA/RTF 无公开复现、IndexTTS TR 自述约 100K 小时与五个分项之和对不上、两系统零同基准对拍、许可两极）；五规律三争议与批判边界；配套 [tts_compare_lab.py](./multimodal-models/assets/tts_compare_lab.py)（纯标准库五机制、D1–D5 破坏实验）、本机 IndexTTS 2.5 实测、4 张信源原图与 1 张 archify 双泳道同轴对照图；字数门 5000（4922） |
 
 ---
 
