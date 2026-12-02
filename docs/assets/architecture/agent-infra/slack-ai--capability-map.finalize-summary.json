@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/soapfish/docs/diagrams/slack-ai--capability-map/slack-ai--capability-map.json",
+    "sha256": "330f099496fb80058258de2868ef3ee703ff65e167c8028802dac601afadad60",
+    "bytes": 3844
+  },
+  "artifact": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/soapfish/docs/assets/architecture/agent-infra/slack-ai--capability-map.html",
+    "sha256": "8d4522ca5de1061c091896af70961cc5b40b4f7ceb1064ca78466d0818973a54",
+    "bytes": 760411
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/cm.huang/orca/workspaces/negentropy/soapfish/docs/assets/architecture/agent-infra/slack-ai--capability-map.finalize.json",
+    "summaryReceipt": "/Users/cm.huang/orca/workspaces/negentropy/soapfish/docs/assets/architecture/agent-infra/slack-ai--capability-map.finalize-summary.json",
+    "browserCheckReceipt": "/Users/cm.huang/orca/workspaces/negentropy/soapfish/docs/assets/architecture/agent-infra/slack-ai--capability-map.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1784
+}
