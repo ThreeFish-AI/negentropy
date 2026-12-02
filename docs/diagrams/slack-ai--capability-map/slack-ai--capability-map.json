@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI in Slack 能力地图：五条入口与 MCP 两个方向",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/agent-infra/slack-ai--capability-map.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "backend": { "label": "应用与指令" },
+        "frontend": { "label": "Slack 内助手" },
+        "database": { "label": "对话数据" },
+        "cloud": { "label": "Slack 托管服务" },
+        "external": { "label": "外部系统与入口" }
+      }
+    }
+  },
+  "components": [
+    { "id": "build", "type": "external", "label": "用 AI 造 Slack 应用", "sublabel": "编码助手 + Skills 插件", "pos": [40, 260], "size": [200, 64] },
+    { "id": "agent_app", "type": "backend", "label": "Agent 应用", "sublabel": "会话状态机 · 响应环", "pos": [340, 260], "size": [200, 64] },
+    { "id": "ext_client", "type": "external", "label": "外部 AI 客户端", "sublabel": "Claude Code · Cursor 等", "pos": [300, 40], "size": [200, 64] },
+    { "id": "slack_mcp", "type": "cloud", "label": "Slack MCP Server", "sublabel": "mcp.slack.com/mcp", "tag": "Slack 提供工具", "pos": [640, 40], "size": [200, 64] },
+    { "id": "slack_ws", "type": "database", "label": "Slack 工作区", "sublabel": "频道 · DM · canvas", "pos": [640, 260], "size": [200, 64] },
+    { "id": "slackbot", "type": "frontend", "label": "Slackbot", "sublabel": "Slack 自带的助手", "tag": "外部提供工具", "pos": [900, 260], "size": [200, 64] },
+    { "id": "ext_mcp", "type": "external", "label": "外部 MCP server", "sublabel": "工单 · 知识库等", "pos": [1210, 260], "size": [200, 64] },
+    { "id": "other", "type": "external", "label": "其他集成", "sublabel": "workflow · Agentforce 等", "pos": [640, 480], "size": [200, 64] },
+    { "id": "skills", "type": "backend", "label": "Slackbot 技能", "sublabel": "markdown 指令", "pos": [900, 480], "size": [200, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Slack 平台", "wraps": ["slack_mcp", "slack_ws", "slackbot"] }
+  ],
+  "connections": [
+    { "id": "build-agent", "from": "build", "to": "agent_app", "label": "造 Agent", "variant": "dashed" },
+    { "id": "agent-ws", "from": "agent_app", "to": "slack_ws", "label": "订阅与回复", "variant": "emphasis" },
+    { "id": "client-mcp", "from": "ext_client", "to": "slack_mcp", "label": "OAuth 用户令牌" },
+    { "id": "mcp-ws", "from": "slack_mcp", "to": "slack_ws", "label": "工具由 Slack 提供", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" },
+    { "id": "bot-ext", "from": "slackbot", "to": "ext_mcp", "label": "授权后调用", "variant": "emphasis" },
+    { "id": "skills-bot", "from": "skills", "to": "slackbot", "label": "加本事", "variant": "dashed", "fromSide": "top", "toSide": "bottom" },
+    { "id": "other-ws", "from": "other", "to": "slack_ws", "label": "放进 workflow 等", "variant": "dashed", "fromSide": "top", "toSide": "bottom" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "判据：谁提供工具", "items": ["Slack 提供工具：走 Slack MCP Server，外部 AI 读写 Slack", "外部服务提供工具：走 Slackbot MCP Client，第三方工具调用前都要用户授权，选过 Always allow 的除外"] },
+    { "dot": "emerald", "title": "最重的一条：造 Agent", "items": ["收到消息置处理中 → 取上下文 → 调模型和工具 → 回复 → 置回可接话", "状态由应用显式改；多步任务另开 code channel，做完带摘要归档"] },
+    { "dot": "rose", "title": "硬限制", "items": ["流式输出 10 分钟，处理中 1 小时，Slackbot 调工具 60 秒", "每人最多同时连 5 个 MCP server，上下文条最多 5 项"] }
+  ]
+}

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Slack「AI in Slack」精读入库（256，I-261，2026-11-29）
+
+- 新增 `docs/research/agent-infra/256-slack-ai-in-slack.md`：Slack Developer Docs「AI in Slack」分区（32 页，2026-11-28 快照，功能使用口径）首读——五条入口选路与起步（造 Agent、用 AI 造 Slack 应用、给 Slackbot 加本事、MCP 连通、workflow 与 Agentforce 等其他集成）；Agent 会话状态机（processing 须显式置回 active、一小时超时兜底、停止按钮依赖订阅事件）、上下文取用与流式十分钟写入窗口对整段发送、Slack Code 的 code channel 生命周期（上下文条与命令整组替换、session_id 幂等、带摘要归档）、MCP 两个方向（Slack MCP Server 与 Slackbot MCP Client：接入条件、四种鉴权、授权与 60 秒超时、每人 5 个 server）、渐进信任；硬限制速查、四条底层规律与批判边界（全为厂商自述、无实验、文档内部不一致）；源稿对账 77 行加增量 10 行由独立 Checker 复判至全部完整支持，另有四视角对抗复核确认 41 条并逐条处置；字数门 5000 内（4893，去链接口径 4871）。
+- 新增配套原型 `assets/slack_ai_lab.py`（纯标准库确定性，selftest 全绿，D1–D5 破坏实验实测退化：漏置回 active 时加载提示 1 秒→3560 秒、长任务走流式 4/4→3/4、按 `code_channel` 识别 2/2→1/2、去掉逐次授权后未授权写操作 0→1 次、放行不按类时未经确认执行 0→2 次；结果 JSON 写入系统临时目录；含 `--count` 字数门）。
+- 新增 archify 图 `slack-ai--capability-map`（AI in Slack 能力地图：五条入口主链与 MCP 两个方向的分流，candidate JSON 入 docs/diagrams/，finalize showcase 四门回执入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
+- [readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 与 agent-infra 分组描述同步登记。
+
 ### claude-code-harness 系列片头空白压缩与配音提速 1.25×（I-255，2026-11-08）
 
 - 片头：20 集 `video/src/timing.json` 的 `leadInSec` 23.5→18.7，口播收声到正文起声由约 5s 压到约 1s（ch01 实测 1.03s）；片头组件字节不变，26 路径孪生门与旧系列五集不受影响。
