@@ -1,0 +1,191 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "finalize 四道门：首败即停，修不好就如实上报",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/agent-infra/archify--finalize-gates.html",
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Agent 动作"
+        },
+        "security": {
+          "label": "校验门"
+        },
+        "backend": {
+          "label": "交付与复查"
+        },
+        "cloud": {
+          "label": "实测与回执"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "agent",
+      "label": "Agent · 写与修"
+    },
+    {
+      "id": "gates",
+      "label": "finalize · 四道门（首败即停）"
+    }
+  ],
+  "mainPath": [
+    "cand",
+    "validate",
+    "deliver",
+    "checkm",
+    "browser",
+    "receipt"
+  ],
+  "nodes": [
+    {
+      "id": "cand",
+      "lane": "agent",
+      "col": 0,
+      "type": "external",
+      "label": "写候选 JSON",
+      "sublabel": "typed IR"
+    },
+    {
+      "id": "fix",
+      "lane": "agent",
+      "col": 1,
+      "type": "external",
+      "label": "按诊断改一处",
+      "sublabel": "supportedFixes"
+    },
+    {
+      "id": "report",
+      "lane": "agent",
+      "col": 2,
+      "type": "external",
+      "label": "如实上报缺口"
+    },
+    {
+      "id": "validate",
+      "lane": "gates",
+      "col": 1,
+      "type": "security",
+      "label": "validate",
+      "sublabel": "字段 · 几何 · 证据"
+    },
+    {
+      "id": "deliver",
+      "lane": "gates",
+      "col": 2,
+      "type": "backend",
+      "label": "deliver",
+      "sublabel": "渲染 + 九项检查"
+    },
+    {
+      "id": "checkm",
+      "lane": "gates",
+      "col": 3,
+      "type": "backend",
+      "label": "check",
+      "sublabel": "指纹对回执"
+    },
+    {
+      "id": "browser",
+      "lane": "gates",
+      "col": 4,
+      "type": "cloud",
+      "label": "browser-check",
+      "sublabel": "四种屏幕尺寸实测",
+      "width": 150
+    },
+    {
+      "id": "receipt",
+      "lane": "gates",
+      "col": 5,
+      "type": "cloud",
+      "label": "回执",
+      "sublabel": "四门状态"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "cand",
+      "to": "validate",
+      "label": "送审",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e2",
+      "from": "validate",
+      "to": "deliver",
+      "label": "通过",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e3",
+      "from": "deliver",
+      "to": "checkm",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e4",
+      "from": "checkm",
+      "to": "browser",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e5",
+      "from": "browser",
+      "to": "receipt",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e6",
+      "from": "validate",
+      "to": "fix",
+      "label": "不过：诊断",
+      "variant": "security"
+    },
+    {
+      "id": "e7",
+      "from": "fix",
+      "to": "cand",
+      "label": "重跑（同一问题先修两轮）"
+    },
+    {
+      "id": "e8",
+      "from": "fix",
+      "to": "report",
+      "label": "再试一次仍在"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "首败即停",
+      "items": [
+        "四道门依次是 validate、deliver、check、browser-check；validate 嵌在 deliver 内部",
+        "哪道门没过，后面的门不跑，回执写明停在哪一道",
+        "浏览器只在交付与复查通过后才启动"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "回执只证明查过的事",
+      "items": [
+        "四道门都过，回执仍写着 visualReview: not-requested",
+        "没有人、没有截图看过这张图好不好看",
+        "门禁也不证明图上的说法符合现实"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "两轮上限写给 Agent",
+      "items": [
+        "同一个问题两轮修复还在：先查量到的几何或写法约定，再试一次，仍在就报告缺口",
+        "代码里唯一的自动重试只有一次，且只针对行号越界"
+      ]
+    }
+  ]
+}

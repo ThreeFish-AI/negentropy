@@ -206,3 +206,13 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | --- | --- | --- | --- |
 | [graphify--src-01-hero-fastapi.png](./knowledge-graph/graphify--src-01-hero-fastapi.png) | 官方 README 与 `docs/graph-hero.png`（FastAPI 代码力导向拓扑图） | Apache-2.0 / MIT | 原样（648 KiB） |
 | [graphify--src-02-demo-path.png](./knowledge-graph/graphify--src-02-demo-path.png) | 官方 README 与 `docs/demo-path.svg`（graphify path 终端最短路径高亮） | Apache-2.0 / MIT | SVG 经无头 Chrome 2× 栅格化为 PNG（208 KiB） |
+
+### agent-infra · Archify 精读（[259](../../research/agent-infra/259-archify.md)）
+
+抓取基准：[tt-a1i/archify](https://github.com/tt-a1i/archify) @ `0bca221`（release v3.3.4）。图 1 采自 [archify.si/guide](https://archify.si/guide) 页面首屏（2026-12-01 以无头 Chrome 截取，页面自标 v3.3.4，站点源码在主仓库 `website/` 下）；图 2、图 3 采自仓库 `docs/assets/`。仓库与站点同为 Apache-2.0，三图均为不带透明通道的 RGB PNG，原样入库、未改内容，单图均 ≤ 1280 KiB。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [archify--src-01-guide-page.png](./agent-infra/archify--src-01-guide-page.png) | archify.si/guide 页面首屏（情境输入框与三个指标：17 份配方 / 10 种图型 / 0 运行时依赖） | Apache-2.0 | 无头 Chrome 截图 1440×1500（352 KiB） |
+| [archify--src-02-explainer-tls.png](./agent-infra/archify--src-02-explainer-tls.png) | 仓库 `docs/assets/explainer-tls-en.png`（README 所引一页式解答示例：首次 HTTPS 访问） | Apache-2.0 | 原样（148 KiB） |
+| [archify--src-03-cache-miss-route.png](./agent-infra/archify--src-03-cache-miss-route.png) | 仓库 `docs/assets/archify-demo-route.png`（README 所引 Cache-miss sequence 示例：Web App 到 Postgres 路径高亮） | Apache-2.0 | 原样（157 KiB） |

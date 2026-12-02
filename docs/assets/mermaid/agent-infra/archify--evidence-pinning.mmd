@@ -1,0 +1,22 @@
+%%source: docs/research/agent-infra/259-archify.md §3.4 核心机制（信源：tt-a1i/archify@0bca221）
+%%slug: agent-infra/archify--evidence-pinning
+%%type: sequence
+%%derived: archify sequence（四参与者：候选 JSON / archify validate / 本地仓库 / 回执与图；三段：核身份 → 读提交里的内容 → 裁决；7 条消息与 Mermaid 一一对应，不新增边标）
+sequenceDiagram
+    participant Cand as 候选 JSON
+    participant CLI as archify validate
+    participant Git as 本地仓库
+    participant Out as 回执与图
+    rect rgb(20, 24, 36)
+        Cand->>CLI: 仓库地址 · 提交号 · 行号
+        CLI->>Git: 地址对得上吗
+        Git-->>CLI: 匹配
+    end
+    rect rgb(20, 24, 36)
+        CLI->>Git: 取该提交号下的文件
+        Git-->>CLI: 内容与行数
+    end
+    rect rgb(20, 24, 36)
+        CLI->>Out: 行号在范围内：SRC 徽章
+        CLI-->>Cand: 越界：line-out-of-range
+    end

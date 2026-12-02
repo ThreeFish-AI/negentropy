@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f96e1f8b-4c76-4727-b596-caec42bce59b",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/diagrams/archify--finalize-gates/archify--finalize-gates.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/assets/architecture/agent-infra/archify--finalize-gates.html",
+  "specification": {
+    "sha256": "9ce44d1548ccb039f14f97ad218d55c0d4ce99673962c5ea1f006ed3f0628def",
+    "bytes": 4155
+  },
+  "artifact": {
+    "sha256": "61f5809ad81248e2148350a9772ae6a6cc2afb1a98a1647853097c480da9ee14",
+    "bytes": 755767
+  }
+}

@@ -85,6 +85,7 @@ last_update:
 | [Jev 精读与通俗拆解](./agent-infra/200-jev-system-one-model.md) | TypeSafe「System One Model」四机制：闭合输出空间 × 共享读·隔离问 × 校准概率与 confidence（adapter 固定公式，读数≠概率）× 快慢分工；上游 Jev 1.14.0（images/Box/262k）两说并陈，官方口径与第三方实测逐项对账（193.6× 复算仅 97.8×、校准领地：分布内 ECE 0.031 / 密封集 0.220、JevBench v1.8 三线）；含纯标准库原型 S1–S11 + B1–B5 破坏实验与 laya 复刻归档实测，字数门 6000 |
 | [Agent Skills 开放标准精读与通俗拆解](./agent-infra/230-agent-skills-standard.md) | agentskills.io 精读（钉 69ef37e9 + 四家客户端口径实测）：三级渐进披露记账、description 独扛路由与触发评测法、规范↔参考实现↔客户端十三处分歧、四家对照表；配套 agent_skills_lab4.py（X1–X5）与 agent_skills_lab2.py（补充 X1/X3/X4/X5）两组破坏实验 |
 | [客户域 Agent Long Memory · 2027 产品规划](./agent-infra/230-customer-domain-long-memory-2027-planning.md) | Context Layer 客户域（tenant / user 两级）长期记忆的年度产品规划：5 条能力线 × 18 个功能点（写入沉淀 / 治理合规 / 读取注入 / 可见可改与运营 / 评估与扩展），含用户场景、验收标准、Gate-0 + 四个季度里程碑、成功指标与待决策项；不含人力与成本估算 |
+| [Archify 精读与通俗拆解](./agent-infra/259-archify.md) | tt-a1i/archify v3.3.4（commit `0bca221`，Apache-2.0）与 archify.si/guide 精读：Agent 只写带类型的 JSON 候选，由不依赖模型的 finalize 四道门（validate / deliver / check / browser-check）首败即停地校验，诊断带证据，同一个问题修两轮还在、至多再试一次就报告缺口，图上的事实钉到代码提交的具体行（只认已提交字节），guide 用 17 份配方按关键词加权先选问题再选图型；五条底层规律 × 两个争议（Agent 布局还是自动布局 / 机器门禁还是人眼审阅），并如实标出项目自述证据的边界（仓库里没找到第三方复现、布局对照实验仅业主自评）；配套纯标准库原型 archify_lab.py（13 个样本 + X1–X5 破坏实验）、两张 archify 图（finalize 四门 workflow、证据钉定 sequence）与 3 张信源原图 |
 
 ## 六、自进化与工具 · `self-evolution/`
 
