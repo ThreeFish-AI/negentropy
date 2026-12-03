@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Coding 订阅对比入库（260，2026-12-03）
+
+- 新增 `docs/research/agent-harness/260-coding-plan-subscriptions.md`：Coding agent 订阅选型对比（GLM Coding Max v1/v2/v3 × Google AI Pro/Ultra × 全市场，2026-12-03 官方活页取证）——GLM 三代版本脉络（v1 停自动续订 / v2 仅 V1 持有者可续 / v3 积分制，官方未命名 V3）与价格年费推导（v2 Max ¥4,502/年、迁移专享 ¥3,940/年 vs v3 Max ¥9,055/年）、积分制额度换算与官方《可用额度参考》9 格复现（最大相对误差 0.08%，隐含输出占比 0.5%–0.7%）、杠杆对比（v2 官方 15–30× vs v3 按公式自算 10–20×）、Google AI 四档（Pro 年付 $199.99；Antigravity 数值额度不公布、Gemini CLI 已被 Antigravity CLI 取代）与全市场 20+ 方案对照（Claude/ChatGPT/Copilot/Grok Build/Kimi/MiniMax/Qoder/Trae/DeepSeek/Kiro/OpenCode）；字数门 5000 内（2,059，去链接口径）。
+- 新增配套原型 `assets/coding_plan_lab.py`（纯标准库确定性，selftest 全绿：C1 年费总计、C2 官方表 9 格复现 max rel_err=0.0008、C3 积分 tariff 相对 API 标价区间、C4 杠杆 10.0×/15.4×；含 `--count` 字数门）。
+- [readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 与 agent-harness 分组描述同步登记。
+
 ### Slack「AI in Slack」精读入库（256，I-261，2026-11-29）
 
 - 新增 `docs/research/agent-infra/256-slack-ai-in-slack.md`：Slack Developer Docs「AI in Slack」分区（32 页，2026-11-28 快照，功能使用口径）首读——五条入口选路与起步（造 Agent、用 AI 造 Slack 应用、给 Slackbot 加本事、MCP 连通、workflow 与 Agentforce 等其他集成）；Agent 会话状态机（processing 须显式置回 active、一小时超时兜底、停止按钮依赖订阅事件）、上下文取用与流式十分钟写入窗口对整段发送、Slack Code 的 code channel 生命周期（上下文条与命令整组替换、session_id 幂等、带摘要归档）、MCP 两个方向（Slack MCP Server 与 Slackbot MCP Client：接入条件、四种鉴权、授权与 60 秒超时、每人 5 个 server）、渐进信任；硬限制速查、四条底层规律与批判边界（全为厂商自述、无实验、文档内部不一致）；源稿对账 77 行加增量 10 行由独立 Checker 复判至全部完整支持，另有四视角对抗复核确认 41 条并逐条处置；字数门 5000 内（4893，去链接口径 4871）。
