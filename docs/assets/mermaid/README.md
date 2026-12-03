@@ -10,7 +10,7 @@
 > `apps/` README、`docs/.agents/` 巡检文档），以及已走完本管线的研究文献——`docs/research/cognitive-context/` 的
 > Horizon Context 精读、Context Layer 蓝图、OpenViking 精读与 Memadapter 精读、Anthropic Agent 记忆精读（254）（下表 `cognitive-context/` 分节）、
 > `docs/research/agent-harness/` 的五层 Harness 精读、并发独立重学（176）、AI Native 手册精读（180）、Hermes Agent 精读（190）与 Agent-Reflex 精读（252，下表 `agent-harness/` 分节）、
-> `docs/research/self-evolution/` 的 Dream-RSI 精读与 SkillCycle 精读（258，下表 `self-evolution/` 分节）、
+> `docs/research/self-evolution/` 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259，下表 `self-evolution/` 分节）、
 > `docs/research/agent-infra/` 的 Agent Skills 规范精读（230）、Jev（System One 决策模型）精读与 Slack「AI in Slack」精读（256）（下表 `agent-infra/` 分节）、
 > `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/knowledge-graph/` 的 Graphify 精读（070，下表 `knowledge-graph/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
 > `docs/reference/cognizes/`（已退役遗产），**不在此管线**，原地保留渲染。
@@ -73,7 +73,7 @@
 | [dsa--evidence-pipeline](./agent-harness/dsa--evidence-pipeline.mmd) | [178 DSA §2](../../research/agent-harness/178-daily-stock-analysis.md) | workflow | ✓ | done | 四泳道（入口/共享地基/Agent 路径/交付）：五段流水线在选模型后分岔，Agent 路径多一道只降不升汇流（新创作，无原文 mermaid 块） |
 | [dsa--controlled-synthesis](./agent-harness/dsa--controlled-synthesis.mmd) | [178 DSA §7](../../research/agent-harness/178-daily-stock-analysis.md) | workflow | ✓ | done | 四泳道（证据/核心角色路/策略路/裁决）：核心角色解析直通、外来策略先验票，分歧摘要上桌后 RiskGuard 单向裁决（新创作，无原文 mermaid 块） |
 
-### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读与 SkillCycle 精读（258））
+### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259））
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |

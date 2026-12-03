@@ -22,6 +22,7 @@
 - 新增配套原型 `docs/research/self-evolution/assets/skillcycle_lab.py`（纯标准库确定性，selftest 全绿；D1–D5 破坏实验实测退化：路由不看适用条件 0.00%、丢掉差值负号 38.89%、不做成对验证 0.69%、去掉分族护栏 88.89% 但放行 clean 族转败、不修订技能库 48.61%；含 `--walk` 单步走查与 `--count` 字数门）。
 - 新增 archify 图 `skillcycle--gates`（一条规则改动怎样入库：诊断、概率粗筛、成对环境验证、入库或退回四泳道，finalize showcase 四门回执入库）并登记 [mermaid README](docs/assets/mermaid/README.md)。
 - 信源原图沉淀：论文原文图 2、图 3、图 6（两页）入 [source-figures/self-evolution/](docs/assets/source-figures/self-evolution/)（CC BY 4.0；图 6 第 2 页裁去空白页边）；[readme](docs/research/readme.md)、[knowledge-map](docs/.agents/knowledge-map.md) 同步登记。
+- 2026-12-04 补登记与位次去重：[mermaid README](docs/assets/mermaid/README.md) 范围段与 `self-evolution/` 分节标题补上 No Second Run 精读（146）与 RSI Control 精读（259）；`258` 的 `sidebar_position` 由 10 改 11（10 与 146 同位次），`259` 相应由 11 顺延到 12。
 
 ### RSI Control 精读入库（259，2026-11-15）
 
