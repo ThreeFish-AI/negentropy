@@ -118,6 +118,20 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [agent4sci--fig3-methods-word-clouds.png](./agent-harness/agent4sci--fig3-methods-word-clouds.png) | Agent4Sci 论文 Fig.3(a)（methods_word_clouds.png，2037×428） | 版权归原作者，仅作学习引用 | 原样（RGB，383 KiB） |
 | [agent4sci--fig5-neurips2025-filtering-funnel.png](./agent-harness/agent4sci--fig5-neurips2025-filtering-funnel.png) | Agent4Sci 论文 Fig.5(a)（neurips2025_filtering_overview.png，3703×579） | 版权归原作者，仅作学习引用 | 原样（RGB，1023 KiB） |
 
+### self-evolution · No Second Run 精读（[146](../../research/self-evolution/146-no-second-run-pretraining-rsi.md)）
+
+信源基准为 [arXiv:2611.10719v1](https://arxiv.org/abs/2611.10719)（2026-11-07 发布，SII & Xinxu AI 论文原件）；图件由原始 PDF 高精度提取并转为标准 PNG，全部产物单图体积严格控制在 1280 KiB 门限内；论文许可为 arXiv.org perpetual non-exclusive license（版权归原作者所有，仅作学习与研究引用）。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [no-second-run--fig1-pretrain-vs-posttrain-rsi.png](./self-evolution/no-second-run--fig1-pretrain-vs-posttrain-rsi.png) | 论文 Fig. 1（预训练 vs 后训练 RSI 范式与 801 战报） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（241 KiB） |
+| [no-second-run--fig2-decomposed-rsi-loops.png](./self-evolution/no-second-run--fig2-decomposed-rsi-loops.png) | 论文 Fig. 2（预训练 RSI 解耦闭环与上下文底座） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（265 KiB） |
+| [no-second-run--fig4-three-month-recipe-timeline.png](./self-evolution/no-second-run--fig4-three-month-recipe-timeline.png) | 论文 Fig. 4（三个月试跑与主训练迭代时间线） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（207 KiB） |
+| [no-second-run--fig11-checkpoint-ranking-divergence.png](./self-evolution/no-second-run--fig11-checkpoint-ranking-divergence.png) | 论文 Fig. 11（Base 与 SFT 检查点排位脱钩与假性停滞） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（227 KiB） |
+| [no-second-run--fig18-agentic-data-pipeline-funnel.png](./self-evolution/no-second-run--fig18-agentic-data-pipeline-funnel.png) | 论文 Fig. 18（260K PR 到 1.1M 验证轨迹漏斗图） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（142 KiB） |
+| [no-second-run--fig22-attention-work-imbalance.png](./self-evolution/no-second-run--fig22-attention-work-imbalance.png) | 论文 Fig. 22（注意力方差与排序窗口 W 均衡效果） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（98 KiB） |
+| [no-second-run--fig25-learning-aptitude.png](./self-evolution/no-second-run--fig25-learning-aptitude.png) | 论文 Fig. 25（SWE-bench Pro 与 BFCL 对数学习潜质） | 版权归原作者，仅作学习引用 | 矢量高保真栅格化（121 KiB） |
+
 ### self-evolution · Trustworthy RSI 精读（[145](../../research/self-evolution/145-trustworthy-rsi.md)）
 
 抓取基准为 [arXiv:2610.35193v1](https://arxiv.org/html/2610.35193v1) HTML 版（2026-10-30 curl 快照，与 abs 页元数据双核验；webReader 首取文本与快照不一致判为幽灵全文，一切以 curl 快照为准）；图件取 HTML 版引用的原始 PNG，fig10 超单图体积门等比降采样（无内容改动）；论文许可 arXiv.org perpetual non-exclusive license（未另附开放许可，按署名学习引用处理）。
@@ -172,6 +186,26 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [jev--src-03-alert-triage-workflow.png](./agent-infra/jev--src-03-alert-triage-workflow.png) | 博客〈Workflow evals〉节配图「最简单的一个 workflow」（2048×704，安全告警分诊四段流水线） | 同上 | 剥未命中像素的 tRNS 索引（103 KiB） |
 | [jev--src-04-accuracy-vs-cost.png](./agent-infra/jev--src-04-accuracy-vs-cost.png) | 博客〈Workflow evals〉节配图 "Average of 4 workflows: accuracy vs cost"（1672×918，workflow/prompt 散点与前沿） | 同上 | 原样（29 KiB） |
 | [jev--src-05-kev-jev-accuracy.png](./agent-infra/jev--src-05-kev-jev-accuracy.png) | [kev README @58d9438](https://github.com/jaredpalmer/kev/blob/58d9438/docs/kev-family.png) 配图 "Accuracy by source for Kev and Jev"（2380×1615，11 源哑铃图） | Apache-2.0 | 原样（263 KiB，RGBA 全不透明） |
+
+### multimodal-models · IndexTTS 2.5 vs Breeze TTS 2 精读对比（[255](../../research/multimodal-models/255-index-tts-vs-breeze-tts.md)）
+
+三张论文原图取自 arXiv e-print TeX 源码包（矢量 PDF 经 pdftoppm 150dpi 渲染）与 HTML 版图件，T2S 模块图取自 2506.21619v2 HTML 版外链 PNG；Elo 榜为 breeze-tts 仓库（commit daa6cb2）自带 SVG 经无头 Chrome 白底 2× 栅格化。逐图署名与时效见 255 正文。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [ib--fig1-paradigm-map.png](./multimodal-models/ib--fig1-paradigm-map.png) | arXiv:2601.03888v5 e-print tree1.pdf（原文图 1） | arXiv perpetual non-exclusive，版权归原作者，仅作学习引用 | PDF 渲染 PNG |
+| [ib--fig2-t2s-module.png](./multimodal-models/ib--fig2-t2s-module.png) | arXiv:2506.21619v2 HTML 版 gpt.png（原文图 2） | 同上 | 原样 PNG |
+| [ib--fig3-multilingual-strategies.png](./multimodal-models/ib--fig3-multilingual-strategies.png) | arXiv:2601.03888v5 e-print lang.pdf（原文图 3） | 同上 | PDF 渲染 PNG |
+| [ib--fig4-elo-leaderboard.png](./multimodal-models/ib--fig4-elo-leaderboard.png) | breeze-tts 仓库 assets/tts-elo-leaderboard.svg @ daa6cb2 | Apache 2.0（厂商自述口径） | SVG 白底栅格化 PNG，抓取 2026-11-15 |
+
+### knowledge-graph · Graphify 精读（[070](../../research/knowledge-graph/070-graphify.md)）
+
+抓取基准：[Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) @ `d4a5b32`。图 1 采自仓库 `docs/graph-hero.png`；图 2 采自 `docs/demo-path.svg`，经无头 Chrome 以 2× 设备像素比栅格化为暗色 PNG。代码仓采用 Apache-2.0 / MIT 双许可，图件符合学习引用规范，单图均 ≤ 1280 KiB。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [graphify--src-01-hero-fastapi.png](./knowledge-graph/graphify--src-01-hero-fastapi.png) | 官方 README 与 `docs/graph-hero.png`（FastAPI 代码力导向拓扑图） | Apache-2.0 / MIT | 原样（648 KiB） |
+| [graphify--src-02-demo-path.png](./knowledge-graph/graphify--src-02-demo-path.png) | 官方 README 与 `docs/demo-path.svg`（graphify path 终端最短路径高亮） | Apache-2.0 / MIT | SVG 经无头 Chrome 2× 栅格化为 PNG（208 KiB） |
 
 ### self-evolution · RSI Control 精读（[259](../../research/self-evolution/259-rsi-control.md)）
 

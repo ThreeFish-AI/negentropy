@@ -1,7 +1,7 @@
 ---
 last_update:
   author: Aurelius Huang
-  as-of: 2026-11-05
+  as-of: 2026-12-03
 ---
 
 # 研究文献总览
@@ -71,6 +71,7 @@ last_update:
 | [Neo4j 图数据库调研](./knowledge-graph/050-neo4j.md) | Neo4j 承载 KG 的能力评估 |
 | [PostgreSQL 支撑 KG：Neo4j 替代路径](./knowledge-graph/051-postgres-neo4j.md) | 多模型 DB 全景与替代分析 |
 | [BettaFish 微舆调研](./knowledge-graph/060-bettafish.md) | Bettafish 端侧推理框架 |
+| [Graphify 精读与通俗拆解](./knowledge-graph/070-graphify.md) | 面向 Coding Agent 的无向量纯静态 AST 解析与 Leiden 社区图谱引擎 |
 
 ## 五、Agent 基础设施 · `agent-infra/`
 
@@ -84,6 +85,7 @@ last_update:
 | [Jev 精读与通俗拆解](./agent-infra/200-jev-system-one-model.md) | TypeSafe「System One Model」四机制：闭合输出空间 × 共享读·隔离问 × 校准概率与 confidence（adapter 固定公式，读数≠概率）× 快慢分工；上游 Jev 1.14.0（images/Box/262k）两说并陈，官方口径与第三方实测逐项对账（193.6× 复算仅 97.8×、校准领地：分布内 ECE 0.031 / 密封集 0.220、JevBench v1.8 三线）；含纯标准库原型 S1–S11 + B1–B5 破坏实验与 laya 复刻归档实测，字数门 6000 |
 | [Agent Skills 开放标准精读与通俗拆解](./agent-infra/230-agent-skills-standard.md) | agentskills.io 精读（钉 69ef37e9 + 四家客户端口径实测）：三级渐进披露记账、description 独扛路由与触发评测法、规范↔参考实现↔客户端十三处分歧、四家对照表；配套 agent_skills_lab4.py（X1–X5）与 agent_skills_lab2.py（补充 X1/X3/X4/X5）两组破坏实验 |
 | [客户域 Agent Long Memory · 2027 产品规划](./agent-infra/230-customer-domain-long-memory-2027-planning.md) | Context Layer 客户域（tenant / user 两级）长期记忆的年度产品规划：5 条能力线 × 18 个功能点（写入沉淀 / 治理合规 / 读取注入 / 可见可改与运营 / 评估与扩展），含用户场景、验收标准、Gate-0 + 四个季度里程碑、成功指标与待决策项；不含人力与成本估算 |
+| [Slack「AI in Slack」精读与通俗拆解](./agent-infra/256-slack-ai-in-slack.md) | Slack Developer Docs「AI in Slack」分区 32 页（2026-11-28 快照，功能使用口径）精读：五条入口选路与起步（造 Agent、用 AI 造 Slack 应用、给 Slackbot 加本事、MCP 连通、workflow 与 Agentforce 等其他集成）；Agent 会话状态机（processing 须显式置回 active、一小时超时兜底、停止按钮依赖订阅事件）、上下文取用与流式十分钟对整段发送、Slack Code 的 code channel 生命周期（上下文条 5 项整组替换、session_id 幂等、带摘要归档）、MCP 两个方向（Slack MCP Server 与 Slackbot MCP Client：接入条件、四种鉴权、授权与 60 秒超时、每人 5 个 server）、渐进信任；硬限制速查、四条底层规律与批判边界（全为厂商自述、无实验、文档内部不一致）；配套 [slack_ai_lab.py](./agent-infra/assets/slack_ai_lab.py)（五机制、D1–D5 破坏实验、`--count` 字数门）与 1 张 archify 能力地图；字数门 5000 内（4893，去链接口径 4871） |
 
 ## 六、自进化与工具 · `self-evolution/`
 
@@ -97,6 +99,7 @@ last_update:
 | [Procedural Graph 论文精读](./self-evolution/142-procedural-graphs.md) | arXiv:2609.09153：程序性知识外置为带 condition/guidance/pitfalls 属性的有向图 + 邻域定位软指导 + 过验证门的自进化，含最小原型与破坏性实验 |
 | [Dream-RSI 论文精读](./self-evolution/144-dream-rsi.md) | arXiv:2609.14858：发现历史即重放模拟器、离线「做梦」确定性重放评估改进探索策略、argmax 含当前策略防回退、只改策略层不动底座，含最小原型与五次破坏性实验 |
 | [Trustworthy RSI 精读与通俗拆解](./self-evolution/145-trustworthy-rsi.md) | arXiv:2610.35193：可信递归自我改进综述——B/U/RI 形式化 + S1–S4 改进环 + 四主题三层主张风险-保障矩阵 + 成对延续评估协议，含最小原型与五次破坏实验 |
+| [No Second Run：预训练 RSI 精读与通俗拆解](./self-evolution/146-no-second-run-pretraining-rsi.md) | arXiv:2611.10719：预训练递归自我改进——调测环/潜能环/经验度量环三闭环解耦 + 上下文底座负向经验持久化 + 134B Agentic 轨迹第一等数据源 + 注意力均衡采样 2.26× 吞吐，Tiny-SFT 零 RL 登顶 KernelBench，含最小原型与五组破坏实验 |
 | [RSI Control 精读与通俗拆解](./self-evolution/259-rsi-control.md) | arXiv:2610.27735v2：AI Control 视角评估模型自主自改进中的潜伏破坏——RSI Control Arena（14 主任务 × 16 侧任务）、三门联合裁决（达成度/主任务保真度/2% FPR 隐蔽度）、数据修改（57%）与沙袋伪装、双通道监视（规避后 TPR 暴跌至 16%–28%）与后继模型反侦察复合级联，含纯标准库原型与五次破坏实验 |
 
 ## 七、量化与投资科学 · `quant-finance/`
@@ -115,7 +118,7 @@ last_update:
 
 ## 九、Agent Harness 工程 · `agent-harness/`
 
-> 一手材料：① 170–175 以 Learn Claude Code 课程站点修订与 [shareAI-lab/learn-claude-code](https://github.com/shareAI-lab/learn-claude-code) 仓库 main 整合版（MIT，固定提交取证：main `ce8f9f18` / 站点 `67a9126c`，2026-10-07 换钉）与 Anthropic 官方文档（code.claude.com，轨 C 产品现状口径）为信源；② 180 以阿里巴巴《AI Native 研发范式实践手册》（2026-09，68 页）为信源；③ 190 以 [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) 固定提交 `068db016`（MIT）与其官方文档站为信源。④ 176 是 s13/s14「并发」两节的独立重学篇，以站点轨源文件固定提交 `67a9126c`（main 平行轨 `ce8f9f18` 对照）与 Anthropic 官方文档为信源，不继承 170–175 的叙事与结论。⑤ 177 以 claude.dev 全站快照（sitemap 20 URL + RSS 16 篇 + 5 条视频官方英文字幕，2026-10-23 抓取）与 7 组 Anthropic 官方文档（Claude Tag / Managed Agents / mods / effort / prompt caching / 发布页 / workflows）为信源。⑥ 182 以 [deepseek-ai/dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) 固定提交 `6337fc8`（MIT）为信源，配套 DeepSeek 微信文章经转载与新闻稿核验（反爬未能直取原文，引用一律分级标注）。
+> 一手材料：① 170–175 以 Learn Claude Code 课程站点修订与 [shareAI-lab/learn-claude-code](https://github.com/shareAI-lab/learn-claude-code) 仓库 main 整合版（MIT，固定提交取证：main `ce8f9f18` / 站点 `67a9126c`，2026-10-07 换钉）与 Anthropic 官方文档（code.claude.com，轨 C 产品现状口径）为信源；② 180 以阿里巴巴《AI Native 研发范式实践手册》（2026-09，68 页）为信源；③ 190 以 [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) 固定提交 `068db016`（MIT）与其官方文档站为信源。④ 176 是 s13/s14「并发」两节的独立重学篇，以站点轨源文件固定提交 `67a9126c`（main 平行轨 `ce8f9f18` 对照）与 Anthropic 官方文档为信源，不继承 170–175 的叙事与结论。⑤ 177 以 claude.dev 全站快照（sitemap 20 URL + RSS 16 篇 + 5 条视频官方英文字幕，2026-10-23 抓取）与 7 组 Anthropic 官方文档（Claude Tag / Managed Agents / mods / effort / prompt caching / 发布页 / workflows）为信源。⑥ 182 以 [deepseek-ai/dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) 固定提交 `6337fc8`（MIT）为信源，配套 DeepSeek 微信文章经转载与新闻稿核验（反爬未能直取原文，引用一律分级标注）。⑦ 260 以各厂商官方订阅页与文档为信源（2026-12-03 实抓，GLM v1 口径另据 Wayback 快照 `20260125124650`/`20260106002443`），为订阅选型对比篇（非精读）。
 >
 > **SSOT 边界（170–175）**：逐章原文引语、可调参数、生产版行号与口播判据在科普视频工程各集 `research/gl-notes.md`（冻结登记 + 附录 C 穿透明细；ep5 例外：其 gl-notes 为 2026-10-07 换代前 175 的冻结快照——成片 v2 取证口径）；章→集归属与固定提交选择只登记在[系列信源地图](../../apps/negentropy-influence/source-map/claude-code-chapters.md)。本分部只做**跨层综观、main 轨净增量与本仓机制对位**，冲突一律以上述两处为准。
 
@@ -136,6 +139,7 @@ last_update:
 | [精读：Automating ML for Science（Agent4Sci）](./agent-harness/181-agent4sci-scientific-hills.md) | arXiv:2610.28763v1 首读（2026-10-20，Anthropic Fellows Program，arXiv perpetual non-exclusive）：20 个已发表科学 ML 基准的长时程爬坡测试台——裸仓库试点 12 任务 5 作弊（四类）催生标准化+三阶段协议（封存测试集/独立评测/轨迹审计；120 对三家族审计全一致、HPO-only 只回收小部分增益）；四前沿 agent（8×H200·12h）全基准全自动改进（Opus 均值 +10.4%、Sonnet 9.6 在 9/20 基准最佳）但增益以通用工程招式为主（Opus 56% 调参/44% 架构）、行为三分（Opus 全程迭代 12.0h/490 轮、Codex 提交等待 1.0h、Gemini 摇摆）；三缺陷（新颖性失准/资源闲置/探索塌缩）对应三张 markdown 插件技能近翻倍（Opus 10.4→20.1、Codex 4.4→8.1）并在 PFDelta 冒出物理洞见（64.4→91.0：PBL 立自监督主损失 + GNN 温启动牛顿法）；三天长跑反例：洞见门控不随时间来（PFDelta 2000 Codex 99.5% vs CarbonGlobe 验证 −37% 测试 −25% 过拟）；五规律三争议五批判边界（无人基线/非 ML 科研外推/审计只查显性模式等），配套 agent4sci_lab.py（15 断言 + E1–E5 破坏实验）与 4 张论文原图（source-figures） |
 | [精读：dsh-superagent（DeepSeek Super-agent 原型）](./agent-harness/182-dsh-superagent.md) | deepseek-ai/dsh-superagent-prototype（main@6337fc8，MIT，2026-10-31 开源）首读 + 配套微信文章经转载核验（证据分级【一】仓库/【三】转述）：注意力公理（少占人的注意力多给价值）→ 两道闸（Gate 程序管人定强度 / Assessment 模型管事三事实+逐规则必判）→ 订阅扇出（上下文≠权限、bot 不复活 ended 工单）→ Mandate 不可变票据（变更只通知不撤单、复活按当日重验五种 via）→ 异步执行环（5s 转后台/30min 上限/人类加塞槽/路由禁等待）→ 先记账后干活（Effects/Outbox）；五规律三争议（路由厚薄/安全层级/灰度放量）；文章的 Watchdog/投机执行/存算分离在仓库 0 实现（grep 实测）作核心证据链；配套 dsh_superagent_lab.py（809 用例对账、D1–D5 拔件实验）与两张 archify 图（message-lifecycle workflow、attention-lifecycle lifecycle） |
 | [精读：Agent-Reflex（训练语言 Agent 先反思再行动）](./agent-harness/252-agent-reflex.md) | 人大 RUC-NLPIR 等 12 人（arXiv:2610.17953v1）：真实报错回放归纳八族故障注入 557 MCP 环境、九模型同任务成败配对挖 1,170 条环境级反思技能 → ReSFT 三采样（SR/KR/UR）验证器把关、存档剥特权成 54K → ORPO 混合组整组归一 RL + 同 token 双上下文重打分置信加权蒸馏；Qwen3-8B 五基准 40.2→58.6（超 235B 的 57.7）、AgentNoiseBench 12.3→29.1、十三轴细分领先最大处恰为「内容说谎」类；五规律两争议五批判边界，配套原型（15 断言+消融+K2 实验）、双 archify 图与 4 张论文原图 |
+| [Coding 订阅对比：GLM Max v1/v2/v3 × Google AI Pro/Ultra × 全市场](./agent-harness/260-coding-plan-subscriptions.md) | 订阅选型对比（2026-12-03 官方页取证）：GLM 三代版本脉络（v1 停售 / v2 仅老客 / v3 积分制）与价格年费推导（v2 Max ¥4,502/年、迁移专享 ¥3,940/年 vs v3 Max ¥9,055/年）、积分制换算与官方《可用额度参考》9 格复现（误差 ≤0.08%，隐含输出占比 0.5%–0.7%）、杠杆对比（v2 官方 15–30× vs v3 自算 10–20×）、Google AI 四档（Pro 年付 $199.99；Antigravity 无数值额度）与 20+ 方案对照；配套确定性原型 coding_plan_lab.py（--selftest 断言年费与复现） |
 
 ---
 
@@ -145,6 +149,7 @@ last_update:
 |:---|:---|
 | [Can Visual Generation Expand What Unified Multimodal Models Know? 精读与通俗拆解](./multimodal-models/240-visual-generation-knowledge-transfer.md) | arXiv:2610.21459v1（Tsinghua × Z.AI）首读：KTP 用只藏在训练图里的虚构事实做探针，测统一多模态模型学画图学到的知识能否在纯文字问答里说出来——直接迁移画得出远多于说得出（BAGEL / GLM-Omni / SenseNova-U1 平均落差 +22.57 / +39.43 / +41.14 个百分点），一半实体加问答样本能让另一半在多数模型上平均更会说，同一回答里先画、再看、再答的交错样本平均最好且很大一部分来自图像损失（GLM-Omni 消融 26.86% → 13.71%），推理时先画再读把号码从 0% 拉到 4% / 36% / 20%；补读八篇对齐口径，五条规律、两个争议与「材料没有证明的事」五条（样本粒度、表 2 分母、全合成数据、两把尺子松紧、跨模型混杂）；配表格复算与玩具模型原型（E1–E5 破坏实验）、两张 archify 图与 7 张论文原图 |
 | [From Fragmentation to Fusion: Omnimodal Embeddings 综述精读](./multimodal-models/253-omnimodal-embeddings-survey.md) | arXiv:2611.00172v1（Ant Group × 上交/ANU/同济/NUS，2026-10-30）首读：各模态嵌入研究表面碎片化（1,352 篇普查跨模态 <5%）、底下四轴收敛（同一对比目标/Transformer 骨干/预训练-微调配方/粒度上移）；五件套解剖（数据单元→tokenizer→编码器→聚合→表征对象，模态差异住 tokenizer、表征对象定生死）+ 3C 能力阶梯（覆盖→可比→组合，逐级更难分立举证）× 三条统一路径（变换换覆盖、对齐换可比、融合瞄准组合且是对齐的严格泛化，Δcomp 为真融合判据）；modality gap 三成因（锥效应/初始化/低温局部最优）；MAEB 53 编码器无一家占优、Table 13 十系统 9P+1D（唯一强证据仅两模态），「融合终局」在统一基准建成前是假说；五规律三争议、45 行 Checker 对账全绿、确定性原型（26 断言 + E1–E5 破坏实验：错配正对检索 1.0→0.0 且无报警、交互项清零退化为相加检索）、两张 archify 图与 4 张论文原图，字数门 6000 |
+| [IndexTTS 2.5 与 Breeze TTS 2 精读对比（255）](./multimodal-models/255-index-tts-vs-breeze-tts.md) | 两条开放权重 zero-shot TTS 路线对照首读（IndexTTS 2.5 TR arXiv:2601.03888v5 · breeze-tts repo daa6cb2 无论文，配 HF 模型卡/官方博客/AA 榜 2026-11-15 快照）：级联可控（T2S 语义码 25Hz + S2M flow matching mel + BigVGAN，0.8B 五语，时长嵌入共享位置表钉死说多长，GRL 解耦情感，GRPO 组相对奖励 WER 6.75→6.00，RTF 2.28×）vs 单模型实时（Sesame CSM 一派双自回归：backbone 12.5Hz 第 1 层码 + depth decoder 并行补 RVQ + Qwen3-TTS 流式 codec，3.47B 中英，克隆/凭描述造声/边克隆边指挥全走 CFG 双前向外推，五段 CUDA Graph 预热重放换 TTFA<40ms@H100）；口径核验（Breeze「开源第一胜闭源」为 2026-08 时点、本地 TTFA/RTF 无公开复现、IndexTTS TR 自述约 100K 小时与五个分项之和对不上、两系统零同基准对拍、许可两极）；五规律三争议与批判边界；配套 [tts_compare_lab.py](./multimodal-models/assets/tts_compare_lab.py)（纯标准库五机制、D1–D5 破坏实验）、本机 IndexTTS 2.5 实测、4 张信源原图与 1 张 archify 双泳道同轴对照图；字数门 5000（4922） |
 
 ---
 
