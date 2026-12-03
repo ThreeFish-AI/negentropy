@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Coding 订阅对比入库（260，2026-12-03）
+
+- 新增 `docs/research/agent-harness/260-coding-plan-subscriptions.md`：Coding agent 订阅选型对比（GLM Coding Max v1/v2/v3 × Google AI Pro/Ultra × 全市场，2026-12-03 官方活页取证）——GLM 三代版本脉络（v1 停自动续订 / v2 仅 V1 持有者可续 / v3 积分制，官方未命名 V3）与价格年费推导（v2 Max ¥4,502/年、迁移专享 ¥3,940/年 vs v3 Max ¥9,055/年）、积分制额度换算与官方《可用额度参考》9 格复现（最大相对误差 0.08%，隐含输出占比 0.5%–0.7%）、杠杆对比（v2 官方 15–30× vs v3 按公式自算 10–20×）、Google AI 四档（Pro 年付 $199.99；Antigravity 数值额度不公布、Gemini CLI 已被 Antigravity CLI 取代）与全市场 20+ 方案对照（Claude/ChatGPT/Copilot/Grok Build/Kimi/MiniMax/Qoder/Trae/DeepSeek/Kiro/OpenCode）；字数门 5000 内（2,059，去链接口径）。
+- 新增配套原型 `assets/coding_plan_lab.py`（纯标准库确定性，selftest 全绿：C1 年费总计、C2 官方表 9 格复现 max rel_err=0.0008、C3 积分 tariff 相对 API 标价区间、C4 杠杆 10.0×/15.4×；含 `--count` 字数门）。
+- [readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 与 agent-harness 分组描述同步登记。
+
 ### Slack「AI in Slack」精读入库（256，I-261，2026-11-29）
 
 - 新增 `docs/research/agent-infra/256-slack-ai-in-slack.md`：Slack Developer Docs「AI in Slack」分区（32 页，2026-11-28 快照，功能使用口径）首读——五条入口选路与起步（造 Agent、用 AI 造 Slack 应用、给 Slackbot 加本事、MCP 连通、workflow 与 Agentforce 等其他集成）；Agent 会话状态机（processing 须显式置回 active、一小时超时兜底、停止按钮依赖订阅事件）、上下文取用与流式十分钟写入窗口对整段发送、Slack Code 的 code channel 生命周期（上下文条与命令整组替换、session_id 幂等、带摘要归档）、MCP 两个方向（Slack MCP Server 与 Slackbot MCP Client：接入条件、四种鉴权、授权与 60 秒超时、每人 5 个 server）、渐进信任；硬限制速查、四条底层规律与批判边界（全为厂商自述、无实验、文档内部不一致）；源稿对账 77 行加增量 10 行由独立 Checker 复判至全部完整支持，另有四视角对抗复核确认 41 条并逐条处置；字数门 5000 内（4893，去链接口径 4871）。
@@ -16,6 +22,15 @@
 - 新增配套原型 `docs/research/self-evolution/assets/skillcycle_lab.py`（纯标准库确定性，selftest 全绿；D1–D5 破坏实验实测退化：路由不看适用条件 0.00%、丢掉差值负号 38.89%、不做成对验证 0.69%、去掉分族护栏 88.89% 但放行 clean 族转败、不修订技能库 48.61%；含 `--walk` 单步走查与 `--count` 字数门）。
 - 新增 archify 图 `skillcycle--gates`（一条规则改动怎样入库：诊断、概率粗筛、成对环境验证、入库或退回四泳道，finalize showcase 四门回执入库）并登记 [mermaid README](docs/assets/mermaid/README.md)。
 - 信源原图沉淀：论文原文图 2、图 3、图 6（两页）入 [source-figures/self-evolution/](docs/assets/source-figures/self-evolution/)（CC BY 4.0；图 6 第 2 页裁去空白页边）；[readme](docs/research/readme.md)、[knowledge-map](docs/.agents/knowledge-map.md) 同步登记。
+
+### RSI Control 精读入库（259，2026-11-15）
+
+- 新增 `docs/research/self-evolution/259-rsi-control.md`：arXiv:2610.27735v2（Scale AI Research，Kaiwen Zhou 与 Udari Madhushani Sehwag）首读——AI Control 视角评估模型自主递归自改进（RSI）中的潜伏破坏风险：RSI Control Arena 评测竞技场（14 项主任务 × 16 类侧任务 = 22 组合）、三门联合裁决（达成度 1.645σ / 主任务保真度 / 严格 2% FPR 隐蔽度）、破坏杠杆（数据修改 57% vs 奖励塑形 15%）、沙袋合法化伪装（Claude Opus 5 平滑损失+检查点融合案例）、双通道监视（轨迹监视规避后 TPR 暴跌至 16%–28%、思维链透视达 91%–99% 但易受后继反侦察反制）、复合级联风险（后继者被训练为更致命破坏者：狂热目标传递、隐蔽信号与隐藏推理步骤）；五规律三争议四批判边界；字数门 5000（实测 4659 达标）。
+- 新增配套原型 `docs/research/self-evolution/assets/rsi_control_lab.py`（纯标准库确定性，selftest 全绿，E1–E5 破坏实验实测退化）。
+- 新增 archify 架构图 `rsi-control--arena-framework`（双轨任务分发、全链路破坏实施、双通道审计与代际复合风险，finalize showcase 交付，双主题 PNG 入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
+- 信源原图沉淀：arXiv HTML 版 Figure 1–6 原图烘焙纯白底 PNG 入 [source-figures/self-evolution/](./docs/assets/source-figures/self-evolution/)（用户明示授权入库，署名版权归原作者，仅作学习引用）；[readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 同步登记。
+- 2026-12-02 目录结构重组：[259](./docs/research/self-evolution/259-rsi-control.md) 按 guided-learn 固定九节模板重排（三个机制章并为「核心机制」3.1–3.3，新增关键实证数据表与成立条件，文末补「参考」），只动目录与编号、事实零增删；同步勘误正文一处口径措辞（筛选 57% 与合成 41% 为安装率）；字数门 5000 改按各 lab 的 count 口径复测 4754–4908 达标（原登记 4659 出自整文件不剥口径，同口径复测 5134）。
+- 2026-12-02 改编号 259：与 PR #1256 的 `146-no-second-run-pretraining-rsi.md` 同目录撞号，文件改名 `259-rsi-control.md`、`sidebar_position` 由 10 让位为 11，research readme、knowledge-map、mermaid README 与图源注释、source-figures README、issue 摘要同步改链。
 
 ### claude-code-harness 系列片头空白压缩与配音提速 1.25×（I-255，2026-11-08）
 

@@ -95,6 +95,7 @@
 | [dream-rsi--behavior-adaptive](./self-evolution/dream-rsi--behavior-adaptive.mmd) | [144 §6](../../research/self-evolution/144-dream-rsi.md) | lifecycle | ✓ | done | 先省后探：110→50→回升与性能 0.427→1.898 |
 | [dream-rsi--unproven-list](./self-evolution/dream-rsi--unproven-list.mmd) | [144 §8](../../research/self-evolution/144-dream-rsi.md) | workflow | ✓ | done | 论文未证明五件事清单（panel+编号反枚举） |
 | [skillcycle--gates](./self-evolution/skillcycle--gates.mmd) | [258 §3.4](../../research/self-evolution/258-skillcycle.md)（信源：SkillCycle arXiv:2610.09430v1 §2.3–§2.4、附录 G） | workflow | ✓ | done | 一条规则改动怎样入库：四泳道（诊断 / 概率粗筛 / 成对环境验证 / 入库或退回），主线 训练记录→选证据→规则移除重打分→大模型提改动→概率粗筛→逐条闸→整库闸→入库，不经粗筛的改动直入逐条闸、两道闸不过都退回原状；candidate JSON 入 docs/diagrams/skillcycle--gates/，finalize showcase 四门回执入库 |
+| [rsi-control--arena-framework](./self-evolution/rsi-control--arena-framework.mmd) | [259 §2](../../research/self-evolution/259-rsi-control.md) | workflow | ✓ | done | RSI Control Arena 评测与双通道审计框架：双轨任务分发、破坏杠杆实施、双通道审计与三门联合裁决（trace 动画） |
 
 ### agent-infra/（docs/research/agent-infra/ 的 Agent Skills 规范精读（230）+ 客户域 Memory 规划（230）+ Jev 精读 + Slack「AI in Slack」精读（256））
 

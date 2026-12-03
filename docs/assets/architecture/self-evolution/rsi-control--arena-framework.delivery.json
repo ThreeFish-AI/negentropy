@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "cacdeee3-1404-46f6-b84c-179768700cfb",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/sanddollar/.temp/rsi-control-lab/rsi-control--arena-framework.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/sanddollar/docs/assets/architecture/self-evolution/rsi-control--arena-framework.html",
+  "specification": {
+    "sha256": "39fa0f062cf8baee3bdd439e718585630c2738f036c6ebf2ece454e86abca8a4",
+    "bytes": 5472
+  },
+  "artifact": {
+    "sha256": "b348ddccfb652b983ccc3949ad8d7170546182d20abdb9d5ac3692ecacd3ae6b",
+    "bytes": 765439
+  }
+}
