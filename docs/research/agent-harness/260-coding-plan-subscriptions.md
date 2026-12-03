@@ -84,6 +84,6 @@ last_update:
 
 ## 6. 方法与边界
 
-价格与额度全部为 2026-12-03 官方活页实抓（curl 原文 + 浏览器渲染 JS 页 + Wayback 快照），税前；v2 年付「迁移专享」价为登录态（V1 持有者）个性化折扣，非公开标价。积分→token 换算依赖缓存命中率 × 输出占比假设，官方表对应极端口径（输出 0.5%–0.7%），真实负载按自选假设估算；「API 等值金额」是参照值而非可提现金额。Google Antigravity、Claude 全系、ChatGPT（除 Plus 估算表）、Kimi 等不公布数值额度，对照止于官方相对倍数；腾讯 CodeBuddy 与阿里 Qwen Coding 计划因 JS 渲染/站点不可达未取证。订阅价随促销漂移（当期：GLM Flash 五折至 12-24、OpenAI 预告 12 月起 ChatGPT+Codex 合并为按 tokens 计量的共享上限），引用前请重抓官方页。
+价格与额度全部为 2026-12-03 官方活页实抓（curl 原文 + 浏览器渲染 JS 页 + Wayback 快照），税前；v2 年付「迁移专享」价为登录态（V1 持有者）个性化折扣，非公开标价。xAI 无独立定价页：x.ai/pricing 已 301 重定向至 grok.com，Grok Build 年付价（Plus $80 / Premium $300 / Super $1,000 / Ultra $2,000 每年，约 -16.7%）以官方 docs 价格表为证，活页 pricing 仅展示月付、无计费周期切换控件。积分→token 换算依赖缓存命中率 × 输出占比假设，官方表对应极端口径（输出 0.5%–0.7%），真实负载按自选假设估算；「API 等值金额」是参照值而非可提现金额。Google Antigravity、Claude 全系、ChatGPT（除 Plus 估算表）、Kimi 等不公布数值额度，对照止于官方相对倍数；腾讯 CodeBuddy 与阿里 Qwen Coding 计划因 JS 渲染/站点不可达未取证。订阅价随促销漂移（当期：GLM Flash 五折至 12-24、OpenAI 预告 12 月起 ChatGPT+Codex 合并为按 tokens 计量的共享上限），引用前请重抓官方页。
 
 **配套原型**：[coding_plan_lab.py](./assets/coding_plan_lab.py)（纯标准库确定性，`--selftest` 秒级自检：年费总计与官方参考表复现断言；`--count` 字数门）。
