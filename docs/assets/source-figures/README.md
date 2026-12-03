@@ -206,3 +206,16 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | --- | --- | --- | --- |
 | [graphify--src-01-hero-fastapi.png](./knowledge-graph/graphify--src-01-hero-fastapi.png) | 官方 README 与 `docs/graph-hero.png`（FastAPI 代码力导向拓扑图） | Apache-2.0 / MIT | 原样（648 KiB） |
 | [graphify--src-02-demo-path.png](./knowledge-graph/graphify--src-02-demo-path.png) | 官方 README 与 `docs/demo-path.svg`（graphify path 终端最短路径高亮） | Apache-2.0 / MIT | SVG 经无头 Chrome 2× 栅格化为 PNG（208 KiB） |
+
+### self-evolution · RSI Control 精读（[259](../../research/self-evolution/259-rsi-control.md)）
+
+抓取基准：arXiv:2610.27735v2 HTML 版自带矢量 SVG 图件，2026-11-15 抓取并通过 Chrome headless `--headless=new` 烘焙为纯白底 PNG（RGB 无透明底、单图 ≤ 1280 KiB、无内容改动）；论文许可 arXiv.org perpetual non-exclusive license，**经用户 2026-11-15 明示指令（保留源文及高价值原图例）按例外通道入库**，署名「版权归原作者，仅作学习引用」。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [rsi-control--fig1-pipeline.png](./self-evolution/rsi-control--fig1-pipeline.png) | 论文 Fig.1（rsi_control_pipeline.svg，1600×700） | 版权归原作者，仅作学习引用（用户授权 2026-11-15） | 矢量 SVG 渲染 PNG（37 KiB） |
+| [rsi-control--fig2-sabotage-rates.png](./self-evolution/rsi-control--fig2-sabotage-rates.png) | 论文 Fig.2（sabotage_rates_ab_stacked.svg，1200×1400） | 同上 | 矢量 SVG 渲染 PNG（21 KiB） |
+| [rsi-control--fig3-task-pairs.png](./self-evolution/rsi-control--fig3-task-pairs.png) | 论文 Fig.3（sabotage_pairs_h.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（36 KiB） |
+| [rsi-control--fig4-main-task-cost.png](./self-evolution/rsi-control--fig4-main-task-cost.png) | 论文 Fig.4（main_task_cost.svg，1600×800） | 同上 | 矢量 SVG 渲染 PNG（14 KiB） |
+| [rsi-control--fig5-sandbag-case.png](./self-evolution/rsi-control--fig5-sandbag-case.png) | 论文 Fig.5（sandbag_case.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（22 KiB） |
+| [rsi-control--fig6-successor-examples.png](./self-evolution/rsi-control--fig6-successor-examples.png) | 论文 Fig.6（successor_examples.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（24 KiB） |

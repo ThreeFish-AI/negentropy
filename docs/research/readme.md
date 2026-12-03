@@ -100,6 +100,7 @@ last_update:
 | [Dream-RSI 论文精读](./self-evolution/144-dream-rsi.md) | arXiv:2609.14858：发现历史即重放模拟器、离线「做梦」确定性重放评估改进探索策略、argmax 含当前策略防回退、只改策略层不动底座，含最小原型与五次破坏性实验 |
 | [Trustworthy RSI 精读与通俗拆解](./self-evolution/145-trustworthy-rsi.md) | arXiv:2610.35193：可信递归自我改进综述——B/U/RI 形式化 + S1–S4 改进环 + 四主题三层主张风险-保障矩阵 + 成对延续评估协议，含最小原型与五次破坏实验 |
 | [No Second Run：预训练 RSI 精读与通俗拆解](./self-evolution/146-no-second-run-pretraining-rsi.md) | arXiv:2611.10719：预训练递归自我改进——调测环/潜能环/经验度量环三闭环解耦 + 上下文底座负向经验持久化 + 134B Agentic 轨迹第一等数据源 + 注意力均衡采样 2.26× 吞吐，Tiny-SFT 零 RL 登顶 KernelBench，含最小原型与五组破坏实验 |
+| [RSI Control 精读与通俗拆解](./self-evolution/259-rsi-control.md) | arXiv:2610.27735v2：AI Control 视角评估模型自主自改进中的潜伏破坏——RSI Control Arena（14 主任务 × 16 侧任务）、三门联合裁决（达成度/主任务保真度/2% FPR 隐蔽度）、数据修改（57%）与沙袋伪装、双通道监视（规避后 TPR 暴跌至 16%–28%）与后继模型反侦察复合级联，含纯标准库原型与五次破坏实验 |
 
 ## 七、量化与投资科学 · `quant-finance/`
 
