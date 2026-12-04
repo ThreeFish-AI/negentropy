@@ -1,0 +1,35 @@
+%%source: docs/research/video-production/257-moneyprinterturbo.md §2（信源：MoneyPrinterTurbo commit 86f89116feb2cc538a98a0c8aba11c1273aa17cf [1]）
+%%slug: video-production/mpt--pipeline
+%%type: workflow
+%%derived: archify workflow v2（阶段放列：生成文字 → 配音定时长 → 取料与合成；谱系放泳道：输入与预检 / 大模型仅两处调用 / 配音与素材服务 / 确定性程序；配音同时供货三处：以配音长度为准：真实长度定素材下多少、词时间定字幕何时出现、拼接盖到配音长度加 0.1 秒余量）
+flowchart LR
+    P["预检<br/>主题输入·开工检查"]
+    S["文案<br/>清洗·截断即重试"]
+    T["搜索词<br/>JSON 数组·默认 5 个"]
+    A["配音<br/>量落盘文件的长度<br/>时长基准"]
+    M["素材站<br/>每词搜一页<br/>取够即停"]
+    B["字幕<br/>词时间拼回整句"]
+    C["拼接与终渲<br/>盖到配音长度+0.1 秒<br/>成片"]
+    subgraph L_input["输入与预检"]
+        P
+    end
+    subgraph L_llm["大模型：仅有的两处调用"]
+        S
+        T
+    end
+    subgraph L_svc["配音与素材服务"]
+        A
+        M
+    end
+    subgraph L_prog["确定性程序：编排、字幕、拼接"]
+        B
+        C
+    end
+    P -->|通过才开工| S
+    S --> T
+    S -->|文案| A
+    T -->|搜索词| M
+    A -->|真实长度| M
+    A -->|词时间| B
+    M --> C
+    B --> C

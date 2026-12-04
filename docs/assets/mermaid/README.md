@@ -10,9 +10,9 @@
 > `apps/` README、`docs/.agents/` 巡检文档），以及已走完本管线的研究文献——`docs/research/cognitive-context/` 的
 > Horizon Context 精读、Context Layer 蓝图、OpenViking 精读与 Memadapter 精读、Anthropic Agent 记忆精读（254）（下表 `cognitive-context/` 分节）、
 > `docs/research/agent-harness/` 的五层 Harness 精读、并发独立重学（176）、AI Native 手册精读（180）、Hermes Agent 精读（190）与 Agent-Reflex 精读（252，下表 `agent-harness/` 分节）、
-> `docs/research/self-evolution/` 的 Dream-RSI 精读（下表 `self-evolution/` 分节）、
-> `docs/research/agent-infra/` 的 Agent Skills 规范精读（230）、Jev（System One 决策模型）精读、Slack「AI in Slack」精读（256）与 Archify 精读（259）（下表 `agent-infra/` 分节）、
-> `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/knowledge-graph/` 的 Graphify 精读（070，下表 `knowledge-graph/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
+> `docs/research/self-evolution/` 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259，下表 `self-evolution/` 分节）、
+> `docs/research/agent-infra/` 的 Agent Skills 规范精读（230）、Jev（System One 决策模型）精读与 Slack「AI in Slack」精读（256）与 Archify 精读（259）（下表 `agent-infra/` 分节）、
+> `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/knowledge-graph/` 的 Graphify 精读（070，下表 `knowledge-graph/` 分节）、`docs/research/video-production/` 的 MoneyPrinterTurbo 精读（257，下表 `video-production/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
 > `docs/reference/cognizes/`（已退役遗产），**不在此管线**，原地保留渲染。
 
 ## 约定
@@ -73,7 +73,7 @@
 | [dsa--evidence-pipeline](./agent-harness/dsa--evidence-pipeline.mmd) | [178 DSA §2](../../research/agent-harness/178-daily-stock-analysis.md) | workflow | ✓ | done | 四泳道（入口/共享地基/Agent 路径/交付）：五段流水线在选模型后分岔，Agent 路径多一道只降不升汇流（新创作，无原文 mermaid 块） |
 | [dsa--controlled-synthesis](./agent-harness/dsa--controlled-synthesis.mmd) | [178 DSA §7](../../research/agent-harness/178-daily-stock-analysis.md) | workflow | ✓ | done | 四泳道（证据/核心角色路/策略路/裁决）：核心角色解析直通、外来策略先验票，分歧摘要上桌后 RiskGuard 单向裁决（新创作，无原文 mermaid 块） |
 
-### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读）
+### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259））
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -94,6 +94,8 @@
 | [dream-rsi--evidence-162x-caliber](./self-evolution/dream-rsi--evidence-162x-caliber.mmd) | [144 §6](../../research/self-evolution/144-dream-rsi.md) | dataflow | ✓ | done | 317/550/51200 三柱 + 口径警示 + 数据集拆解 |
 | [dream-rsi--behavior-adaptive](./self-evolution/dream-rsi--behavior-adaptive.mmd) | [144 §6](../../research/self-evolution/144-dream-rsi.md) | lifecycle | ✓ | done | 先省后探：110→50→回升与性能 0.427→1.898 |
 | [dream-rsi--unproven-list](./self-evolution/dream-rsi--unproven-list.mmd) | [144 §8](../../research/self-evolution/144-dream-rsi.md) | workflow | ✓ | done | 论文未证明五件事清单（panel+编号反枚举） |
+| [skillcycle--gates](./self-evolution/skillcycle--gates.mmd) | [258 §3.4](../../research/self-evolution/258-skillcycle.md)（信源：SkillCycle arXiv:2610.09430v1 §2.3–§2.4、附录 G） | workflow | ✓ | done | 一条规则改动怎样入库：四泳道（诊断 / 概率粗筛 / 成对环境验证 / 入库或退回），主线 训练记录→选证据→规则移除重打分→大模型提改动→概率粗筛→逐条闸→整库闸→入库，不经粗筛的改动直入逐条闸、两道闸不过都退回原状；candidate JSON 入 docs/diagrams/skillcycle--gates/，finalize showcase 四门回执入库 |
+| [rsi-control--arena-framework](./self-evolution/rsi-control--arena-framework.mmd) | [259 §2](../../research/self-evolution/259-rsi-control.md) | workflow | ✓ | done | RSI Control Arena 评测与双通道审计框架：双轨任务分发、破坏杠杆实施、双通道审计与三门联合裁决（trace 动画） |
 
 ### agent-infra/（docs/research/agent-infra/ 的 Agent Skills 规范精读（230）+ 客户域 Memory 规划（230）+ Jev 精读 + Slack「AI in Slack」精读（256）+ Archify 精读（259））
 
@@ -367,6 +369,12 @@
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [graphify--three-pass-pipeline](./knowledge-graph/graphify--three-pass-pipeline.mmd) | [070 §2](../../research/knowledge-graph/070-graphify.md) | workflow | ✓ | done | 三阶段流水线：Pass 1 代码结构解析（Tree-sitter / SQL 确定性解析 → EXTRACTED 显式边 → INFERRED 第二轮调用解析）、Pass 2 本地 Whisper 转录、Pass 3 并发 LLM 子代理抽取（转录稿并入转换步骤）→ 图组装（build.py）→ NetworkX 有向图 → Leiden 聚类 / God Nodes 识别 → 交付产物；三卡：动静分流/双轨置信度/语义边与拓扑治理；candidate JSON 入 `docs/diagrams/graphify--three-pass-pipeline/` |
+
+### video-production/（docs/research/video-production/ 的 MoneyPrinterTurbo 精读（257））
+
+| slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [mpt--pipeline](./video-production/mpt--pipeline.mmd) | [257 §2](../../research/video-production/257-moneyprinterturbo.md) | workflow | ✓ | done | 流水线总览：阶段放列（生成文字 → 配音定时长 → 取料与合成），谱系放泳道（输入与预检 / 大模型仅两处调用 / 配音与素材服务 / 确定性程序）；预检通过才开工，大模型只写文案与搜索词，配音的真实长度流向素材站、词时间流向字幕，素材取够即停后进入拼接与终渲；三卡：配音定时长 / 素材取够即停 / 失败留得住；candidate JSON 入 `docs/diagrams/mpt--pipeline/`；finalize showcase 四门回执与双主题 PNG 入库（2026-11-28） |
 
 ### 原地保留（无 archify 对应类型 / 不在本管线）
 

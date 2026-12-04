@@ -144,6 +144,17 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [trustworthy-rsi--fig9-three-level-comparison.png](./self-evolution/trustworthy-rsi--fig9-three-level-comparison.png) | 论文 Fig.9（chap7.2_figure.png，2029×739） | 版权归原作者，仅作学习引用 | 原样（576 KiB） |
 | [trustworthy-rsi--fig10-application-settings.png](./self-evolution/trustworthy-rsi--fig10-application-settings.png) | 论文 Fig.10（assets/chap8_figure.png，原图 1667×766） | 版权归原作者，仅作学习引用 | 等比降采样 1440px（1195 KiB） |
 
+### self-evolution · SkillCycle 精读（[258](../../research/self-evolution/258-skillcycle.md)）
+
+抓取基准为 [arXiv:2610.09430v1](https://arxiv.org/html/2610.09430v1) HTML 版（2026-11-28 curl 快照）；图件取 HTML 版引用的原始 PNG 与 SVG，fig3 超单图体积门等比降采样到 1400px（无内容改动）；论文许可 CC BY 4.0。原文图 1 为概念示意（题注自述非实测轨迹），原文图 4 与图 5 的读数已由正文表格承载，三者不入库。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [skillcycle--fig2-architecture.png](./self-evolution/skillcycle--fig2-architecture.png) | 论文 Fig.2（skillcycle_architecture.png，1705×947） | CC BY 4.0 | 原样（375 KiB） |
+| [skillcycle--fig3-trajectory.png](./self-evolution/skillcycle--fig3-trajectory.png) | 论文 Fig.3（trajectory_step_by_step.png，原图 1705×947） | CC BY 4.0 | 等比降采样 1400px（912 KiB） |
+| [skillcycle--fig6-rule-retirement.png](./self-evolution/skillcycle--fig6-rule-retirement.png) | 论文 Fig.6 第 1 页（x1.svg，612×792） | CC BY 4.0 | SVG 经 `<img>` 嵌入本地页面后无头 Chrome 3× 栅格化、白底（1836×2376，177 KiB） |
+| [skillcycle--fig6-rule-retirement-p2.png](./self-evolution/skillcycle--fig6-rule-retirement-p2.png) | 论文 Fig.6 第 2 页（x2.svg，612×792） | CC BY 4.0 | 同法 3× 栅格化后裁去下半页空白与左右页边、保留行号栏（1440×1320，154 KiB） |
+
 ### cognitive-context · PowerContext 精读（[016](../../research/cognitive-context/016-powercontext-context-runtime.md)）
 
 抓取基准为 [oceanbase/powercontext](https://github.com/oceanbase/powercontext) master `5032075ad`（2026-11-01 curl 快照，v1.4.1；仓库许可 Apache-2.0）；4 张官方 SVG 图以 Chrome headless `--headless=new` 2× 栅格化（按各自 viewBox 定尺寸，仅格式转换）、5 张博客 PNG 等比降采样至 1400px（原图 ~1.5 MiB 超单图体积门，无内容改动）。
@@ -207,6 +218,27 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [graphify--src-01-hero-fastapi.png](./knowledge-graph/graphify--src-01-hero-fastapi.png) | 官方 README 与 `docs/graph-hero.png`（FastAPI 代码力导向拓扑图） | Apache-2.0 / MIT | 原样（648 KiB） |
 | [graphify--src-02-demo-path.png](./knowledge-graph/graphify--src-02-demo-path.png) | 官方 README 与 `docs/demo-path.svg`（graphify path 终端最短路径高亮） | Apache-2.0 / MIT | SVG 经无头 Chrome 2× 栅格化为 PNG（208 KiB） |
 
+### self-evolution · RSI Control 精读（[259](../../research/self-evolution/259-rsi-control.md)）
+
+抓取基准：arXiv:2610.27735v2 HTML 版自带矢量 SVG 图件，2026-11-15 抓取并通过 Chrome headless `--headless=new` 烘焙为纯白底 PNG（RGB 无透明底、单图 ≤ 1280 KiB、无内容改动）；论文许可 arXiv.org perpetual non-exclusive license，**经用户 2026-11-15 明示指令（保留源文及高价值原图例）按例外通道入库**，署名「版权归原作者，仅作学习引用」。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [rsi-control--fig1-pipeline.png](./self-evolution/rsi-control--fig1-pipeline.png) | 论文 Fig.1（rsi_control_pipeline.svg，1600×700） | 版权归原作者，仅作学习引用（用户授权 2026-11-15） | 矢量 SVG 渲染 PNG（37 KiB） |
+| [rsi-control--fig2-sabotage-rates.png](./self-evolution/rsi-control--fig2-sabotage-rates.png) | 论文 Fig.2（sabotage_rates_ab_stacked.svg，1200×1400） | 同上 | 矢量 SVG 渲染 PNG（21 KiB） |
+| [rsi-control--fig3-task-pairs.png](./self-evolution/rsi-control--fig3-task-pairs.png) | 论文 Fig.3（sabotage_pairs_h.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（36 KiB） |
+| [rsi-control--fig4-main-task-cost.png](./self-evolution/rsi-control--fig4-main-task-cost.png) | 论文 Fig.4（main_task_cost.svg，1600×800） | 同上 | 矢量 SVG 渲染 PNG（14 KiB） |
+| [rsi-control--fig5-sandbag-case.png](./self-evolution/rsi-control--fig5-sandbag-case.png) | 论文 Fig.5（sandbag_case.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（22 KiB） |
+| [rsi-control--fig6-successor-examples.png](./self-evolution/rsi-control--fig6-successor-examples.png) | 论文 Fig.6（successor_examples.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（24 KiB） |
+
+### video-production · MoneyPrinterTurbo 精读（[257](../../research/video-production/257-moneyprinterturbo.md)）
+
+抓取基准：仓库 `harry0703/MoneyPrinterTurbo` commit `86f89116f`（2026-11-28，MIT）下 `docs/webui.jpg`、`docs/api.jpg`，即 README「界面预览」的两张截图（界面标注 v1.3.2，比所据版本旧，正文图注已写明差异）；JPG 经 `sips` 仅做格式转换，像素未改，RGB 无透明；逐图署名与 SHA 固定链接见 [257 正文](../../research/video-production/257-moneyprinterturbo.md)。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [mpt--src-01-webui.png](./video-production/mpt--src-01-webui.png) | README「界面预览」第 1 张图 `docs/webui.jpg`（2550×1776，网页界面四栏设置截图，blob `6d64c116`） | MIT | JPG→PNG（828 KiB） |
+| [mpt--src-02-api.png](./video-production/mpt--src-02-api.png) | README「界面预览」第 2 张图 `docs/api.jpg`（2510×1950，HTTP 接口文档页 15 个端点截图，blob `8af1670e`） | MIT | JPG→PNG（823 KiB） |
 ### agent-infra · Archify 精读（[259](../../research/agent-infra/259-archify.md)）
 
 抓取基准：[tt-a1i/archify](https://github.com/tt-a1i/archify) @ `0bca221`（release v3.3.4）。图 1 采自 [archify.si/guide](https://archify.si/guide) 页面首屏（2026-12-01 以无头 Chrome 截取，页面自标 v3.3.4，站点源码在主仓库 `website/` 下）；图 2、图 3 采自仓库 `docs/assets/`。仓库与站点同为 Apache-2.0，三图均为不带透明通道的 RGB PNG，原样入库、未改内容，单图均 ≤ 1280 KiB。

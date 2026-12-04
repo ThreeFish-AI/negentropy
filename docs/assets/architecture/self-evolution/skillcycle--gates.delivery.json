@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "168a12f4-7d35-4c17-9328-b922da6d01ea",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/lobster/.archify/workflow-skillcycle-gates/candidate.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/lobster/docs/assets/architecture/self-evolution/skillcycle--gates.html",
+  "specification": {
+    "sha256": "291c3f53fe4d0b8f5f3cf854214b645f9040a80027e1d19ff9786137cbc969db",
+    "bytes": 6336
+  },
+  "artifact": {
+    "sha256": "96c37f39b487d1d144c4314276dff9021d7f545059392d935138e337662b09c3",
+    "bytes": 764577
+  }
+}
