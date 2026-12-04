@@ -1,0 +1,32 @@
+%%source: docs/research/self-evolution/258-skillcycle.md §3.4（信源：SkillCycle arXiv:2610.09430v1 §2.3–§2.4、附录 G）
+%%slug: self-evolution/skillcycle--gates
+%%type: workflow
+%%derived: archify workflow v2（四泳道：诊断/概率粗筛/成对环境验证/入库或退回；主线 训练记录→选证据→规则移除重打分→大模型提改动→概率粗筛→逐条闸→整库闸→入库；删除、新增与改适用条件不经粗筛直入逐条闸；两道闸不过都退回原状）
+flowchart LR
+    subgraph 诊断["诊断：只用训练侧记录，学生冻结"]
+        REC["训练记录<br/>每步动作·差值·成败"]
+        SEL["选证据<br/>有标签全留·无标签默认留分歧最大两成"]
+        INF["规则移除重打分<br/>拿掉一条规则再打一遍分"]
+        PROP["大模型提改动<br/>保留·改写·删除·新增"]
+    end
+    subgraph 粗筛["概率粗筛（只管改写）"]
+        SCR["概率粗筛<br/>平均变化量>0.0001·标签×变化量≥0"]
+        DROP["筛掉<br/>规则保持原样"]
+    end
+    subgraph 验证["成对环境验证（同任务同种子各跑一遍）"]
+        G1["逐条闸（ALFWorld 判据）<br/>转成−转败：合计>0 且每族≥0"]
+        G2["整库闸<br/>候选库对原库再比一次"]
+    end
+    subgraph 结果["入库或退回"]
+        RB["退回原状<br/>文本与路由声明一起复原"]
+        OK["入库<br/>教下一轮训练"]
+    end
+    REC --> SEL --> INF --> PROP
+    PROP -->|改写| SCR
+    PROP -->|不经粗筛| G1
+    SCR -->|不过| DROP
+    SCR -->|通过| G1
+    G1 --> G2
+    G1 -->|不过| RB
+    G2 -->|通过| OK
+    G2 -->|不过| RB

@@ -10,9 +10,9 @@
 > `apps/` README、`docs/.agents/` 巡检文档），以及已走完本管线的研究文献——`docs/research/cognitive-context/` 的
 > Horizon Context 精读、Context Layer 蓝图、OpenViking 精读与 Memadapter 精读、Anthropic Agent 记忆精读（254）（下表 `cognitive-context/` 分节）、
 > `docs/research/agent-harness/` 的五层 Harness 精读、并发独立重学（176）、AI Native 手册精读（180）、Hermes Agent 精读（190）与 Agent-Reflex 精读（252，下表 `agent-harness/` 分节）、
-> `docs/research/self-evolution/` 的 Dream-RSI 精读（下表 `self-evolution/` 分节）、
-> `docs/research/agent-infra/` 的 Agent Skills 规范精读（230）与 Jev（System One 决策模型）精读（下表 `agent-infra/` 分节）、
-> `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/video-production/` 的 MoneyPrinterTurbo 精读（257，下表 `video-production/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
+> `docs/research/self-evolution/` 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259，下表 `self-evolution/` 分节）、
+> `docs/research/agent-infra/` 的 Agent Skills 规范精读（230）、Jev（System One 决策模型）精读与 Slack「AI in Slack」精读（256）（下表 `agent-infra/` 分节）、
+> `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/knowledge-graph/` 的 Graphify 精读（070，下表 `knowledge-graph/` 分节）、`docs/research/video-production/` 的 MoneyPrinterTurbo 精读（257，下表 `video-production/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
 > `docs/reference/cognizes/`（已退役遗产），**不在此管线**，原地保留渲染。
 
 ## 约定
@@ -73,10 +73,11 @@
 | [dsa--evidence-pipeline](./agent-harness/dsa--evidence-pipeline.mmd) | [178 DSA §2](../../research/agent-harness/178-daily-stock-analysis.md) | workflow | ✓ | done | 四泳道（入口/共享地基/Agent 路径/交付）：五段流水线在选模型后分岔，Agent 路径多一道只降不升汇流（新创作，无原文 mermaid 块） |
 | [dsa--controlled-synthesis](./agent-harness/dsa--controlled-synthesis.mmd) | [178 DSA §7](../../research/agent-harness/178-daily-stock-analysis.md) | workflow | ✓ | done | 四泳道（证据/核心角色路/策略路/裁决）：核心角色解析直通、外来策略先验票，分歧摘要上桌后 RiskGuard 单向裁决（新创作，无原文 mermaid 块） |
 
-### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读）
+### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259））
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| [no-second-run--decoupled-loops](./self-evolution/no-second-run--decoupled-loops.mmd) | [146 No Second Run §2](../../research/self-evolution/146-no-second-run-pretraining-rsi.md) | workflow | ✓ | done | 预训练 RSI 解耦闭环：异常调测环 + 潜能环 + 经验度量环与上下文底座 |
 | [dream-rsi--two-phase-loop](./self-evolution/dream-rsi--two-phase-loop.mmd) | [144 §2](../../research/self-evolution/144-dream-rsi.md) | workflow | ✓ | done | 在线真实世界 ↔ 离线重放世界两相闭环（trace 动画） |
 | [dream-rsi--replay-simulator](./self-evolution/dream-rsi--replay-simulator.mmd) | [144 §4](../../research/self-evolution/144-dream-rsi.md) | workflow | ✓ | done | 决策接口 + 确定性转移 + 重放目标 V 三分量；底部通道回环 |
 | [dream-rsi--expedition-setup](./self-evolution/dream-rsi--expedition-setup.mmd) | [144 总类比](../../research/self-evolution/144-dream-rsi.md) | architecture | ✓ | done | 探险队/台账/沙盘/幕僚长三件套总装与回灌回路 |
@@ -93,8 +94,10 @@
 | [dream-rsi--evidence-162x-caliber](./self-evolution/dream-rsi--evidence-162x-caliber.mmd) | [144 §6](../../research/self-evolution/144-dream-rsi.md) | dataflow | ✓ | done | 317/550/51200 三柱 + 口径警示 + 数据集拆解 |
 | [dream-rsi--behavior-adaptive](./self-evolution/dream-rsi--behavior-adaptive.mmd) | [144 §6](../../research/self-evolution/144-dream-rsi.md) | lifecycle | ✓ | done | 先省后探：110→50→回升与性能 0.427→1.898 |
 | [dream-rsi--unproven-list](./self-evolution/dream-rsi--unproven-list.mmd) | [144 §8](../../research/self-evolution/144-dream-rsi.md) | workflow | ✓ | done | 论文未证明五件事清单（panel+编号反枚举） |
+| [skillcycle--gates](./self-evolution/skillcycle--gates.mmd) | [258 §3.4](../../research/self-evolution/258-skillcycle.md)（信源：SkillCycle arXiv:2610.09430v1 §2.3–§2.4、附录 G） | workflow | ✓ | done | 一条规则改动怎样入库：四泳道（诊断 / 概率粗筛 / 成对环境验证 / 入库或退回），主线 训练记录→选证据→规则移除重打分→大模型提改动→概率粗筛→逐条闸→整库闸→入库，不经粗筛的改动直入逐条闸、两道闸不过都退回原状；candidate JSON 入 docs/diagrams/skillcycle--gates/，finalize showcase 四门回执入库 |
+| [rsi-control--arena-framework](./self-evolution/rsi-control--arena-framework.mmd) | [259 §2](../../research/self-evolution/259-rsi-control.md) | workflow | ✓ | done | RSI Control Arena 评测与双通道审计框架：双轨任务分发、破坏杠杆实施、双通道审计与三门联合裁决（trace 动画） |
 
-### agent-infra/（docs/research/agent-infra/ 的 Agent Skills 规范精读（230）+ 客户域 Memory 规划（230）+ Jev 精读）
+### agent-infra/（docs/research/agent-infra/ 的 Agent Skills 规范精读（230）+ 客户域 Memory 规划（230）+ Jev 精读 + Slack「AI in Slack」精读（256））
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -108,12 +111,13 @@
 | [agent-skills--governance-layers](./agent-infra/agent-skills-governance-layers.mmd) | [E1 成片冻结快照 §3/§8/§9](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/research/gl-notes.md) | architecture | ✓ | done | 治理相（E1 成片版）：规范 MUST/建议/留白 × 指南层 × 生态四家抽样 × 48 PR 悬案三行网格 |
 | [supply-chain--ious-route](./agent-infra/supply-chain-ious-route.mmd) | [220 §9](../../research/agent-infra/220-skills-supply-chain.md) | workflow | ✓ | done | 三张欠条兑付路线：签名/分发/版本三泳道并行回收+PR 状态橡皮章（E3 精读首绘） |
 | [supply-chain--dual-harbor](./agent-infra/supply-chain-dual-harbor.mmd) | [220 §2/§6](../../research/agent-infra/220-skills-supply-chain.md) | architecture | ✓ | done | 双港区对照：agentskills 冻结 49 天 vs MCP ext-skills 81 天 Final + jonathanhefner 人事桥 + #546 报关单（E3 精读首绘） |
+| [slack-ai--capability-map](./agent-infra/slack-ai--capability-map.mmd) | [256 §2](../../research/agent-infra/256-slack-ai-in-slack.md) | architecture | ✓ | done | AI in Slack 能力地图：主链「用 AI 造 Slack 应用→Agent 应用→Slack 工作区」，Slackbot 技能与其他集成虚线汇入；MCP 两个方向按「谁提供工具」分流（外部 AI 客户端→Slack MCP Server→工作区，Slackbot→外部 MCP server 授权后调用），Slack 平台边界框住三者；candidate JSON 入 docs/diagrams/slack-ai--capability-map/ |
 | [customer-memory--rw-pipeline](./agent-infra/customer-memory--rw-pipeline.mmd) | [230 §二/§四](../../research/agent-infra/230-customer-domain-long-memory-2027-planning.md) | workflow | ✓ | done | 客户域记忆读写目标态：写链 session_end→归档→抽取→LLM 去重决策→memory_diff→add-memory 审计；读链主体前缀检索→RRF 信任重排→Guard→预算裁剪→ContextBundle，写读同源 |
-| [agent-skills--port-46-adoption](./agent-infra/agent-skills-port-46-adoption.mmd) | [分镜 0-A/0-B](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | workflow | ✓ | done | 生态采纳全景（视频 E1 重绘）：2025 捐出→竞对全接→整张牌桌（视频 E1 重绘新绘） |
-| [agent-skills--two-old-roads](./agent-infra/agent-skills-two-old-roads.mmd) | [分镜 0-E](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | workflow | ✓ | done | 两条老路死法：盲航/超载/成本函数之问双泳道（视频 E1 重绘新绘） |
-| [agent-skills--box-anatomy](./agent-infra/agent-skills-box-anatomy.mmd) | [分镜 1-A/1-C](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | architecture | ✓ | done | 技能包解剖：箱体/角件六字段/箱号=登记名/正文附件/选填验箱五章（视频 E1 重绘新绘） |
-| [agent-skills--identity-registry](./agent-infra/agent-skills-identity-registry.mmd) | [分镜 1-B](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | sequence | ✓ | done | 身份登记处时序：无注册中心→文件系统即登记（视频 E1 重绘新绘） |
-| [agent-skills--craft-real-tasks](./agent-infra/agent-skills-craft-real-tasks.mmd) | [分镜 1-D/1-E](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | workflow | ✓ | done | 正文工艺：真实任务长出→坑点上册→跑了再改→会的别写（视频 E1 重绘新绘） |
+| [agent-skills--port-46-adoption](./agent-infra/agent-skills--port-46-adoption.mmd) | [分镜 0-A/0-B](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | workflow | ✓ | done | 生态采纳全景（视频 E1 重绘）：2025 捐出→竞对全接→整张牌桌（视频 E1 重绘新绘） |
+| [agent-skills--two-old-roads](./agent-infra/agent-skills--two-old-roads.mmd) | [分镜 0-E](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | workflow | ✓ | done | 两条老路死法：盲航/超载/成本函数之问双泳道（视频 E1 重绘新绘） |
+| [agent-skills--box-anatomy](./agent-infra/agent-skills--box-anatomy.mmd) | [分镜 1-A/1-C](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | architecture | ✓ | done | 技能包解剖：箱体/角件六字段/箱号=登记名/正文附件/选填验箱五章（视频 E1 重绘新绘） |
+| [agent-skills--identity-registry](./agent-infra/agent-skills--identity-registry.mmd) | [分镜 1-B](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | sequence | ✓ | done | 身份登记处时序：无注册中心→文件系统即登记（视频 E1 重绘新绘） |
+| [agent-skills--craft-real-tasks](./agent-infra/agent-skills--craft-real-tasks.mmd) | [分镜 1-D/1-E](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | workflow | ✓ | done | 正文工艺：真实任务长出→坑点上册→跑了再改→会的别写（视频 E1 重绘新绘） |
 | [agent-skills--budget-flipboard](./agent-infra/agent-skills-budget-flipboard.mmd) | [分镜 2-D/2-E](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | dataflow | ✓ | done | 成本翻牌：玩具实测 39222vs2321/≈17×/OpenAI 2% 红线（视频 E1 重绘新绘） |
 | [agent-skills--script-craft](./agent-infra/agent-skills-script-craft.mmd) | [分镜 2-F](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | workflow | ✓ | done | 箱内脚本工艺：钉版本+四条家规（视频 E1 重绘新绘） |
 | [agent-skills--label-good-bad](./agent-infra/agent-skills-label-good-bad.mmd) | [分镜 3-A/3-B](../../../apps/negentropy-influence/episodes/agent-infra/agent-skills/script/storyboard.md) | architecture | ✓ | done | 好签差签并排：静默退化/没说关键词（视频 E1 重绘新绘） |
@@ -340,7 +344,7 @@
 | [openviking--memory-identity](./cognitive-context/openviking--memory-identity.mmd) | cognitive-context/014-openviking.md §6.3（视频 P4） | workflow | ✓ | done | 相似 ≠ 同一：预取提名（top-5）→ schema 身份字段裁决（filename_template）→ 确定性 URI → 文件名直查落卡；宁可重复不可错并；2026-09-24 视频第 3 集新增；2026-10-22 修订重渲（「查号」→「文件名直查」）并挂 014 §6 图 11 |
 | [openviking--lab-break-matrix](./cognitive-context/openviking--lab-break-matrix.mmd) | cognitive-context/014-openviking.md §10（视频 P6 → 换代重绘） | workflow | ✓ | done | 五组破坏实验退化矩阵 v2（B1 拔摘要精排致盲/B3 身份/B4 冒泡/B6 提交点/B7 候选池边界）+ 教训关联（摘要-池、身份-提交点、保鲜-提交点）；B2/B5 随上游机制删除退役；2026-10-22 随 014 换代重绘并挂 014 §10 图 14 |
 
-### multimodal-models/（docs/research/multimodal-models/ 的 KTP 精读（240）与 Omnimodal Embeddings 综述精读（253））
+### multimodal-models/（docs/research/multimodal-models/ 的 KTP 精读（240） · Omnimodal Embeddings 综述精读（253） · IndexTTS vs Breeze TTS 精读对比（255））
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -349,6 +353,7 @@
 | [kda--evolution-ladder](./model-architecture/kda--evolution-ladder.mmd) | [250 §3](../../research/model-architecture/250-linear-attention-kda.md) | workflow | ✓ | done | 门控演进阶梯：Softmax→线性注意力→+短卷积→DeltaNet→GDN→KDA 五档（每档加一个门治一种病）+ RWKV 平行路线 + Hybrid 产业收敛分支；三卡：粒度天花板/训练视角/2026 产业配比；candidate JSON 入 `docs/diagrams/kda--evolution-ladder/` |
 | [kda--chunkwise-two-level](./model-architecture/kda--chunkwise-two-level.mmd) | [250 §4](../../research/model-architecture/250-linear-attention-kda.md) | dataflow | ✓ | done | chunk-wise 两级并行数据流：Token 切块 → 块间宏观（Transition/Δ 各块独立）与块内微观（WY 解下三角得 U/W）两路 → 汇合 E=U−WS₀ᵀ → 产出块末状态 S_C 与全部输出 O；两卡：两级分工/重写精确性；candidate JSON 入 `docs/diagrams/kda--chunkwise-two-level/` |
 | oe--3c-three-paths | 253 §4（信源 arXiv 2611.00172v1 §6–8 三桥 / Table 9–10 / 图 5–6 / 式 5） | workflow | [HTML](../architecture/multimodal-models/oe--3c-three-paths.html) · [PNG](../architecture/multimodal-models/oe--3c-three-paths-dark.png) | 已入库 | finalize showcase 四门回执（2026-11-07）：三桥交互深度递进、3C 分立举证、Δcomp 判据 |
+| ib--two-pipelines | 255 §2（信源 arXiv 2601.03888v5 / breeze-tts daa6cb2 / HF api 2026-11-15 快照） | workflow | [HTML](../architecture/multimodal-models/ib--two-pipelines.html) · [PNG](../architecture/multimodal-models/ib--two-pipelines-dark.png) | 已入库 | finalize showcase 四门回执（2026-11-15）：两路线同轴对照（级联可控 vs 单模型实时）；candidate JSON 入 docs/diagrams/ib--two-pipelines/ |
 | oe--anatomy-five-parts | 253 §2（信源 §2.1 五件套 / Table 1–2 / 图 2） | architecture | [HTML](../architecture/multimodal-models/oe--anatomy-five-parts.html) · [PNG](../architecture/multimodal-models/oe--anatomy-five-parts-dark.png) | 已入库 | finalize showcase 四门回执（2026-11-07）：结构五件套＋两决策位、模态接入层/共享处理核心两边界 |
 ### physical-ai/（docs/research/physical-ai/ 的 Physical AI monograph 精读（251））
 
@@ -356,6 +361,12 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [pai--closed-loop-elements](./physical-ai/pai--closed-loop-elements.mmd) | [251 §3](../../research/physical-ai/251-physical-ai-monograph.md) | workflow | ✓ | done | 闭环四要素：物理世界→感知估计→世界模型→决策控制→执行器主链，物理后果读回经上方通道闭合环；数据与仿真底座以部署期飞轮（虚线）回流世界模型；三卡：三尺度反馈/环经物理世界闭合/判据四推论；candidate JSON 入 `docs/diagrams/pai--closed-loop-elements/` |
 | [pai--methodology-stack](./physical-ai/pai--methodology-stack.mmd) | [251 §5](../../research/physical-ai/251-physical-ai-monograph.md) | architecture | ✓ | done | Part II 技术栈三层落位：数据与仿真层（Ch3 感知/Ch4 数据仿真）供料基础模型层（Ch5 世界模型/Ch6 操作/Ch7 全身运动），智能体与硬件层（Ch8/Ch9）承载执行并回到物理世界闭环；三卡：供料链/四要素落位/闭环出口；candidate JSON 入 `docs/diagrams/pai--methodology-stack/` |
+
+### knowledge-graph/（docs/research/knowledge-graph/ 的 Graphify 精读（070））
+
+| slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [graphify--three-pass-pipeline](./knowledge-graph/graphify--three-pass-pipeline.mmd) | [070 §2](../../research/knowledge-graph/070-graphify.md) | workflow | ✓ | done | 三阶段流水线：Pass 1 代码结构解析（Tree-sitter / SQL 确定性解析 → EXTRACTED 显式边 → INFERRED 第二轮调用解析）、Pass 2 本地 Whisper 转录、Pass 3 并发 LLM 子代理抽取（转录稿并入转换步骤）→ 图组装（build.py）→ NetworkX 有向图 → Leiden 聚类 / God Nodes 识别 → 交付产物；三卡：动静分流/双轨置信度/语义边与拓扑治理；candidate JSON 入 `docs/diagrams/graphify--three-pass-pipeline/` |
 
 ### video-production/（docs/research/video-production/ 的 MoneyPrinterTurbo 精读（257））
 

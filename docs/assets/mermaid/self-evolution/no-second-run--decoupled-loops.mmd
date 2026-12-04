@@ -1,0 +1,30 @@
+%% source: docs/research/self-evolution/146-no-second-run-pretraining-rsi.md §2
+%% slug: no-second-run--decoupled-loops
+%% type: workflow
+%% derived: docs/assets/architecture/self-evolution/no-second-run--decoupled-loops.html
+flowchart LR
+    subgraph INFRA["上下文底座 · Context Infrastructure"]
+        CI["跨团队全栈事实底座<br/>130+代码版本 / 106项超参 / 6条数据管线 / 1053子集 / 负向经验库"]
+    end
+    subgraph DEBUG["调测环 · Debugging Loops（算力与数据栈快速重跑）"]
+        direction TB
+        D1["异常检视<br/>MaxVio 尖刺 / 广告与凭证泄漏"] --> D2["跨栈根因归因<br/>算力指标连接代码配置与数据节点"]
+        D2 --> D3["局部精准修复<br/>Global LBL / 优化器重分派 / 质量分类器"]
+    end
+    subgraph HEADROOM["潜能环 · Headroom Loop（指导配方演进）"]
+        direction TB
+        H1["低成本试跑<br/>Pilot 1 (1T) → Pilot 2 (3T)"] --> H2["三大潜能度量<br/>Tiny-SFT (6.33B) / 学习潜质拟合 / 跨协议最大值"]
+        H2 --> H3["主训练配方演进<br/>11.8T 主训练 / 阶段注意力均衡采样 / 混合优化器"]
+    end
+    subgraph METRIC["经验到度量环 · Experience-to-Metric Loops"]
+        direction TB
+        M1["自动化数据分类<br/>提示词调优 → 蒸馏小模型"]
+        M2["结构化网页采集<br/>SEO 拓站 + 抓取覆盖度对账"]
+        M3["Agentic 轨迹规模化<br/>260K PR → 220K 环境 → 1.1M 验证轨迹 (134B)"]
+    end
+    CI -->|"提供可追溯上下文"| DEBUG
+    DEBUG -->|"排查诊断与负向沉淀"| CI
+    CI -->|"提供配方历史与排错结论"| HEADROOM
+    HEADROOM -->|"更新主训练指标"| CI
+    METRIC -->|"自动化高质量语料输入"| HEADROOM
+    CI -->|"量化指标与评估集反馈"| METRIC

@@ -1,0 +1,277 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一条规则改动怎样入库：先粗筛，再过两道环境闸",
+    "subtitle": "学生冻结不动；概率差负责定位，任务成败负责定向；两道闸任一不过，技能文本与路由声明一起退回",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/self-evolution/skillcycle--gates.html"
+  },
+  "lanes": [
+    {
+      "id": "diag",
+      "label": "诊断：只用训练侧记录，学生冻结"
+    },
+    {
+      "id": "cheap",
+      "label": "概率粗筛：只管改写",
+      "variant": "exception"
+    },
+    {
+      "id": "env",
+      "label": "成对环境验证（同任务同种子各跑一遍）"
+    },
+    {
+      "id": "out",
+      "label": "入库或退回"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p_diag",
+      "label": "找出该查的决策与该改的规则",
+      "fromCol": 0,
+      "toCol": 3
+    },
+    {
+      "id": "p_gate",
+      "label": "逐条改动过闸",
+      "fromCol": 4,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "p_bank",
+      "label": "合起来再验，再决定去留",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "rec",
+    "sel",
+    "infl",
+    "prop",
+    "screen",
+    "gate1",
+    "gate2",
+    "commit"
+  ],
+  "nodes": [
+    {
+      "id": "rec",
+      "lane": "diag",
+      "col": 0,
+      "type": "database",
+      "label": "训练记录",
+      "sublabel": "每步动作·差值·成败",
+      "width": 150
+    },
+    {
+      "id": "sel",
+      "lane": "diag",
+      "col": 1,
+      "type": "backend",
+      "label": "选证据",
+      "sublabel": "有标签全留",
+      "tag": "无标签默认留分歧最大两成",
+      "width": 200
+    },
+    {
+      "id": "infl",
+      "lane": "diag",
+      "col": 2,
+      "type": "backend",
+      "label": "规则移除重打分",
+      "sublabel": "拿掉规则再打一遍分",
+      "tag": "冻结后的同一个模型",
+      "width": 184
+    },
+    {
+      "id": "prop",
+      "lane": "diag",
+      "col": 3,
+      "type": "cloud",
+      "label": "大模型提改动",
+      "sublabel": "保留·改写·删除·新增",
+      "width": 176
+    },
+    {
+      "id": "screen",
+      "lane": "cheap",
+      "col": 4,
+      "type": "security",
+      "label": "概率粗筛",
+      "sublabel": "只管改写",
+      "tag": "平均变化量>0.0001·标签×变化量≥0",
+      "width": 232
+    },
+    {
+      "id": "drop",
+      "lane": "cheap",
+      "col": 5,
+      "type": "security",
+      "label": "筛掉",
+      "sublabel": "规则保持原样",
+      "width": 150
+    },
+    {
+      "id": "gate1",
+      "lane": "env",
+      "col": 4,
+      "type": "security",
+      "label": "逐条闸",
+      "sublabel": "数转成与转败的局数",
+      "tag": "ALFWorld 判据：合计>0 且每族≥0",
+      "width": 216
+    },
+    {
+      "id": "gate2",
+      "lane": "env",
+      "col": 5,
+      "type": "security",
+      "label": "整库闸",
+      "sublabel": "候选库对原库再比一次",
+      "tag": "查改动之间的相互作用",
+      "width": 196
+    },
+    {
+      "id": "rollback",
+      "lane": "out",
+      "col": 4,
+      "type": "messagebus",
+      "label": "退回原状",
+      "sublabel": "文本与路由声明一起复原",
+      "width": 184
+    },
+    {
+      "id": "commit",
+      "lane": "out",
+      "col": 5,
+      "type": "backend",
+      "label": "入库",
+      "sublabel": "教下一轮训练",
+      "width": 150
+    }
+  ],
+  "edges": [
+    {
+      "id": "rec-sel",
+      "from": "rec",
+      "to": "sel",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sel-infl",
+      "from": "sel",
+      "to": "infl",
+      "variant": "emphasis"
+    },
+    {
+      "id": "infl-prop",
+      "from": "infl",
+      "to": "prop",
+      "variant": "emphasis"
+    },
+    {
+      "id": "prop-screen",
+      "from": "prop",
+      "to": "screen",
+      "label": "改写",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "prop-gate1",
+      "from": "prop",
+      "to": "gate1",
+      "label": "不经粗筛",
+      "variant": "default",
+      "role": "branch",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "screen-drop",
+      "from": "screen",
+      "to": "drop",
+      "label": "不过",
+      "variant": "security",
+      "role": "error",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "screen-gate1",
+      "from": "screen",
+      "to": "gate1",
+      "label": "通过",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "gate1-gate2",
+      "from": "gate1",
+      "to": "gate2",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "gate1-rollback",
+      "from": "gate1",
+      "to": "rollback",
+      "label": "不过",
+      "variant": "security",
+      "role": "error",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "gate2-commit",
+      "from": "gate2",
+      "to": "commit",
+      "label": "通过",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "gate2-rollback",
+      "from": "gate2",
+      "to": "rollback",
+      "label": "不过",
+      "variant": "security",
+      "role": "error",
+      "fromSide": "right",
+      "toSide": "right"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "概率差定位，任务成败定向",
+      "items": [
+        "差值只说明技能把哪个词元的概率往哪边推，推得对不对由任务成败给；方向标签只有两种：无效动作记 −1，成功收尾记 +1。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "平均过关不等于每局都好",
+      "items": [
+        "概率粗筛是平均值合格，个别倒退留给环境验证去拦；粗筛通过的改写仍然要跑成对验证。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "逐条过了还要整库再验",
+      "items": [
+        "几条各自没问题的改动可能通过共享规则或路由声明互相打架；整库闸不过，文本与路由声明一起退回。"
+      ]
+    }
+  ]
+}
