@@ -16,6 +16,13 @@
 - 新增配套原型 `assets/slack_ai_lab.py`（纯标准库确定性，selftest 全绿，D1–D5 破坏实验实测退化：漏置回 active 时加载提示 1 秒→3560 秒、长任务走流式 4/4→3/4、按 `code_channel` 识别 2/2→1/2、去掉逐次授权后未授权写操作 0→1 次、放行不按类时未经确认执行 0→2 次；结果 JSON 写入系统临时目录；含 `--count` 字数门）。
 - 新增 archify 图 `slack-ai--capability-map`（AI in Slack 能力地图：五条入口主链与 MCP 两个方向的分流，candidate JSON 入 docs/diagrams/，finalize showcase 四门回执入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
 - [readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 与 agent-infra 分组描述同步登记。
+### SkillCycle 精读入库（258，I-263，2026-11-29）
+
+- 新增 [SkillCycle 精读与通俗拆解](docs/research/self-evolution/258-skillcycle.md)：arXiv:2610.09430v1（清华大学等，2026-10-07，CC BY 4.0）首读：训练时把文字技能放进提示词当老师、推理不带技能；学生学一段、技能库改一段的交替冻结；同权重师生的带符号词元级概率差负责定位、任务成败负责定向；状态感知路由先判适用再排优先级、并列弃权；规则改动先过概率粗筛，再在冻结的学生上过逐条闸与整库闸；WebShop 3B 无技能成功率 74.74% 的评测口径与边界；补读 OPID、Skill0、Skill0.5 全文与 Skill1 摘要及 WebShop、ALFWorld 一手论文。对账：独立审计（四镜头 40 条候选逐条对抗核验，84 个代理）、八批独立 Checker 源稿对账 144 行、Phase 5 增量核对 36 行（3 行按回执改正后未复判）。验收：成文精修后盲评 3 章六票全偏好成稿；外行四测 9 题通过 6 题，读懂复述、听知复述、看会预测 3 题记已知局限（全部由 LLM 代理作答，未经真人验证）；字数门 6000 内（5999）。
+- 新增配套原型 `docs/research/self-evolution/assets/skillcycle_lab.py`（纯标准库确定性，selftest 全绿；D1–D5 破坏实验实测退化：路由不看适用条件 0.00%、丢掉差值负号 38.89%、不做成对验证 0.69%、去掉分族护栏 88.89% 但放行 clean 族转败、不修订技能库 48.61%；含 `--walk` 单步走查与 `--count` 字数门）。
+- 新增 archify 图 `skillcycle--gates`（一条规则改动怎样入库：诊断、概率粗筛、成对环境验证、入库或退回四泳道，finalize showcase 四门回执入库）并登记 [mermaid README](docs/assets/mermaid/README.md)。
+- 信源原图沉淀：论文原文图 2、图 3、图 6（两页）入 [source-figures/self-evolution/](docs/assets/source-figures/self-evolution/)（CC BY 4.0；图 6 第 2 页裁去空白页边）；[readme](docs/research/readme.md)、[knowledge-map](docs/.agents/knowledge-map.md) 同步登记。
+- 2026-12-04 补登记与位次去重：[mermaid README](docs/assets/mermaid/README.md) 范围段与 `self-evolution/` 分节标题补上 No Second Run 精读（146）与 RSI Control 精读（259）；`258` 的 `sidebar_position` 由 10 改 11（10 与 146 同位次），`259` 相应由 11 顺延到 12。
 
 ### RSI Control 精读入库（259，2026-11-15）
 

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/lobster/.archify/workflow-skillcycle-gates/candidate.json",
+    "sha256": "291c3f53fe4d0b8f5f3cf854214b645f9040a80027e1d19ff9786137cbc969db",
+    "bytes": 6336
+  },
+  "artifact": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/lobster/docs/assets/architecture/self-evolution/skillcycle--gates.html",
+    "sha256": "96c37f39b487d1d144c4314276dff9021d7f545059392d935138e337662b09c3",
+    "bytes": 764577
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/cm.huang/orca/workspaces/negentropy/lobster/docs/assets/architecture/self-evolution/skillcycle--gates.finalize.json",
+    "summaryReceipt": "/Users/cm.huang/orca/workspaces/negentropy/lobster/docs/assets/architecture/self-evolution/skillcycle--gates.finalize-summary.json",
+    "browserCheckReceipt": "/Users/cm.huang/orca/workspaces/negentropy/lobster/docs/assets/architecture/self-evolution/skillcycle--gates.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2198,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 2,
+      "routesOverSuggestedStretch": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "gate2-rollback",
+            "from": "gate2",
+            "to": "rollback",
+            "label": "不过",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "bends": 4,
+          "stretch": 1.383
+        },
+        {
+          "relationship": {
+            "id": "prop-gate1",
+            "from": "prop",
+            "to": "gate1",
+            "label": "不经粗筛",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "bends": 3,
+          "stretch": 7.168
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "gate2 → rollback needs 4 bends: move node gate2 or rollback so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "prop → gate1 needs 3 bends: move node prop or gate1 so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}
