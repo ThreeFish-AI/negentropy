@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0f84433f-c8bb-467a-a600-a9ac7ae039a1",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/kahawai/docs/diagrams/graphify--three-pass-pipeline/graphify--three-pass-pipeline.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/kahawai/docs/assets/architecture/knowledge-graph/graphify--three-pass-pipeline.html",
+  "specification": {
+    "sha256": "ca3d1225320de64c35725510cf78c3cdfe087bc3d5a1424ba4ac11ceb20f4976",
+    "bytes": 6350
+  },
+  "artifact": {
+    "sha256": "f5d54241f4d5d21c97365fc333836718ff1aa1bb970f30ef2bb33c1ded0cb811",
+    "bytes": 769921
+  }
+}

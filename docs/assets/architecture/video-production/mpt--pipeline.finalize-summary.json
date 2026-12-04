@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/handfish/docs/diagrams/mpt--pipeline/mpt--pipeline.json",
+    "sha256": "1121dba24d5ebebc050ff9755a62e497ca37d33398a3ee30ffb3b55c31501405",
+    "bytes": 4430
+  },
+  "artifact": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/handfish/docs/assets/architecture/video-production/mpt--pipeline.html",
+    "sha256": "2f8fc1c4331c6edb389322272d71df99ab231b727e8fc83498c57fbc62eec42e",
+    "bytes": 757254
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/cm.huang/orca/workspaces/negentropy/handfish/docs/assets/architecture/video-production/mpt--pipeline.finalize.json",
+    "summaryReceipt": "/Users/cm.huang/orca/workspaces/negentropy/handfish/docs/assets/architecture/video-production/mpt--pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/Users/cm.huang/orca/workspaces/negentropy/handfish/docs/assets/architecture/video-production/mpt--pipeline.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2598,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "preflight-script",
+            "from": "preflight",
+            "to": "script",
+            "label": "通过才开工",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "bends": 3,
+          "stretch": 1.18
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "preflight → script needs 3 bends: move node preflight or script so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

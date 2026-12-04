@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6343250b-0d98-497a-aa97-274eb9f664eb",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/diagrams/archify--evidence-pinning/archify--evidence-pinning.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/assets/architecture/agent-infra/archify--evidence-pinning.html",
+  "specification": {
+    "sha256": "04afd252ac8af287f6331ec74d315a00fb8201ea0c60d477cd1b1c3d55a3d4b7",
+    "bytes": 2803
+  },
+  "artifact": {
+    "sha256": "2ccae06175c02d5659e23635df55fd356f1160c648fa80b05e38ba30dc43d0a3",
+    "bytes": 751929
+  }
+}

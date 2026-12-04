@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/diagrams/archify--finalize-gates/archify--finalize-gates.json",
+    "sha256": "9ce44d1548ccb039f14f97ad218d55c0d4ce99673962c5ea1f006ed3f0628def",
+    "bytes": 4155
+  },
+  "artifact": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/assets/architecture/agent-infra/archify--finalize-gates.html",
+    "sha256": "61f5809ad81248e2148350a9772ae6a6cc2afb1a98a1647853097c480da9ee14",
+    "bytes": 755767
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/assets/architecture/agent-infra/archify--finalize-gates.finalize.json",
+    "summaryReceipt": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/assets/architecture/agent-infra/archify--finalize-gates.finalize-summary.json",
+    "browserCheckReceipt": "/Users/cm.huang/orca/workspaces/negentropy/rudderfish/docs/assets/architecture/agent-infra/archify--finalize-gates.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2487,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "e6",
+            "from": "validate",
+            "to": "fix",
+            "label": "不过：诊断",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "bends": 3,
+          "stretch": 1.242
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "validate → fix needs 3 bends: move node validate or fix so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

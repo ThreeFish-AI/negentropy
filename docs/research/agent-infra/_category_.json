@@ -1,5 +1,5 @@
 {
   "position": 5,
   "label": "Agent 基础设施",
-  "description": "AG-UI 协议、Agent Sandbox（综述/正交分析/信任架构）、Agent Skills 开放规范（精读，含最小原型与双轨治理图）、可观测性调研与 Jev（System One 决策模型）精读（含原型与开源复刻实测）"
+  "description": "AG-UI 协议、Agent Sandbox（综述/正交分析/信任架构）、Agent Skills 开放规范（精读，含最小原型与双轨治理图）、可观测性调研与 Jev（System One 决策模型）精读（含原型与开源复刻实测）、Slack「AI in Slack」精读（功能使用：五条入口、Agent 会话、Slack Code、MCP 双向，含原型与能力地图）；Archify 精读（v3.3.4：finalize 四道门、证据钉定与配方路由，含纯标准库原型与两张 archify 图）"
 }
