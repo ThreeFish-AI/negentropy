@@ -1,0 +1,25 @@
+%%source: docs/research/agent-infra/259-archify.md §3.2 核心机制（信源：tt-a1i/archify@0bca221 与 archify.si/guide）
+%%slug: agent-infra/archify--finalize-gates
+%%type: workflow
+%%derived: archify workflow v2（两泳道：Agent 写与修 / finalize 四道门首败即停；候选 → validate → deliver → check → browser-check → 回执为主线，validate 不过后的「诊断 → 改一处 → 重跑」回路与「再试一次仍在 → 上报缺口」放 Agent 泳道；9 节点 8 边与 Mermaid 一一对应，不新增边标）
+flowchart TD
+    subgraph Agent["Agent · 写与修"]
+        Cand["写候选 JSON"]
+        Fix["按诊断改一处"]
+        Report["如实上报缺口"]
+    end
+    subgraph Gates["finalize · 四道门（首败即停）"]
+        Validate["validate · 字段·几何·证据"]
+        Deliver["deliver · 渲染 + 九项检查"]
+        CheckM["check · 指纹对回执"]
+        Browser["browser-check · 四种屏幕尺寸实测"]
+        Receipt["回执 · 四门状态"]
+    end
+    Cand -->|送审| Validate
+    Validate -->|通过| Deliver
+    Deliver --> CheckM
+    CheckM --> Browser
+    Browser --> Receipt
+    Validate -->|不过：诊断| Fix
+    Fix -->|重跑（同一问题先修两轮）| Cand
+    Fix -->|再试一次仍在| Report

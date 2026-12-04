@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "仓库证据钉定：图上的说法怎样对到提交里的某几行",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/agent-infra/archify--evidence-pinning.html",
+    "viewBox": [
+      1080,
+      600
+    ],
+    "column_fit": "spread"
+  },
+  "participants": [
+    {
+      "id": "cand",
+      "type": "external",
+      "label": "候选 JSON",
+      "sublabel": "meta.repository + sources"
+    },
+    {
+      "id": "cli",
+      "type": "security",
+      "label": "archify validate",
+      "sublabel": "--repo-root"
+    },
+    {
+      "id": "git",
+      "type": "database",
+      "label": "本地仓库",
+      "sublabel": "Git 对象"
+    },
+    {
+      "id": "out",
+      "type": "cloud",
+      "label": "回执与图",
+      "sublabel": "SRC 徽章"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 250,
+      "label": "① 核身份"
+    },
+    {
+      "from": 258,
+      "to": 360,
+      "label": "② 读提交里的内容"
+    },
+    {
+      "from": 368,
+      "to": 470,
+      "label": "③ 裁决"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "cand",
+      "to": "cli",
+      "y": 160,
+      "label": "仓库地址 · 提交号 · 行号",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m2",
+      "from": "cli",
+      "to": "git",
+      "y": 190,
+      "label": "地址对得上吗"
+    },
+    {
+      "id": "m3",
+      "from": "git",
+      "to": "cli",
+      "y": 218,
+      "label": "匹配",
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "cli",
+      "to": "git",
+      "y": 280,
+      "label": "取该提交号下的文件",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m5",
+      "from": "git",
+      "to": "cli",
+      "y": 308,
+      "label": "内容与行数",
+      "variant": "return"
+    },
+    {
+      "id": "m6",
+      "from": "cli",
+      "to": "out",
+      "y": 400,
+      "label": "行号在范围内：SRC 徽章",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m7",
+      "from": "cli",
+      "to": "cand",
+      "y": 440,
+      "label": "越界：line-out-of-range",
+      "variant": "security"
+    }
+  ],
+  "activations": [],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "只认已提交字节",
+      "items": [
+        "核对时读的是钉定提交里的文件，不是本机正在改的那份",
+        "未提交的行号对不上就是越界"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "对不上就拒收",
+      "items": [
+        "行号越界：repository-evidence/line-out-of-range",
+        "文件不在该提交里：repository-evidence/file-missing",
+        "候选停在 validate 门，不出图"
+      ]
+    }
+  ]
+}
