@@ -16,6 +16,14 @@
 - 新增配套原型 `assets/slack_ai_lab.py`（纯标准库确定性，selftest 全绿，D1–D5 破坏实验实测退化：漏置回 active 时加载提示 1 秒→3560 秒、长任务走流式 4/4→3/4、按 `code_channel` 识别 2/2→1/2、去掉逐次授权后未授权写操作 0→1 次、放行不按类时未经确认执行 0→2 次；结果 JSON 写入系统临时目录；含 `--count` 字数门）。
 - 新增 archify 图 `slack-ai--capability-map`（AI in Slack 能力地图：五条入口主链与 MCP 两个方向的分流，candidate JSON 入 docs/diagrams/，finalize showcase 四门回执入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
 - [readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 与 agent-infra 分组描述同步登记。
+
+### MoneyPrinterTurbo 精读入库（257，I-262，2026-11-29）
+
+- 新增 `docs/research/video-production/257-moneyprinterturbo.md`：开源短视频生成器 MoneyPrinterTurbo（GitHub 仓库钉 commit `86f89116f`，MIT）首读：以配音长度为基准的流水线，做视频时大模型只写文案与搜索词、先合成配音并按落盘文件量时长、字幕由词时间拼回整句（全有或全无）、库存素材取够即停、画面切片排序补齐四步；五规律、两争议、五条没有证明的事；字数门 6000（实测 5994）。
+- 新增配套原型 `assets/moneyprinter_turbo_lab.py`（纯标准库确定性，八场景 selftest 全绿，E1–E9 破坏实验实测退化：按最后一个词计时少备 1 秒、全量乱序同源重复 1→3、切片不反推速度 10→19 片或跳过 22.5 秒源画面、去预检先花 4 次外部调用）与 `--count` 字数门。
+- 新增 archify 图 `mpt--pipeline`（workflow，candidate JSON 入 `docs/diagrams/`，finalize showcase 四门回执与双主题 PNG 入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
+- 信源原图沉淀：仓库 README「界面预览」两张截图（网页界面、HTTP 接口文档页，MIT，仅 JPG→PNG 格式转换）入 [source-figures/video-production/](./docs/assets/source-figures/video-production/)；[readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 同步登记。
+
 ### SkillCycle 精读入库（258，I-263，2026-11-29）
 
 - 新增 [SkillCycle 精读与通俗拆解](docs/research/self-evolution/258-skillcycle.md)：arXiv:2610.09430v1（清华大学等，2026-10-07，CC BY 4.0）首读：训练时把文字技能放进提示词当老师、推理不带技能；学生学一段、技能库改一段的交替冻结；同权重师生的带符号词元级概率差负责定位、任务成败负责定向；状态感知路由先判适用再排优先级、并列弃权；规则改动先过概率粗筛，再在冻结的学生上过逐条闸与整库闸；WebShop 3B 无技能成功率 74.74% 的评测口径与边界；补读 OPID、Skill0、Skill0.5 全文与 Skill1 摘要及 WebShop、ALFWorld 一手论文。对账：独立审计（四镜头 40 条候选逐条对抗核验，84 个代理）、八批独立 Checker 源稿对账 144 行、Phase 5 增量核对 36 行（3 行按回执改正后未复判）。验收：成文精修后盲评 3 章六票全偏好成稿；外行四测 9 题通过 6 题，读懂复述、听知复述、看会预测 3 题记已知局限（全部由 LLM 代理作答，未经真人验证）；字数门 6000 内（5999）。

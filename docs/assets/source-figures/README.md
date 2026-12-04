@@ -230,3 +230,12 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [rsi-control--fig4-main-task-cost.png](./self-evolution/rsi-control--fig4-main-task-cost.png) | 论文 Fig.4（main_task_cost.svg，1600×800） | 同上 | 矢量 SVG 渲染 PNG（14 KiB） |
 | [rsi-control--fig5-sandbag-case.png](./self-evolution/rsi-control--fig5-sandbag-case.png) | 论文 Fig.5（sandbag_case.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（22 KiB） |
 | [rsi-control--fig6-successor-examples.png](./self-evolution/rsi-control--fig6-successor-examples.png) | 论文 Fig.6（successor_examples.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（24 KiB） |
+
+### video-production · MoneyPrinterTurbo 精读（[257](../../research/video-production/257-moneyprinterturbo.md)）
+
+抓取基准：仓库 `harry0703/MoneyPrinterTurbo` commit `86f89116f`（2026-11-28，MIT）下 `docs/webui.jpg`、`docs/api.jpg`，即 README「界面预览」的两张截图（界面标注 v1.3.2，比所据版本旧，正文图注已写明差异）；JPG 经 `sips` 仅做格式转换，像素未改，RGB 无透明；逐图署名与 SHA 固定链接见 [257 正文](../../research/video-production/257-moneyprinterturbo.md)。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [mpt--src-01-webui.png](./video-production/mpt--src-01-webui.png) | README「界面预览」第 1 张图 `docs/webui.jpg`（2550×1776，网页界面四栏设置截图，blob `6d64c116`） | MIT | JPG→PNG（828 KiB） |
+| [mpt--src-02-api.png](./video-production/mpt--src-02-api.png) | README「界面预览」第 2 张图 `docs/api.jpg`（2510×1950，HTTP 接口文档页 15 个端点截图，blob `8af1670e`） | MIT | JPG→PNG（823 KiB） |
