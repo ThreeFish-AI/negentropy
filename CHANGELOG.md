@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### TradingAgents 精读入库（261，I-265，2026-12-05）
+
+- 新增 [TradingAgents 精读与通俗拆解](./docs/research/agent-harness/261-tradingagents.md)：Tauric Research 的终端金融研究助手 v1.0.1（commit `121265d`，Apache-2.0，2026-12-04 取证）首读——限额到了追加一步不调工具的收尾步（时间预留取 120 秒与时限四分之一的较小者）、工具结果入证据仓领编号且答案里的编号按首次出现换成出处清单（同一步不能引用、放不下时剪结果留指针）、四位专家各占上下文并行且整个提问共享 6 个在途取数调用、给过的评级在 5 个交易日后对照 SPY 结算并写教训；五条底层规律；边界：仓库没有任何效果评测、引用只核编号是否存在、calc 是双精度浮点、v1.0.1 的 README 没有投资建议免责声明。
+- 新增配套原型 `assets/tradingagents_lab.py`（纯标准库确定性，499 行，selftest 全绿；D1–D5 破坏实验实测退化：不留收尾步时答案空白、拆掉共享额度时在途取数峰值 6→16、剪结果不留指针时来源 9→7 条、引用不查编号时编造的 e99 成第 10 条来源、入场价改用决定当日收盘时观察收益 3.43%→5.00%；`--turn`、`--settle` 可带新输入复跑）。
+- 新增 archify 图 `tradingagents--question-flow`（一次提问的流转：主 agent、工具与专家、证据仓、收尾步与出处清单，candidate JSON 入 docs/diagrams/，finalize showcase 四门回执入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
+- 信源原图沉淀：仓库 README 的 Architecture 配图入 [source-figures/agent-harness/](./docs/assets/source-figures/agent-harness/)（Apache-2.0）并登记该目录 README。
+- [readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 与 agent-harness 分组描述同步登记；经验登记 I-265。
+
 ### Coding 订阅对比入库（260，2026-12-03）
 
 - 新增 `docs/research/agent-harness/260-coding-plan-subscriptions.md`：Coding agent 订阅选型对比（GLM Coding Max v1/v2/v3 × Google AI Pro/Ultra × 全市场，2026-12-03 官方活页取证）——GLM 三代版本脉络（v1 停自动续订 / v2 仅 V1 持有者可续 / v3 积分制，官方未命名 V3）与价格年费推导（v2 Max ¥4,502/年、迁移专享 ¥3,940/年 vs v3 Max ¥9,055/年）、积分制额度换算与官方《可用额度参考》9 格复现（最大相对误差 0.08%，隐含输出占比 0.5%–0.7%）、杠杆对比（v2 官方 15–30× vs v3 按公式自算 10–20×）、Google AI 四档（Pro 年付 $199.99；Antigravity 数值额度不公布、Gemini CLI 已被 Antigravity CLI 取代）与全市场 20+ 方案对照（Claude/ChatGPT/Copilot/Grok Build/Kimi/MiniMax/Qoder/Trae/DeepSeek/Kiro/OpenCode）；字数门 5000 内（2,059，去链接口径）。
