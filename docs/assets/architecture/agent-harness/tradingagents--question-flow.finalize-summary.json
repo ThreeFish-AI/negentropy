@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/krill/docs/diagrams/tradingagents--question-flow/tradingagents--question-flow.json",
+    "sha256": "fe57aec2387471bd28d8a061a2839825d3616e3ffae11b034c5b02b112bd01d6",
+    "bytes": 5013
+  },
+  "artifact": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/krill/docs/assets/architecture/agent-harness/tradingagents--question-flow.html",
+    "sha256": "02d0ae836a8953212acd25e123d263eab0e1d6f979eaf7fb0d9ebad436bca017",
+    "bytes": 759384
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/cm.huang/orca/workspaces/negentropy/krill/docs/assets/architecture/agent-harness/tradingagents--question-flow.finalize.json",
+    "summaryReceipt": "/Users/cm.huang/orca/workspaces/negentropy/krill/docs/assets/architecture/agent-harness/tradingagents--question-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/cm.huang/orca/workspaces/negentropy/krill/docs/assets/architecture/agent-harness/tradingagents--question-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1844
+}

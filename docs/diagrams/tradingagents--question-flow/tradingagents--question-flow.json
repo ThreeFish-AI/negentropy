@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "TradingAgents：一次提问的流转",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/agent-harness/tradingagents--question-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "用户"
+        },
+        "backend": {
+          "label": "主 agent"
+        },
+        "messagebus": {
+          "label": "工具"
+        },
+        "cloud": {
+          "label": "专家 agent"
+        },
+        "database": {
+          "label": "会话共用的证据仓"
+        },
+        "frontend": {
+          "label": "给读者的答案"
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "q",
+      "type": "external",
+      "label": "问题",
+      "sublabel": "一次提问",
+      "pos": [
+        40,
+        152
+      ],
+      "size": [
+        120,
+        60
+      ]
+    },
+    {
+      "id": "main",
+      "type": "backend",
+      "label": "主 agent 的一步",
+      "sublabel": "调用工具，或写答案",
+      "pos": [
+        250,
+        150
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "wrap",
+      "type": "backend",
+      "label": "收尾步",
+      "sublabel": "不调工具，只写答案",
+      "pos": [
+        250,
+        300
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "experts",
+      "type": "cloud",
+      "label": "四位专家",
+      "sublabel": "各自上下文 · 并排跑",
+      "pos": [
+        640,
+        40
+      ],
+      "size": [
+        180,
+        60
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "messagebus",
+      "label": "数据与计算工具",
+      "sublabel": "19 个数据 + 8 个计算",
+      "pos": [
+        640,
+        290
+      ],
+      "size": [
+        180,
+        60
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "证据仓",
+      "sublabel": "每份结果领编号 e1、e2…",
+      "pos": [
+        640,
+        150
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "ans",
+      "type": "frontend",
+      "label": "答案与来源清单",
+      "sublabel": "[e7] 换成 [1]",
+      "pos": [
+        940,
+        150
+      ],
+      "size": [
+        160,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "主 agent 的上下文",
+      "wraps": [
+        "main",
+        "wrap"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "q-main",
+      "from": "q",
+      "to": "main",
+      "label": "开始",
+      "variant": "emphasis"
+    },
+    {
+      "id": "main-wrap",
+      "from": "main",
+      "to": "wrap",
+      "label": "限额到了",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "main-experts",
+      "from": "main",
+      "to": "experts",
+      "label": "派专家 run_agent",
+      "fromSide": "top",
+      "toSide": "left",
+      "via": [
+        [
+          330,
+          70
+        ]
+      ]
+    },
+    {
+      "id": "main-tools",
+      "from": "main",
+      "to": "tools",
+      "label": "调用工具",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "experts-store",
+      "from": "experts",
+      "to": "store",
+      "label": "报告领编号",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "tools-store",
+      "from": "tools",
+      "to": "store",
+      "label": "结果领编号",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "store-main",
+      "from": "store",
+      "to": "main",
+      "label": "按编号引用，放下一步",
+      "fromSide": "left",
+      "toSide": "right",
+      "variant": "dashed"
+    },
+    {
+      "id": "store-ans",
+      "from": "store",
+      "to": "ans",
+      "label": "编号换成出处",
+      "variant": "emphasis"
+    },
+    {
+      "id": "wrap-ans",
+      "from": "wrap",
+      "to": "ans",
+      "label": "写出答案，说明缺什么",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          330,
+          410
+        ],
+        [
+          1020,
+          410
+        ]
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "限额封的是收集，不是答案",
+      "items": [
+        "步数、token、时间任一到限，就停掉在途调用",
+        "收尾步不调工具，用手头结果写答案"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "编号贯穿始终",
+      "items": [
+        "结果入证据仓领编号，主 agent 与专家共用",
+        "答案写 [e7]，程序换成 [1] 并列来源清单"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "并行有共享额度",
+      "items": [
+        "四位专家各占各的上下文，同时开工",
+        "整个提问只许 6 个取数调用在途"
+      ]
+    }
+  ]
+}

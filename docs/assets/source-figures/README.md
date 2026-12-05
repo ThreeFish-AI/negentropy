@@ -68,6 +68,14 @@ arXiv HTML 版（2610.27045v1）自带 PNG 原图，2026-11-05 curl 取自 `http
 | — | [dsa--fig1-evidence-pipeline.png](./agent-harness/dsa--fig1-evidence-pipeline.png) | [DSA, arXiv:2608.26990v1](https://arxiv.org/abs/2608.26990) Figure 1（L. Zhu 与 Y. Shi） | CC BY 4.0 | 自论文 PDF 页 2 题注锚定裁切（57 KiB） |
 | — | [dsa--fig2-agentic-synthesis.png](./agent-harness/dsa--fig2-agentic-synthesis.png) | [DSA, arXiv:2608.26990v1](https://arxiv.org/abs/2608.26990) Figure 2（L. Zhu 与 Y. Shi） | CC BY 4.0 | 自论文 PDF 页 4 题注锚定裁切（95 KiB） |
 
+### agent-harness · TradingAgents 精读（[261](../../research/agent-harness/261-tradingagents.md))
+
+取自 [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents) commit `121265d`（v1.0.1）仓库内的 `assets/taxonomy.svg`（README「Architecture」一节的配图，1100×913，文字已转轮廓、无文本层）；2026-12-05 以无头 Chrome 嵌本地页 2 倍栅格化，只做格式转换、不改内容，页底色取图件自带底色；图面标签的目读转录与代码计数对账留在精读 lab。仓库 `demo.gif` 与两份 logo 属演示与标识，未入库。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [tradingagents--src-01-taxonomy.png](./agent-harness/tradingagents--src-01-taxonomy.png) | `assets/taxonomy.svg`（1100×913）：主 agent 常驻 7 个工具、19 个数据工具、8 个计算工具、4 个专家、16 个技能 | Apache-2.0（仓库 LICENSE） | 无头 Chrome 2× 栅格化 PNG（2200×1826，RGB 无透明底，147 KiB） |
+
 ### cognitive-context · OpenViking 精读（[014](../../research/cognitive-context/014-openviking.md)）
 
 抓取日期均为 2026-10-25；代码仓图钉点 [`6227af51`](https://github.com/volcengine/OpenViking/tree/6227af5102b3874d162d65a0503bfeef849686c2)。

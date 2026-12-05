@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6f32fef4-2623-4c5a-a03a-4f2cf24b3735",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/krill/docs/diagrams/tradingagents--question-flow/tradingagents--question-flow.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/krill/docs/assets/architecture/agent-harness/tradingagents--question-flow.html",
+  "specification": {
+    "sha256": "fe57aec2387471bd28d8a061a2839825d3616e3ffae11b034c5b02b112bd01d6",
+    "bytes": 5013
+  },
+  "artifact": {
+    "sha256": "02d0ae836a8953212acd25e123d263eab0e1d6f979eaf7fb0d9ebad436bca017",
+    "bytes": 759384
+  }
+}

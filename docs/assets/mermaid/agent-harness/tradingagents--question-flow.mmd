@@ -1,0 +1,18 @@
+%% source: docs/research/agent-harness/261-tradingagents.md §2 全貌（信源：TauricResearch/TradingAgents v1.0.1，commit 121265d；src/agents/loop.ts、src/engine/delegation.ts、src/tools/evidence-store.ts、src/contracts/citations.ts）
+%% slug: agent-harness/tradingagents--question-flow
+%% type: architecture
+%% derived: docs/assets/architecture/agent-harness/tradingagents--question-flow.html
+flowchart LR
+    Q["问题<br/>一次提问"] -->|开始| MAIN["主 agent 的一步<br/>调用工具，或写答案"]
+    MAIN -->|限额到了| WRAP["收尾步<br/>不调工具，只写答案"]
+    MAIN -->|派专家 run_agent| EXP["四位专家<br/>各自上下文 · 并排跑"]
+    MAIN -->|调用工具| TOOLS["数据与计算工具<br/>19 个数据 + 8 个计算"]
+    EXP -->|报告领编号| STORE["证据仓<br/>每份结果领编号 e1、e2…"]
+    TOOLS -->|结果领编号| STORE
+    STORE -->|按编号引用，放下一步| MAIN
+    STORE -->|编号换成出处| ANS["答案与来源清单<br/>[e7] 换成 [1]"]
+    WRAP -->|写出答案，说明缺什么| ANS
+    subgraph CTX["主 agent 的上下文"]
+        MAIN
+        WRAP
+    end
