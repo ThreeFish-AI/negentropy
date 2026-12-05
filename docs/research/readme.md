@@ -86,6 +86,7 @@ last_update:
 | [Agent Skills 开放标准精读与通俗拆解](./agent-infra/230-agent-skills-standard.md) | agentskills.io 精读（钉 69ef37e9 + 四家客户端口径实测）：三级渐进披露记账、description 独扛路由与触发评测法、规范↔参考实现↔客户端十三处分歧、四家对照表；配套 agent_skills_lab4.py（X1–X5）与 agent_skills_lab2.py（补充 X1/X3/X4/X5）两组破坏实验 |
 | [客户域 Agent Long Memory · 2027 产品规划](./agent-infra/230-customer-domain-long-memory-2027-planning.md) | Context Layer 客户域（tenant / user 两级）长期记忆的年度产品规划：5 条能力线 × 18 个功能点（写入沉淀 / 治理合规 / 读取注入 / 可见可改与运营 / 评估与扩展），含用户场景、验收标准、Gate-0 + 四个季度里程碑、成功指标与待决策项；不含人力与成本估算 |
 | [Slack「AI in Slack」精读与通俗拆解](./agent-infra/256-slack-ai-in-slack.md) | Slack Developer Docs「AI in Slack」分区 32 页（2026-11-28 快照，功能使用口径）精读：五条入口选路与起步（造 Agent、用 AI 造 Slack 应用、给 Slackbot 加本事、MCP 连通、workflow 与 Agentforce 等其他集成）；Agent 会话状态机（processing 须显式置回 active、一小时超时兜底、停止按钮依赖订阅事件）、上下文取用与流式十分钟对整段发送、Slack Code 的 code channel 生命周期（上下文条 5 项整组替换、session_id 幂等、带摘要归档）、MCP 两个方向（Slack MCP Server 与 Slackbot MCP Client：接入条件、四种鉴权、授权与 60 秒超时、每人 5 个 server）、渐进信任；硬限制速查、四条底层规律与批判边界（全为厂商自述、无实验、文档内部不一致）；配套 [slack_ai_lab.py](./agent-infra/assets/slack_ai_lab.py)（五机制、D1–D5 破坏实验、`--count` 字数门）与 1 张 archify 能力地图；字数门 5000 内（4893，去链接口径 4871） |
+| [Archify 精读与通俗拆解](./agent-infra/259-archify.md) | tt-a1i/archify v3.3.4（commit `0bca221`，Apache-2.0）与 archify.si/guide 精读：Agent 只写带类型的 JSON 候选，由不依赖模型的 finalize 四道门（validate / deliver / check / browser-check）首败即停地校验，诊断带证据，同一个问题修两轮还在、至多再试一次就报告缺口，图上的事实钉到代码提交的具体行（只认已提交字节），guide 用 17 份配方按关键词加权先选问题再选图型；五条底层规律 × 两个争议（Agent 布局还是自动布局 / 机器门禁还是人眼审阅），并如实标出项目自述证据的边界（仓库里没找到第三方复现、布局对照实验仅业主自评）；配套纯标准库原型 archify_lab.py（13 个样本 + X1–X5 破坏实验）、两张 archify 图（finalize 四门 workflow、证据钉定 sequence）与 3 张信源原图 |
 
 ## 六、自进化与工具 · `self-evolution/`
 
@@ -114,6 +115,7 @@ last_update:
 | 文档 | 主旨 |
 |:---|:---|
 | [视频动效建模与 Web 可视化搭建工具全景调研](./video-production/160-video-motion-modeling-web-visual-tooling.md) | 以现役 Remotion 科普视频管线为基线的全网与 GitHub 全景调研（54+9 候选、四路深评、87 条主张双反驳核验）：A 轨 `@remotion` 官方增强簇即刻提升表达力、B 轨 HyperFrames（Apache-2.0、agent 原生）平行试点、C 轨 Cavalry/Jitter→Lottie 设计师资产管线，附四道击穿门评估框架、迁移成本口径与 POC 验收清单 |
+| [MoneyPrinterTurbo 精读与通俗拆解](./video-production/257-moneyprinterturbo.md) | 开源 AI 短视频生成器精读（GitHub 仓库，钉 commit `86f89116f`，2026-11-28，MIT）：一条以配音长度为基准的流水线，做视频时大模型只写文案与搜索词（回包清洗、JSON 解析回退、截断即拒收），先合成配音并按落盘文件量时长，字幕用词时间拼回整句（全有或全无，不自动回退听写），库存素材每词只搜一页、取够即停，画面经切片、排序、补齐、适配画布四步拼接、不够再循环；五规律、两争议、五条没有证明的事；配套 [moneyprinter_turbo_lab.py](./video-production/assets/moneyprinter_turbo_lab.py)（纯标准库原型与破坏实验）与 1 张 archify 流水线图；字数门 6000（实测 5994） |
 
 ---
 

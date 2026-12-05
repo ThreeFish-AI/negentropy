@@ -1,0 +1,207 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "MoneyPrinterTurbo 流水线：以配音长度为准",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/video-production/mpt--pipeline.html"
+  },
+  "lanes": [
+    {
+      "id": "input",
+      "label": "输入与预检"
+    },
+    {
+      "id": "llm",
+      "label": "大模型：仅有的两处调用"
+    },
+    {
+      "id": "svc",
+      "label": "配音与素材服务"
+    },
+    {
+      "id": "prog",
+      "label": "确定性程序：编排、字幕、拼接"
+    }
+  ],
+  "phases": [
+    {
+      "id": "text",
+      "label": "生成文字",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "ruler",
+      "label": "配音定时长",
+      "fromCol": 2,
+      "toCol": 2,
+      "variant": "emphasis"
+    },
+    {
+      "id": "build",
+      "label": "取料与合成",
+      "fromCol": 3,
+      "toCol": 4,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "preflight",
+    "script",
+    "audio",
+    "subtitle",
+    "combine"
+  ],
+  "nodes": [
+    {
+      "id": "preflight",
+      "lane": "input",
+      "col": 0,
+      "type": "security",
+      "label": "预检",
+      "sublabel": "主题输入·开工检查",
+      "width": 156
+    },
+    {
+      "id": "script",
+      "lane": "llm",
+      "col": 0,
+      "type": "cloud",
+      "label": "文案",
+      "sublabel": "清洗·截断即重试",
+      "width": 156
+    },
+    {
+      "id": "terms",
+      "lane": "llm",
+      "col": 1,
+      "type": "cloud",
+      "label": "搜索词",
+      "sublabel": "JSON 数组·默认 5 个",
+      "width": 156
+    },
+    {
+      "id": "audio",
+      "lane": "svc",
+      "col": 2,
+      "type": "messagebus",
+      "label": "配音",
+      "sublabel": "量落盘文件的长度",
+      "tag": "时长基准",
+      "width": 168
+    },
+    {
+      "id": "store",
+      "lane": "svc",
+      "col": 3,
+      "type": "external",
+      "label": "素材站",
+      "sublabel": "每词搜一页",
+      "tag": "取够即停",
+      "width": 156
+    },
+    {
+      "id": "subtitle",
+      "lane": "prog",
+      "col": 3,
+      "type": "backend",
+      "label": "字幕",
+      "sublabel": "词时间拼回整句",
+      "width": 156
+    },
+    {
+      "id": "combine",
+      "lane": "prog",
+      "col": 4,
+      "type": "backend",
+      "label": "拼接与终渲",
+      "sublabel": "盖到配音长度+0.1 秒",
+      "tag": "成片",
+      "width": 184
+    }
+  ],
+  "edges": [
+    {
+      "id": "preflight-script",
+      "from": "preflight",
+      "to": "script",
+      "label": "通过才开工",
+      "variant": "emphasis"
+    },
+    {
+      "id": "script-terms",
+      "from": "script",
+      "to": "terms",
+      "variant": "emphasis"
+    },
+    {
+      "id": "script-audio",
+      "from": "script",
+      "to": "audio",
+      "label": "文案",
+      "variant": "emphasis"
+    },
+    {
+      "id": "terms-store",
+      "from": "terms",
+      "to": "store",
+      "label": "搜索词",
+      "variant": "default",
+      "role": "branch"
+    },
+    {
+      "id": "audio-store",
+      "from": "audio",
+      "to": "store",
+      "label": "真实长度",
+      "variant": "emphasis",
+      "role": "branch"
+    },
+    {
+      "id": "audio-subtitle",
+      "from": "audio",
+      "to": "subtitle",
+      "label": "词时间",
+      "variant": "emphasis"
+    },
+    {
+      "id": "store-combine",
+      "from": "store",
+      "to": "combine",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "subtitle-combine",
+      "from": "subtitle",
+      "to": "combine",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "配音定时长",
+      "items": [
+        "时长量的是落盘文件，不是最后一个词结束的时刻；短文案的尾音占比最大，画面和配乐都跟着这个长度走。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "素材取够即停",
+      "items": [
+        "每条素材先只按第一片能占的秒数计，累计第一次超过配音总时长就停；下载失败的由后面的候选补足。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "失败留得住",
+      "items": [
+        "预检不过就不开工；任一步失败，记下阶段名和错误原文，进度停在最后到达的里程碑。"
+      ]
+    }
+  ]
+}

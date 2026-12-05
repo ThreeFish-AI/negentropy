@@ -238,3 +238,31 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [rsi-control--fig4-main-task-cost.png](./self-evolution/rsi-control--fig4-main-task-cost.png) | 论文 Fig.4（main_task_cost.svg，1600×800） | 同上 | 矢量 SVG 渲染 PNG（14 KiB） |
 | [rsi-control--fig5-sandbag-case.png](./self-evolution/rsi-control--fig5-sandbag-case.png) | 论文 Fig.5（sandbag_case.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（22 KiB） |
 | [rsi-control--fig6-successor-examples.png](./self-evolution/rsi-control--fig6-successor-examples.png) | 论文 Fig.6（successor_examples.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（24 KiB） |
+
+### video-production · MoneyPrinterTurbo 精读（[257](../../research/video-production/257-moneyprinterturbo.md)）
+
+抓取基准：仓库 `harry0703/MoneyPrinterTurbo` commit `86f89116f`（2026-11-28，MIT）下 `docs/webui.jpg`、`docs/api.jpg`，即 README「界面预览」的两张截图（界面标注 v1.3.2，比所据版本旧，正文图注已写明差异）；JPG 经 `sips` 仅做格式转换，像素未改，RGB 无透明；逐图署名与 SHA 固定链接见 [257 正文](../../research/video-production/257-moneyprinterturbo.md)。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [mpt--src-01-webui.png](./video-production/mpt--src-01-webui.png) | README「界面预览」第 1 张图 `docs/webui.jpg`（2550×1776，网页界面四栏设置截图，blob `6d64c116`） | MIT | JPG→PNG（828 KiB） |
+| [mpt--src-02-api.png](./video-production/mpt--src-02-api.png) | README「界面预览」第 2 张图 `docs/api.jpg`（2510×1950，HTTP 接口文档页 15 个端点截图，blob `8af1670e`） | MIT | JPG→PNG（823 KiB） |
+### agent-infra · Archify 精读（[259](../../research/agent-infra/259-archify.md)）
+
+抓取基准：[tt-a1i/archify](https://github.com/tt-a1i/archify) @ `0bca221`（release v3.3.4）。图 1 采自 [archify.si/guide](https://archify.si/guide) 页面首屏（2026-12-01 以无头 Chrome 截取，页面自标 v3.3.4，站点源码在主仓库 `website/` 下）；图 2、图 3 采自仓库 `docs/assets/`。仓库与站点同为 Apache-2.0，三图均为不带透明通道的 RGB PNG，原样入库、未改内容，单图均 ≤ 1280 KiB。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [archify--src-01-guide-page.png](./agent-infra/archify--src-01-guide-page.png) | archify.si/guide 页面首屏（情境输入框与三个指标：17 份配方 / 10 种图型 / 0 运行时依赖） | Apache-2.0 | 无头 Chrome 截图 1440×1500（352 KiB） |
+| [archify--src-02-explainer-tls.png](./agent-infra/archify--src-02-explainer-tls.png) | 仓库 `docs/assets/explainer-tls-en.png`（README 所引一页式解答示例：首次 HTTPS 访问） | Apache-2.0 | 原样（148 KiB） |
+| [archify--src-03-cache-miss-route.png](./agent-infra/archify--src-03-cache-miss-route.png) | 仓库 `docs/assets/archify-demo-route.png`（README 所引 Cache-miss sequence 示例：Web App 到 Postgres 路径高亮） | Apache-2.0 | 原样（157 KiB） |
+
+### agent-infra · Skill Adapter 精读（[240](../../research/agent-infra/240-skill-adapter.md)）
+
+抓取基准：arXiv:2611.17007v1 HTML 版（2026-11-12 发布，抓取日期 2026-11-15），论文题名《Skill Adapter: Personalized Modification and Online Routing of General-Purpose Skills》（Qijia Zhuang 等）。原论文基于 arXiv.org 非独占分发许可（non-exclusive license to distribute），经用户 2026-11-15 明示指令（保留信源高价值原图例与图解说明）入库，署名「arXiv:2611.17007，仅作学习引用」。单图 ≤ 1280 KiB，原样入库。
+
+| 文件 | 出处 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| [skill-adapter--src-01-user-requirements-influence.png](./agent-infra/skill-adapter--src-01-user-requirements-influence.png) | 论文 Figure 1（960×704，用户要求对技能选择与流程编排的影响） | arXiv:2611.17007，仅作学习引用（用户授权 2026-11-15） | 原样（157 KiB） |
+| [skill-adapter--src-02-framework-architecture.png](./agent-infra/skill-adapter--src-02-framework-architecture.png) | 论文 Figure 2（4040×2088，Skill Adapter 总体系统架构与双轨 GRPO 闭环） | 同上 | 原样（936 KiB） |
+| [skill-adapter--src-03-scaling-and-training.png](./agent-infra/skill-adapter--src-03-scaling-and-training.png) | 论文 Figure 3（972×328，千级技能池扩展与修改/路由双策略训练收敛曲线） | 同上 | 原样（49 KiB） |
