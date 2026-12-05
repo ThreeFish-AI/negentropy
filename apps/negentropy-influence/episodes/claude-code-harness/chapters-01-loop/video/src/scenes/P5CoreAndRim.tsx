@@ -9,7 +9,7 @@
  *    呈现（中段断落 + 碎屑飘落，warn＝退化语义），禁显示为可运行成功态；
  *    下期卡只含工具箱剪影，不点机制名、不预告内容。
  *  ★ 5-C 署源卡（尾部署源位，RSI I-080 豁免）：卡面 ≤3 行信息（信源名 /
- *    仓库地址 / MIT 角注）；p5-08 漂移警示由口播承载、卡面零复述；主行 56px
+ *    仓库地址 / MIT 角注）；p5-06 漂移警示由口播承载、卡面零复述；主行 56px
  *    ≥44、次行 28px ≥26（可读阈值）；全片在此卡收束（黑场前最后画面）。
  *  ★ 尾幕渐黑（红线四，实现形态照 claude-code-concurrency P6ReconRules）：窗
  *    取末 beat 总时长（p5-05..p5-06 之和）——其终点即本幕终点，勿改用末句
@@ -80,11 +80,11 @@ const QuoteShot: React.FC<{at01: number; dur01: number}> = ({at01, dur01}) => {
   // 收束重音镜 Ken Burns 兜底（§1.2：静态结论卡长推，分镜未注 camera static；
   // usePushIn 自带 decelerate 缓动， sanctioned 长周期档）
   const push = usePushIn(at01, {scale: 0.04, dur: Math.max(DUR.f6, dur01)});
-  // 词落位：p5-01「核心」约 30%、「保护外圈」约 78%（句首「一句话收束」铺垫后；
-  // I-256 改稿后口播为「保护外圈」，卡文同步——豁免前提「逐字重合」重新成立）
+  // 词落位：p5-01「核心」约 30%、「坚固外圈」约 78%（句首「一句话收束」铺垫后；
+  // narration v5 改稿后口播为「核心永远不长大…坚固外圈」，卡文同步——豁免前提「逐字重合」重新成立）
   const coreAt = at01 + Math.round(dur01 * 0.3);
   const rimAt = at01 + Math.round(dur01 * 0.78);
-  // 「保护外圈」词位：背景虚线圆应答一拍（词与图形所指绑定——外圈就在画面上）
+  // 「坚固外圈」词位：背景虚线圆应答一拍（词与图形所指绑定——外圈就在画面上）
   const rimPulse = useImpulse({at: rimAt, dur: DUR.f6});
   return (
     <AbsoluteFill>
@@ -102,7 +102,7 @@ const QuoteShot: React.FC<{at01: number; dur01: number}> = ({at01, dur01}) => {
         <div style={{position: 'relative', width: 720, height: 720}}>
           <LoopRing size={720} nodes={EMBLEM_NODES} dimNodes showExit={false} showLabels={false} />
           {/* 外圈（4-D 保险丝层同构）：像素 dasharray 虚线圆——与环体的 pathLength
-              描线分属不同元素（红线三）；「保护外圈」词位 opacity/strokeWidth 应答一拍 */}
+              描线分属不同元素（红线三）；「坚固外圈」词位 opacity/strokeWidth 应答一拍 */}
           <svg
             width={720}
             height={720}
@@ -144,8 +144,8 @@ const QuoteShot: React.FC<{at01: number; dur01: number}> = ({at01, dur01}) => {
             }}
           >
             <KeyWord at={coreAt}>{'核心'}</KeyWord>
-            {'不长大，长大的是'}
-            <KeyWord at={rimAt}>{'保护外圈'}</KeyWord>
+            {'永远不长大，长大的是'}
+            <KeyWord at={rimAt}>{'坚固外圈'}</KeyWord>
           </div>
         </Panel>
       </div>
@@ -531,7 +531,7 @@ const BashHand: React.FC<{
 // ── 5-C 片尾署源卡（尾部署源位，RSI I-080 豁免） ────────────────────────
 
 const CreditCard: React.FC<{at07: number; dur07: number}> = ({at07, dur07}) => {
-  // 卡随 p5-07 口播同拍淡入；两行先后落定（课程名约 56% 被念到，次行隔 DUR.f6 跟落）；
+  // 卡随 p5-05 口播同拍淡入；两行先后落定（课程名约 56% 被念到，次行隔 DUR.f6 跟落）；
   // 自右 70px 微引归位（5-B→5-C 焦点位移 ≈1/3 屏宽，给眼睛一条回扫动线）
   const card = useEnter('rise', {at: at07 + 2, dur: DUR.f6, dist: 24, restBottom: 560});
   const lead = useProgress(at07 + 2, DUR.f6);
