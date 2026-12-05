@@ -507,28 +507,36 @@ const ZeroB: React.FC<{atCarry: number; atPark: number; atWord: number; atEnd: n
 }) => {
   const frame = useCurrentFrame();
 
-  // 4 个关键行为区间：
+  // 4 个关键行为区间（下列为基准帧位，实际经下方 ph() 按 atWord 等比缩放）：
   // 1. 命令复制与飞跃：frame 8 ~ 110 (从 Chat 复制 $ ls -la 飞往 Terminal)
   // 2. 终端敲回车与执行：frame 110 ~ 160 (终端执行产生 3 行文件列表)
   // 3. 结果复制与回填：frame 160 ~ 260 (从 Terminal 复制结果飞回 Chat)
   // 4. 对话框贴入与第二轮爆发：frame 260 ~ atWord (Chat 收到结果，AI 抛出第二条命令，往返加剧)
   // 5. 压垮与印章：frame >= atWord (地动山摇，MANUAL MIDDLEMAN 盖章)
 
-  const isCopyCmd = frame >= 8 && frame < 38;
-  const isFlyCmd = frame >= 38 && frame < 110;
-  const isTermEnter = frame >= 110 && frame < 135;
-  const isTermExecuted = frame >= 135;
-  const isCopyOutput = frame >= 155 && frame < 185;
-  const isFlyOutput = frame >= 185 && frame < 260;
-  const isChatPasted = frame >= 260;
-
   // 抛物线插值
   const smooth = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(x));
-  const cmdP = clamp01((frame - 38) / 72);
+  // 阶段帧位按「中间层」词锚等比缩放：原编排以帧 8→260 为基准（约 8.4s），句窗随 TTS
+  // 重配变短时若仍写死，贴回/第二轮将落在印章之后甚至序列之外；以 atWord（印章前留
+  // DUR.f5）为终点等比压缩，保持各段相对节奏不变。
+  const PH_T0 = 8;
+  const PH_END = 260;
+  const phK = Math.max(0.05, (atWord - DUR.f5 - PH_T0) / (PH_END - PH_T0));
+  const ph = (f: number) => PH_T0 + Math.round((f - PH_T0) * phK);
+  const PH = {copyEnd: ph(38), flyEnd: ph(110), enterEnd: ph(135), outCopy: ph(155), outFly: ph(185), pasted: ph(260)};
+
+  const isCopyCmd = frame >= PH_T0 && frame < PH.copyEnd;
+  const isFlyCmd = frame >= PH.copyEnd && frame < PH.flyEnd;
+  const isTermEnter = frame >= PH.flyEnd && frame < PH.enterEnd;
+  const isTermExecuted = frame >= PH.enterEnd;
+  const isCopyOutput = frame >= PH.outCopy && frame < PH.outFly;
+  const isFlyOutput = frame >= PH.outFly && frame < PH.pasted;
+  const isChatPasted = frame >= PH.pasted;
+  const cmdP = clamp01((frame - PH.copyEnd) / Math.max(1, PH.flyEnd - PH.copyEnd));
   const flyCmdX = 520 + (1320 - 520) * smooth(cmdP);
   const flyCmdY = 330 - Math.sin(cmdP * Math.PI) * 90;
 
-  const outP = clamp01((frame - 185) / 75);
+  const outP = clamp01((frame - PH.outFly) / Math.max(1, PH.pasted - PH.outFly));
   const flyOutX = 1320 - (1320 - 520) * smooth(outP);
   const flyOutY = 470 + Math.sin(outP * Math.PI) * 60;
 
@@ -537,8 +545,8 @@ const ZeroB: React.FC<{atCarry: number; atPark: number; atWord: number; atEnd: n
     ? flyCmdX
     : isFlyOutput
       ? flyOutX
-      : frame >= 260 && frame < atWord
-        ? 960 + Math.sin((frame - 260) * 0.12) * 280
+      : frame >= PH.pasted && frame < atWord
+        ? 960 + Math.sin((frame - PH.pasted) * 0.12) * 280
         : 960;
   const carrierY = isFlyCmd
     ? flyCmdY + 50

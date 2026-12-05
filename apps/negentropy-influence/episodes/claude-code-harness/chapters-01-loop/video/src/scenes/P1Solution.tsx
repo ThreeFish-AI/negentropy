@@ -192,7 +192,8 @@ const Scroll: React.FC<{
   const scanP = useProgress(scanAt, scanDur, 'linear');
   // 哨兵无条件调用（hooks 顺序稳定；chipHitAt=null 时 progress 钳制恒 0）
   const chipLit = useProgress(chipHitAt ?? -999, DUR.f3);
-  const passP = passAt !== undefined ? useProgress(passAt, DUR.f5, 'decelerate') : 0;
+  // 同上哨兵：passAt 缺省时无条件调用、进度恒 0（与下方淡出锚同一哨兵值）
+  const passP = useProgress(passAt ?? 1e9, DUR.f5, 'decelerate');
   const passX = passP * 320;
   const o = useProgress(at, DUR.f3) * (1 - useProgress((passAt ?? 1e9) + DUR.f6, DUR.f4));
   return (
