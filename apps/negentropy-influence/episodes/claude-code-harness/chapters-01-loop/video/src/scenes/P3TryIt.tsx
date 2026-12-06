@@ -1,4 +1,4 @@
-/** P3 试一下（p3-01..p3-07，5 镜）——分镜 3-A..3-E（storyboard v5）。
+/** P3 试一下（p3-01..p3-07，5 镜）——分镜 3-A..3-E（storyboard v6）。
  *
  *  ★ 仿真实终端会话：`$ python agent_loop/code.py` 启动 + 源页英文 prompt 原文
  *    逐字敲入（口播为中文释义——声画各司其职）；右侧消息列四格两轮生长；命令真跑、
@@ -192,7 +192,7 @@ const CallFly: React.FC<{atCall: number; atExec: number; atFeed: number; cmd: st
   const py = p0.y + (p2.y - p0.y) * feed;
   return (
     <AbsoluteFill>
-      {/* 调用块（携命令签；p3-02「参数已经写好」词位命令签翻开；回喂起随飞行淡出让位，勿压 tool_result 卡） */}
+      {/* 调用块（携命令签；p3-02「命令早已拟好」词位命令签翻开；回喂起随飞行淡出让位，勿压 tool_result 卡） */}
       <div style={{position: 'absolute', left: MSG.x + 40, top: slotTop(1) + MSG.slotH + 26, ...call, opacity: call.opacity * (1 - feed)}}>
         <div style={{position: 'relative'}}>
           <div
@@ -291,7 +291,7 @@ const ObservedCards: React.FC<{atL: number; atR: number; spinAt: number; stopAt:
   const dim = useDim({at: atL - DUR.f4, to: 0.35, dur: DUR.f5});
   const l = useEnter('pop', {at: atL, dur: DUR.f4, springPreset: 'settle'});
   const r = useEnter('pop', {at: atR, dur: DUR.f4, springPreset: 'settle'});
-  // 左卡环转 icon 转（「循环继续」词位）、右卡停（「循环就结束」词位）
+  // 左卡环转 icon 转（「继续轮转」词位）、右卡停（「循环落锁」词位）
   const spin = clamp01(useProgress(spinAt, 30, 'linear')) * 360;
   const stopPulse = useImpulse({at: stopAt, dur: DUR.f5});
   return (
@@ -366,7 +366,7 @@ export const P3TryIt: React.FC<{scene: SceneRange}> = ({scene}) => {
   const slot4 = wa('p3-04', 0.5);
   // 环与门
   const walkAt = tExec1;
-  const gateAt = wa('p3-05', 0.5);
+  const gateAt = wa('p3-05', 0.67);
   const stopAt = wa('p3-05', 0.82);
 
   const lines = [
@@ -406,7 +406,7 @@ export const P3TryIt: React.FC<{scene: SceneRange}> = ({scene}) => {
         <CallFly
           atCall={wa('p3-02', 0.3) - bB.from}
           atExec={tExec1 - bB.from}
-          atFeed={wa('p3-03', 0.6) - bB.from}
+          atFeed={wa('p3-03', 0.68) - bB.from}
           cmd={'ls *.py'}
         />
         <Footnote delay={6}>{'tool_use → run_bash'}</Footnote>
@@ -431,7 +431,7 @@ export const P3TryIt: React.FC<{scene: SceneRange}> = ({scene}) => {
           atL={wa('p3-07', 0.18) - bE.from}
           atR={wa('p3-07', 0.5) - bE.from}
           spinAt={wa('p3-07', 0.3) - bE.from}
-          stopAt={wa('p3-07', 0.82) - bE.from}
+          stopAt={wa('p3-07', 0.7) - bE.from}
         />
       </Sequence>
     </AbsoluteFill>

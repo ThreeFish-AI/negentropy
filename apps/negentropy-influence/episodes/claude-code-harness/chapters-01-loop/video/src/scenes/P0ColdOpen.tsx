@@ -1,4 +1,4 @@
-/** P0 大模型的行动瓶颈（p0-01..p0-07，3 镜）——分镜 0-A / 0-B / 0-C（storyboard v5 增强版）。
+/** P0 大模型的行动瓶颈（p0-01..p0-07，3 镜）——分镜 0-A / 0-B / 0-C（storyboard v6）。
  *
  *  ★ 0-A 真实对话开局：拟真 AI Chat 界面中，用户提问源页原话：“帮我读取下我的目录下有哪些文件，
  *    并且执行XXX.py”。模型输出了 bash 命令代码块 `ls -la`，但输出完就停在原地，光标孤单闪烁，
@@ -29,12 +29,12 @@ const withAlpha = (hex: string, a: number): string =>
 const TAIL_GAP_FRAMES = 10;
 
 const W = {
-  midlayer: 0.72,
+  midlayer: 0.64,
   handoff: 0.55,
   harness: 0.88,
   loop: 0.27,
-  feedBack: 0.53,
-  hands: 0.8,
+  feedBack: 0.42,
+  hands: 0.61,
 } as const;
 
 /** 0-A 源页面提问原话 */
@@ -516,7 +516,7 @@ const ZeroB: React.FC<{atCarry: number; atPark: number; atWord: number; atEnd: n
 
   // 抛物线插值
   const smooth = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(x));
-  // 阶段帧位按「中间层」词锚等比缩放：原编排以帧 8→260 为基准（约 8.4s），句窗随 TTS
+  // 阶段帧位按「人肉中继」词锚等比缩放：原编排以帧 8→260 为基准（约 8.4s），句窗随 TTS
   // 重配变短时若仍写死，贴回/第二轮将落在印章之后甚至序列之外；以 atWord（印章前留
   // DUR.f5）为终点等比压缩，保持各段相对节奏不变。
   const PH_T0 = 8;
@@ -996,7 +996,7 @@ export const P0ColdOpen: React.FC<{scene: SceneRange}> = ({scene}) => {
       <Sequence {...bA} name="0-A">
         <ZeroA
           atSink={at('p0-03') + span('p0-03') - (DUR.f5 + TAIL_GAP_FRAMES) - bA.from}
-          atEnterKey={at('p0-01') - bA.from + Math.round(span('p0-01') * 0.78)}
+          atEnterKey={at('p0-01') - bA.from + Math.round(span('p0-01') * 0.45)}
         />
       </Sequence>
       <Sequence {...bB} name="0-B">

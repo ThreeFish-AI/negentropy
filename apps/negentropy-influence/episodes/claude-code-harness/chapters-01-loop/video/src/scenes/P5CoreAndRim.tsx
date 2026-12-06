@@ -1,4 +1,4 @@
-/** P5 收束与工具演进（p5-01..p5-06，3 镜）——分镜 5-A…5-C（storyboard v5）。
+/** P5 收束与工具演进（p5-01..p5-06，3 镜）——分镜 5-A…5-C（storyboard v6）。
  *
  *  ★ 镜界沿 narration 幕内 3 beat：5-A p5-01 / 5-B p5-02..04 / 5-C p5-05..06
  *    （联缀覆盖本幕全部句）。本集零建图（storyboard 建图轮决策），
@@ -291,7 +291,7 @@ const CmdString: React.FC<{
   );
 };
 
-/** 下期卡（p5-06「下期」词落位浮起；「专业工具」词位剪影单独弹出——拆两拍，
+/** 下期卡（p5-04「下期视频」词落位浮起；「五大神级武器」词位剪影单独弹出——拆两拍，
  *  剪影与它的词绑定、p5-06 尾不再 3s 静止；措辞只「下期」，剪影零预告） */
 const NextCard: React.FC<{at: number; toolAt: number}> = ({at, toolAt}) => {
   const e = useEnter('rise', {at, dur: DUR.f6, dist: 22});
@@ -353,7 +353,7 @@ const NextCard: React.FC<{at: number; toolAt: number}> = ({at, toolAt}) => {
 const DIVINE_WEAPONS = [
   {name: 'View', glyph: '👁️', tag: '文件全息透视', color: '#64C4C0'},
   {name: 'Edit', glyph: '⚡', tag: '精确原子替换', color: '#D97757'},
-  {name: 'Bash', glyph: '🔨', tag: '持久沙箱轰鸣', color: '#E6C06A'},
+  {name: 'Bash', glyph: '🔨', tag: '终端命令轰鸣', color: '#E6C06A'},
   {name: 'Grep', glyph: '🔍', tag: '全库雷达检索', color: '#7ED321'},
   {name: 'Agent', glyph: '👑', tag: '子智能体集群', color: '#A78BFA'},
 ];
@@ -369,7 +369,7 @@ const BashHand: React.FC<{
   const ringO = useProgress(at02, DUR.f5);
   const frame = useCurrentFrame();
 
-  // 环体伸臂（「回到双手」）→ 手落位 → bash 家什
+  // 环体伸臂（「回看这双手」）→ 手落位 → bash 家什
   const arm = useDraw(at02 + Math.round(dur02 * 0.22), DUR.f6);
   const hand = useEnter('rise', {at: at02 + Math.round(dur02 * 0.34), dur: DUR.f5, dist: 20});
   const bash = useEnter('pop', {at: at02 + Math.round(dur02 * 0.66), dur: DUR.f5});

@@ -1,17 +1,17 @@
-/** P4 生产版源码对照（p4-01..p4-14，7 镜）——分镜 4-A..4-G（storyboard v5）。
+/** P4 生产版源码对照（p4-01..p4-14，7 镜）——分镜 4-A..4-G（storyboard v6）。
  *
  *  融合旧 P3CriterionDuel + P4ProductionFuse 词汇（v6 已验收资产重定时）：
- *  4-A 基线标尺双柱（30 vs 1729 真实线性比例 + ≈57× 参考线）+ 柱心同款 mini 环
- *      （内核一致的视觉宣言）+ p4-03「判断上更较真」右柱外缘细刻度亮起。
- *  4-B 字段判据卡单卡亮相（「更直观的写法」：stop_reason 徽章翻色演示——简洁感
+ *  4-A 基线标尺双柱（30 vs 1729 示意比例：左柱 16px 保可见，真实比例见 4-G；≈57× 参考线）+ 柱心同款 mini 环
+ *      （内核一致的视觉宣言）+ p4-03「全副武装」右柱外缘细刻度亮起。
+ *  4-B 字段判据卡单卡亮相（「直觉做法」：卡面小字「更直观的写法」，stop_reason 徽章翻色演示——简洁感
  *      先行，此镜零反例红）。
- *  4-C 流式时序 ECU：打字机逐字到达 + 双指针（内容指针随 tool_use 块到位停绿 /
+ *  4-C 流式时序 ECU：打字机逐字到达（「流式传输」）+ 双指针（内容指针随 tool_use 块到位停绿 /
  *      字段指针滞后停灰 + 迟到微签 + 锁链自字段指针垂下——错绑因果是红线）。
  *  4-D 误判重音镜：「判停」章盖下 + 已请求调用块坠落消解 + 整卡 shake（全片唯一
  *      coral 主导帧；恢复暗示归 4-E）。
  *  4-E needsFollowUp 开关：徽章打叉退场（mono 注「流式下不可靠」）+ 流式字符到达
  *      → 调用块一现 → 致动连线 → 拨钮落位「要」（单一致动因素=块出现）。
- *  4-F State 外圈十字段槽（点名代表=gl-notes §3.4 原文名）+ 四条退出路径各带处置。
+ *  4-F State 外圈十字段槽（标签取源教学页 State 表原文字段名）+ 四条退出路径各带处置。
  *  4-G 保险丝收束：虚线保险丝层 + 真/弹性保险丝对举（断=终态/弹=恢复，X-001）+
  *      双柱拆锚召回 + 描边金线连通定格〔M-003〕。
  *  ★ 幕级 M-001 缩悬环：顶中偏左（560,62）跨七镜不断相；4-D「误判」词窗冻结停转。
@@ -72,6 +72,17 @@ const topRoundedBar = (x: number, baseY: number, w: number, h: number): string =
   } ${baseY - h} Q ${x1} ${baseY - h} ${x1} ${baseY - h + q} L ${x1} ${baseY} Z`;
 };
 
+/** 柱心 mini 环：左右两柱共用同一份几何与配色（分镜 4-A「同款同色、同拍脉冲」） */
+const HeartRing: React.FC<{cx: number; cy: number; opacity: number; pulse: number}> = ({cx, cy, opacity, pulse}) => (
+  <div style={{position: 'absolute', left: cx - 62, top: cy - 62, opacity}}>
+    <svg width={124} height={124} style={{overflow: 'visible'}}>
+      <circle cx={62} cy={62} r={44} fill="none" stroke={theme.bg} strokeWidth={16} opacity={0.55} />
+      <circle cx={62} cy={62} r={44} fill="none" stroke={theme.core} strokeWidth={5} opacity={0.95} />
+      <circle cx={62} cy={62} r={44} fill="none" stroke={theme.text} strokeWidth={2.5} opacity={pulse} />
+    </svg>
+  </div>
+);
+
 const ShotABaseline: React.FC<{s1: Win; s2: Win; s3: Win}> = ({s1, s2, s3}) => {
   const ruler = useDraw(at(s1, 0.2), DUR.f6);
   const marksO = useProgress(at(s1, 0.55), DUR.f4);
@@ -88,7 +99,7 @@ const ShotABaseline: React.FC<{s1: Win; s2: Win; s3: Win}> = ({s1, s2, s3}) => {
   const leftNumO = useProgress(leftStart, DUR.f2);
   const rightNumO = useProgress(rightStart, DUR.f3);
   const ratioO = useProgress(land + DUR.f4, DUR.f4);
-  // p4-03：柱心同款 mini 环脉冲（「内核完全一致」）+ 右柱外缘细刻度（「判断上更较真」）
+  // p4-03：柱心同款 mini 环脉冲（「内核依旧是那个循环」）+ 右柱外缘细刻度（「全副武装」）
   const heartPulse = useImpulse({at: at(s3, 0.35), dur: DUR.f6});
   const heartO = useProgress(at(s3, 0.2), DUR.f4);
   const ticksO = useProgress(at(s3, 0.72), DUR.f5);
@@ -127,7 +138,7 @@ const ShotABaseline: React.FC<{s1: Win; s2: Win; s3: Win}> = ({s1, s2, s3}) => {
         )}
 
         <rect x={A.rightX} y={A.baseY - hR - 6} width={A.barW} height={5} fill={theme.text} opacity={0.9 * glow} />
-        {/* 右柱外缘细刻度（「判断上更较真」——更严判定的量具感） */}
+        {/* 右柱外缘细刻度（「全副武装」——生产版层层设防的量具感） */}
         <g opacity={ticksO}>
           {Array.from({length: 14}, (_, i) => {
             const y = A.baseY - 30 - i * 38;
@@ -142,19 +153,9 @@ const ShotABaseline: React.FC<{s1: Win; s2: Win; s3: Win}> = ({s1, s2, s3}) => {
         </text>
       </svg>
 
-      {/* 柱心同款 mini 环：内核一致的视觉宣言（「内核完全一致」词位同拍脉冲） */}
-      <div style={{position: 'absolute', left: A.rightX + A.barW / 2 - 62, top: A.baseY - hR / 2 - 62, opacity: heartO}}>
-        <svg width={124} height={124} style={{overflow: 'visible'}}>
-          <circle cx={62} cy={62} r={44} fill="none" stroke={theme.bg} strokeWidth={16} opacity={0.55} />
-          <circle cx={62} cy={62} r={44} fill="none" stroke={theme.core} strokeWidth={5} opacity={0.95} />
-          <circle cx={62} cy={62} r={44} fill="none" stroke={theme.text} strokeWidth={2.5} opacity={heartPulse} />
-        </svg>
-      </div>
-      <div style={{position: 'absolute', left: A.leftX + A.barW / 2 - 40, top: A.baseY - 96, opacity: heartO}}>
-        <svg width={80} height={80} style={{overflow: 'visible'}}>
-          <circle cx={40} cy={40} r={26} fill="none" stroke={theme.dim} strokeWidth={4} />
-        </svg>
-      </div>
+      {/* 柱心同款 mini 环：内核一致的视觉宣言（「内核依旧是那个循环」词位同拍脉冲）；左柱仅 16px 高，环停在数字标签上方 */}
+      <HeartRing cx={A.rightX + A.barW / 2} cy={A.baseY - hR / 2} opacity={heartO} pulse={heartPulse} />
+      <HeartRing cx={A.leftX + A.barW / 2} cy={A.baseY - A.leftH - 150} opacity={heartO} pulse={heartPulse} />
 
       <div
         style={{
@@ -310,20 +311,20 @@ const StreamDuel: React.FC<{s5: Win; s6: Win; beatDur: number}> = ({s5, s6, beat
   const {fps} = useVideoConfig();
   const frame = useCurrentFrame();
   const enter = useEnter('rise', {at: 2, dur: DUR.f5, springPreset: 'settle', restBottom: 700});
-  // 打字窗：p4-05「逐字到达」词位起铺满两句约 55%
+  // 打字窗：p4-05「流式传输」词位起铺满两句约 55%
   const typeStart = at(s5, 0.4);
   const typeWin = Math.max(DUR.f5, Math.round(beatDur * 0.55));
   const cps = CELLS / Math.max(1, typeWin / fps);
   const arrived = revealCharCount(frame - typeStart, fps, cps);
   const segOn = clamp01((arrived - 17) / 2);
-  // 内容指针到点（「前半段已经到位」词位）/ 字段指针滞后 + 迟到微签
+  // 内容指针到点（「前半截早到了」词位）/ 字段指针滞后 + 迟到微签
   const arriveAt = at(s6, 0.32);
   const arrive = useProgress(arriveAt, DUR.f3);
   const lockPulse = useImpulse({at: arriveAt, dur: DUR.f5, peak: 0.6});
-  const lateAt = at(s6, 0.58);
+  const lateAt = at(s6, 0.78);
   const lateTag = useEnter('pop', {at: lateAt, dur: DUR.f4});
-  // 锁链自字段指针垂下（「还停在旧值」句尾；只连字段指针——错绑因果是红线）
-  const chainAt = at(s6, 0.85);
+  // 锁链自字段指针垂下（「迟到」句尾；只连字段指针——错绑因果是红线）
+  const chainAt = at(s6, 0.88);
   const chain = useSpring('settle', {at: chainAt, dur: DUR.f5});
   const chainO = useProgress(chainAt, DUR.f3);
   // 时间轴双指针几何
@@ -461,7 +462,7 @@ const HaltDrop: React.FC<{s7: Win}> = ({s7}) => {
   const enter = useEnter('rise', {at: 2, dur: DUR.f4, restBottom: 660});
   const stampAt = at(s7, 0.38);
   const stamp = useEnter('pop', {at: stampAt, dur: DUR.f4, springPreset: 'snap'});
-  const dropAt = at(s7, 0.64);
+  const dropAt = at(s7, 0.7);
   const fall = useProgress(dropAt, DUR.f6, 'accelerate');
   const fade = useProgress(dropAt + DUR.f4, DUR.f5);
   const guide = useProgress(dropAt + DUR.f2, DUR.f3);
@@ -469,8 +470,8 @@ const HaltDrop: React.FC<{s7: Win}> = ({s7}) => {
   const labelO = useProgress(at(s7, 0.86), DUR.f4);
   const frame = useCurrentFrame();
 
-  // 撞击地面的爆裂粒子（Exploding Particles）
-  const hitTime = dropAt + 14;
+  // 撞击地面的爆裂粒子：块在 dropAt + f4 起消解、+ f4 + f5 消解完（恰落至地面），此刻起爆
+  const hitTime = dropAt + DUR.f4 + DUR.f5;
   const shatterProgress = frame >= hitTime ? Math.min(1, (frame - hitTime) / 20) : 0;
   const shatterEase = Math.pow(shatterProgress, 0.5);
 
@@ -621,21 +622,22 @@ const SwitchShot: React.FC<{s8: Win; s9: Win; lapPhase: number}> = ({s8, s9, lap
   const panelIn = useEnter('slideL', {at: at(s8, 0.02), dur: DUR.f5, dist: 90});
   const headO = useProgress(at(s8, 0.08), DUR.f4);
   const sectionMark = useDraw(at(s8, 0.06), DUR.f4);
-  // 「不认字段」：徽章先现、打叉一闪、随后压暗退场（+ mono 注「流式下不可靠」）
+  // 「抛弃字段」：徽章先现、打叉一闪、随后压暗退场（+ mono 注「流式下不可靠」）
   const atCross = at(s8, 0.3);
   const badgeO = useProgress(at(s8, 0.14), DUR.f4);
   const crossA = useDraw(atCross, DUR.f4);
   const crossB = useDraw(atCross + 2, DUR.f4);
   const flash = useImpulse({at: atCross, dur: DUR.f5});
   const badgeSettle = useProgress(atCross + DUR.f5, DUR.f4);
-  // 「改用一个开关」：开关入画，停在「否」
-  const switchO = useProgress(at(s8, 0.68), DUR.f4);
+  // 「接力开关」：开关入画，停在「否」
+  const switchO = useProgress(at(s8, 0.75), DUR.f4);
   // p4-09：流式字符到达 → 调用块一现 → 拨钮落位「要」（单一致动因素）
   const streamP = useProgress(at(s9, 0.08), spanF(s9, 0.08, 0.5), 'linear');
   const filled = Math.round(streamP * B_CELLS);
   const streamTagO = useProgress(at(s9, 0.06), DUR.f3);
   const blockAt = at(s9, 0.42);
-  const flipAt = blockAt + DUR.f2;
+  // 拨钮落位「要」：绑「循环绝不停下」词位（分镜 4-E），不随调用块出现抢跑
+  const flipAt = at(s9, 0.72);
   const knob = useProgress(flipAt, DUR.f5, 'decelerate');
   const blockIn = useEnter('pop', {at: blockAt, dur: DUR.f4});
   const blockGlow = useImpulse({at: blockAt, dur: DUR.f5});
@@ -755,20 +757,20 @@ const SLOT_ANGLE = (k: number): number => -90 + 36 * k;
 const C_REPS = [
   {k: 0, label: 'messages (上下文)', lx: 960, ly: 230, anchor: 'middle' as const},
   {k: 1, label: 'toolUseContext', lx: 1150, ly: 280, anchor: 'start' as const},
-  {k: 2, label: 'autoCompact', lx: 1260, ly: 420, anchor: 'start' as const},
+  {k: 2, label: 'autoCompactTracking', lx: 1260, ly: 492, anchor: 'start' as const},
   {k: 3, label: 'turnCount (轮次)', lx: 1256, ly: 640, anchor: 'start' as const},
-  {k: 4, label: 'transition (流转)', lx: 1120, ly: 770, anchor: 'start' as const},
-  {k: 5, label: 'stopHookActive', lx: 960, ly: 815, anchor: 'middle' as const},
-  {k: 6, label: 'pendingSummary', lx: 800, ly: 770, anchor: 'end' as const},
-  {k: 7, label: 'tokenRecovery', lx: 690, ly: 640, anchor: 'end' as const},
-  {k: 8, label: 'reactiveCompact', lx: 660, ly: 420, anchor: 'end' as const},
-  {k: 9, label: 'tokensOverride', lx: 770, ly: 280, anchor: 'end' as const},
+  {k: 4, label: 'transition (流转)', lx: 1142, ly: 770, anchor: 'start' as const},
+  {k: 5, label: 'stopHookActive', lx: 960, ly: 785, anchor: 'middle' as const},
+  {k: 6, label: 'pendingToolUseSummary', lx: 778, ly: 770, anchor: 'end' as const},
+  {k: 7, label: 'maxOutputTokensRecoveryCount', lx: 676, ly: 640, anchor: 'end' as const},
+  {k: 8, label: 'hasAttemptedReactiveCompact', lx: 660, ly: 492, anchor: 'end' as const},
+  {k: 9, label: 'maxOutputTokensOverride', lx: 770, ly: 280, anchor: 'end' as const},
 ];
 const C_EXITS = [
-  {name: '超时/超长', disp: 'Compact压缩续跑', ok: true, k: 2, w: 190},
-  {name: '模型报错', disp: '指数退避重试', ok: true, k: 8, w: 170},
-  {name: '用户中断', disp: '现场清理退出', ok: false, k: 6, w: 170},
-  {name: '轮次上限', disp: '检查点暂存', ok: false, k: 4, w: 160},
+  {name: '超时/超长', disp: '续跑', ok: true, k: 2, w: 190},
+  {name: '模型报错', disp: '重试', ok: true, k: 8, w: 170},
+  {name: '用户中断', disp: '中止', ok: false, k: 6, w: 170},
+  {name: '轮次上限', disp: '中止', ok: false, k: 4, w: 160},
 ];
 
 const RepSlot: React.FC<{atIn: number; k: number; label: string; lx: number; ly: number; anchor: 'middle' | 'start' | 'end'}> = ({
@@ -828,10 +830,10 @@ const ShotStateRim: React.FC<{w10: Win; w11: Win; lapPhase: number}> = ({w10, w1
   const span = w10.durationInFrames + w11.durationInFrames;
   const laps = useLaps(span, lapPhase);
   const rim = useDraw(at(w10, 0.06), DUR.f6);
-  const slots = useStagger(10, {at: at(w10, 0.2), stride: 2, dur: DUR.f2});
-  const countO = useProgress(at(w10, 0.58), DUR.f4);
-  const repAnchors = Array.from({length: 10}, (_, i) => at(w10, 0.3 + i * 0.04));
-  const exitAnchors = [at(w11, 0.28), at(w11, 0.4), at(w11, 0.52), at(w11, 0.66)];
+  const slots = useStagger(10, {at: at(w10, 0.72), stride: 2, dur: DUR.f2});
+  const countO = useProgress(at(w10, 0.76), DUR.f4);
+  const repAnchors = Array.from({length: 10}, (_, i) => at(w10, 0.74 + i * 0.025));
+  const exitAnchors = [at(w11, 0.02), at(w11, 0.18), at(w11, 0.31), at(w11, 0.42)];
   const teachIn = useEnter('pop', {at: at(w10, 0.08), dur: DUR.f4});
   const teachDim = 1 - 0.6 * useProgress(at(w10, 0.52), DUR.f4);
   const budgetIn = useEnter('pop', {at: at(w10, 0.5), dur: DUR.f4});
@@ -853,7 +855,7 @@ const ShotStateRim: React.FC<{w10: Win; w11: Win; lapPhase: number}> = ({w10, w1
         ))}
       </svg>
       {/* 教学版对照 chip（1 个列表） */}
-      <div style={{position: 'absolute', left: 240, top: 250, width: 230, opacity: teachIn.opacity * teachDim, transform: teachIn.transform}}>
+      <div style={{position: 'absolute', left: 150, top: 250, width: 230, opacity: teachIn.opacity * teachDim, transform: teachIn.transform}}>
         <Panel style={{padding: '10px 14px'}}>
           <div style={{fontFamily: theme.mono, fontSize: 15, color: theme.dim}}>{'教学版'}</div>
           <div style={{display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8}}>
@@ -872,7 +874,7 @@ const ShotStateRim: React.FC<{w10: Win; w11: Win; lapPhase: number}> = ({w10, w1
           <div style={{fontFamily: theme.mono, fontSize: 14, color: theme.dim, marginTop: 6}}>{'1 个列表 (messages)'}</div>
         </Panel>
       </div>
-      {/* taskBudgetRemaining 局部变量提示 (源教学页 291 行关键设计) */}
+      {/* taskBudgetRemaining 局部变量提示 (源教学页注：query.ts:291，loop-local) */}
       <div style={{position: 'absolute', left: 1420, top: 250, width: 280, opacity: budgetIn.opacity, transform: budgetIn.transform}}>
         <Panel accent={theme.tool} style={{padding: '12px 16px'}}>
           <div style={{fontFamily: theme.mono, fontSize: 14, color: theme.tool, fontWeight: 700}}>{'query.ts:291'}</div>
@@ -959,10 +961,10 @@ const ShotFuse: React.FC<{w12: Win; w13: Win; w14: Win; lapPhase: number}> = ({w
   const glyphR = at(w12, 0.88);
   const fuseDim = useDim({at: w14.from + 2, to: 0.55, dur: DUR.f5});
   const barsL = useProgress(at(w14, 0.06), DUR.f4);
-  const barsR = useProgress(at(w14, 0.24), DUR.f5);
-  const goldDraw = useDraw(at(w14, 0.44), spanF(w14, 0.44, 0.84));
-  const dotsO = useProgress(at(w14, 0.84), DUR.f3);
-  const guardPulse = useImpulse({at: at(w14, 0.8), dur: DUR.f5});
+  const barsR = useProgress(at(w14, 0.35), DUR.f5);
+  const goldDraw = useDraw(at(w14, 0.64), spanF(w14, 0.64, 0.86));
+  const dotsO = useProgress(at(w14, 0.86), DUR.f3);
+  const guardPulse = useImpulse({at: at(w14, 0.84), dur: DUR.f5});
   const GOLD_PATH = 'M 300 717 C 520 420, 760 268, 960 268 C 1160 268, 1400 430, 1580 550';
   return (
     <AbsoluteFill>
@@ -1033,14 +1035,14 @@ export const P4CCSource: React.FC<{scene: SceneRange}> = ({scene}) => {
   const rF = rel(bF);
   const rG = rel(bG);
 
-  // 幕级缩悬环：4-D「误判为已经结束」词窗冻结（环停=误判退出的空间对偶）
+  // 幕级缩悬环：4-D「误判结束」词窗冻结（环停=误判退出的空间对偶）
   const frame = useCurrentFrame();
   const ringO = useProgress(2, DUR.f5);
   const freezeAt = w('p4-07').from + Math.round(w('p4-07').durationInFrames * 0.5);
   const ringDot = ((Math.min(frame, freezeAt) / LAP_FRAMES) % 1 + 1) % 1;
 
   // 环体巡游相位接续（镜间身份恒常）
-  const phaseE = bB.durationInFrames % LAP_FRAMES;
+  const phaseE = (bB.durationInFrames + bC.durationInFrames + bD.durationInFrames) % LAP_FRAMES;
   const phaseF = (bB.durationInFrames + bC.durationInFrames + bD.durationInFrames + bE.durationInFrames) % LAP_FRAMES;
   const phaseG =
     (bB.durationInFrames + bC.durationInFrames + bD.durationInFrames + bE.durationInFrames + bF.durationInFrames) % LAP_FRAMES;

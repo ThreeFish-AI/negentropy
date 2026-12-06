@@ -1,4 +1,4 @@
-/** P2 五步工作原理（p2-01..p2-12，7 镜）——分镜 2-A..2-G（storyboard v5）。
+/** P2 五步工作原理（p2-01..p2-12，7 镜）——分镜 2-A..2-G（storyboard v6）。
  *
  *  ★ 三联画舞台（全幕常驻）：左＝真实代码编辑器（每步源码行落定、步内高亮 core、
  *    已步行 dim——代码逐字取 pinned 源码）；右＝消息列表四格（角色色块：assistant
@@ -17,7 +17,7 @@ import {theme} from '../design/theme';
 import {beatWindow} from '../timing';
 import type {SceneRange} from '../types';
 import {Footnote, LoopRing, Panel, SceneTag, type RingNode} from '../components/motifs';
-import {DUR, useDraw, useEnter, useFlowDash, useImpulse, useProgress, usePushIn, useStagger} from '../motion';
+import {DUR, progress, useDraw, useEnter, useFlowDash, useImpulse, useProgress, usePushIn, useStagger} from '../motion';
 
 // ── 本幕通用 ────────────────────────────────────────────────────────────
 
@@ -90,7 +90,7 @@ const Stage: React.FC<{
   const rowShows = STEP_CODE.map((row, i) => {
     const stepAt = codeAt[row.step];
     const idxInStep = STEP_CODE.filter((r, j) => r.step === row.step && j < i).length;
-    return useProgressSafe(frame, stepAt + idxInStep * 4, DUR.f3);
+    return progress(frame, stepAt + idxInStep * 4, DUR.f3);
   });
   // 环 mini：每步走一格（dot 随 active 前进；lapAt 起补完整圈）
   const dot =
@@ -243,15 +243,9 @@ const Stage: React.FC<{
   );
 };
 
-/** 无 hooks 的安全进度（Stage rowShows 内联用——hooks 数组按 STEP_CODE 恒长，合规） */
-const useProgressSafe = (frame: number, at: number, dur: number): number => {
-  const t = (frame - at) / Math.max(1, dur);
-  return Math.min(1, Math.max(0, t));
-};
-
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** 2-A 括号巡指：「正好五步」词窗——代码窗左缘五枚 › 锚顺序点亮一圈（幻灯片感防治：逐个 3 帧错峰） */
+/** 2-A 括号巡指：「五个节点」词窗——代码窗左缘五枚 › 锚顺序点亮一圈（幻灯片感防治：逐个 3 帧错峰） */
 const BracketSweep: React.FC<{at: number}> = ({at}) => {
   const glows = useStagger(5, {at, stride: 3, dur: DUR.f3});
   const rows = [0, 2, 6, 11, 15];
@@ -420,7 +414,7 @@ const ScanVerdict: React.FC<{
           }}
         />
       ) : null}
-      {/* 出口绿光预亮（p2-05「循环就此退出」词位；P3 正门开启的视觉前情） */}
+      {/* 出口绿光预亮（p2-05「优雅退出」词位；P3 正门开启的视觉前情） */}
       <svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0, pointerEvents: 'none'}}>
         <g opacity={exitO}>
           <line x1={1330} y1={RC.cy} x2={1392} y2={RC.cy} stroke={theme.ok} strokeWidth={3} strokeDasharray="6 8" />
@@ -434,7 +428,7 @@ const ScanVerdict: React.FC<{
   );
 };
 
-/// ── 2-D 步四特写件：本地 Shell 沙箱执行 + #01 配对 ───────────────────────
+/// ── 2-D 步四特写件：本地 Shell 执行 + #01 配对 ───────────────────────
 
 const BAY = {x: 820, y: 590, w: 380, h: 140} as const;
 
@@ -511,7 +505,7 @@ const ExecPair: React.FC<{callAt: number; paramAt: number; pulseAt: number; resu
         </div>
       </div>
 
-      {/* 本地 Shell 执行沙箱终端 */}
+      {/* 本地 Shell 执行终端 */}
       <div
         style={{
           position: 'absolute',
@@ -543,7 +537,7 @@ const ExecPair: React.FC<{callAt: number; paramAt: number; pulseAt: number; resu
           <div style={{width: 8, height: 8, borderRadius: '50%', background: '#FFBD2E'}} />
           <div style={{width: 8, height: 8, borderRadius: '50%', background: '#27C93F'}} />
           <span style={{fontFamily: theme.mono, fontSize: 12, color: theme.tool, marginLeft: 'auto'}}>
-            run_bash(command) 沙箱
+            run_bash(command)
           </span>
         </div>
         <div style={{padding: '12px 14px', fontFamily: theme.mono, fontSize: 14, display: 'flex', flexDirection: 'column', gap: 6}}>
@@ -614,7 +608,7 @@ const RoleReveal: React.FC<{flashA: number; flashB: number; arrowAt: number; lap
           </div>
         </div>
       </div>
-      {/* 回流箭头：自消息列弯回环 mini 步二站位（「回到第二步」词位接通） */}
+      {/* 回流箭头：自消息列弯回环 mini 步二站位（「原子回填闭环」词位接通） */}
       <svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0, pointerEvents: 'none'}}>
         <path
           d={`M1392 ${slotTop(2) + MSG.slotH / 2} C1240 ${slotTop(2) + 180} 1080 ${RC.cy + 180} ${RC.cx} ${RC.cy + RC.r}`}
@@ -720,7 +714,7 @@ const WrapUp: React.FC<{plateA: number; plateB: number; chipsAt: number; pulseAt
   const plateAe = useEnter('pop', {at: plateA, dur: DUR.f5, springPreset: 'settle'});
   const plateBe = useEnter('pop', {at: plateB, dur: DUR.f5, springPreset: 'settle'});
   const chips = useStagger(5, {at: chipsAt, stride: 5, dur: DUR.f4});
-  // 「循环本身始终不变」词位：环体本体一次确认绿描边脉冲（环上唯一绿——恒定宣示）
+  // 「恒定不变」词位：环体本体一次确认绿描边脉冲（环上唯一绿——恒定宣示）
   const greenPulse = useImpulse({at: pulseAt, dur: DUR.f6});
   const CX = 960;
   const CY = 470;
@@ -846,11 +840,11 @@ export const P2FiveSteps: React.FC<{scene: SceneRange}> = ({scene}) => {
   const fill1 = wa('p2-04', 0.3);
   const fill2 = wa('p2-08', 0.62);
   // 步三扫描窗与两态
-  const scanAt = wa('p2-04', 0.55);
+  const scanAt = wa('p2-04', 0.64);
   const scanDur = Math.round(dur('p2-04') * 0.26);
   const chipAt = scanAt + Math.round(scanDur * 0.62);
   const emptyAt = wa('p2-05', 0.24);
-  const exitPrevAt = wa('p2-05', 0.62);
+  const exitPrevAt = wa('p2-05', 0.72);
   // 步四/步五锚
   const paramAt = wa('p2-06', 0.4);
   const pulseAt = wa('p2-06', 0.78);
@@ -863,8 +857,8 @@ export const P2FiveSteps: React.FC<{scene: SceneRange}> = ({scene}) => {
   const anchorsAt = wa('p2-10', 0.42);
   // 2-G
   const plateA = wa('p2-11', 0.42);
-  const plateB = wa('p2-11', 0.78);
-  const chipsAt = wa('p2-12', 0.36);
+  const plateB = wa('p2-11', 0.62);
+  const chipsAt = wa('p2-12', 0.12);
   const pulseAtG = wa('p2-12', 0.72);
 
   return (
@@ -882,7 +876,7 @@ export const P2FiveSteps: React.FC<{scene: SceneRange}> = ({scene}) => {
       />
 
       <Sequence {...bA} name="2-A 舞台+步一">
-        <BracketSweep at={wa('p2-01', 0.5) - bA.from} />
+        <BracketSweep at={wa('p2-01', 0.56) - bA.from} />
         <Footnote delay={10}>{'messages[0]'}</Footnote>
       </Sequence>
 
@@ -890,7 +884,7 @@ export const P2FiveSteps: React.FC<{scene: SceneRange}> = ({scene}) => {
         <CallPack
           cardsAt={wa('p2-03', 0.4) - bB.from}
           packAt={wa('p2-03', 0.62) - bB.from}
-          brainAt={wa('p2-03', 0.88) - bB.from}
+          brainAt={wa('p2-03', 0.8) - bB.from}
         />
       </Sequence>
 

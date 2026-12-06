@@ -175,7 +175,7 @@ export const AgentLoopMaster: React.FC<AgentLoopMasterProps> = ({
             lineHeight: 1.5,
           }}
         >
-          {'Claude 3.5 Sonnet'}
+          {'client.messages.create'}
           <br />
           <span style={{color: theme.text}}>{'读取 Context 决策'}</span>
         </div>
@@ -243,7 +243,7 @@ export const AgentLoopMaster: React.FC<AgentLoopMasterProps> = ({
             lineHeight: 1.5,
           }}
         >
-          {'Local Bash Sandbox'}
+          {'Local Shell'}
           <br />
           <span style={{color: theme.text}}>{'$ run_bash(command)'}</span>
         </div>

@@ -1,8 +1,8 @@
-/** P1 一个循环就够了（p1-01..p1-05，3 镜）——分镜 1-A..1-C（storyboard v5）。
+/** P1 一个循环就够了（p1-01..p1-05，3 镜）——分镜 1-A..1-C（storyboard v6）。
  *
  *  ★ 1-A（WS）环体闭合接棒（0-C→1-A morph：draw 恒 1、pushIn 承载尺度）：五枚暗态
- *    站位刻度 + 环顶关卡闸门只亮轮廓；p1-01「不停转的循环」环体微转示活（机器语义
- *    匀速豁免）、「调工具就继续」前弧段亮一拍、「不调就停」环体制动一拍。
+ *    站位刻度 + 环顶关卡闸门只亮轮廓；p1-01「包容一切」环体微转示活（机器语义
+ *    匀速豁免）、「Harness」前弧段亮一拍、「宏观大圈」环体制动一拍。
  *  ★ 1-B（CU）闸门双态演示（次序=口播次序）：卷轴到闸受检——检出态 tool_use 块弹出
  *    → 左牌亮 → 闸门开 → 穿行 → 底部环体走一格（继续的因果完整可见）；未检出态 →
  *    右牌亮 → 侧门开 → 出口绿光一拍 → 环体停（退出的因果完整可见）。牌面纯图形
@@ -64,11 +64,11 @@ const LoopShape: React.FC<{atSpin: number; atGo: number; atStop: number; atGate:
   // 0-C→1-A 无缝承接：直接沿用同一套 AgentLoopMaster 模型
   const push = usePushIn(2, {scale: 0.06, dur: DUR.f6});
   const frame5 = useProgress(0, DUR.f4);
-  // 「不停转的循环」词窗：环体微转一格示活（~36°）
+  // 「包容一切」词窗：环体微转一格示活（~36°）
   const spin = clamp01(useProgress(atSpin, 26, 'linear')) * 36;
-  // 「调工具就继续」词窗：前弧段亮一拍
+  // 「Harness」词窗：前弧段亮一拍
   const go = useImpulse({at: atGo, dur: DUR.f6});
-  // 「不调就停」词窗：制动一拍
+  // 「宏观大圈」词窗：制动一拍
   const stop = useImpulse({at: atStop, dur: DUR.f6});
   const ticks = useStagger(5, {at: 10, stride: 4, dur: DUR.f3});
 
@@ -191,7 +191,7 @@ const Scroll: React.FC<{
   const x = x0 + (xGate - x0) * travel;
   const scanP = useProgress(scanAt, scanDur, 'linear');
   // 哨兵无条件调用（hooks 顺序稳定；chipHitAt=null 时 progress 钳制恒 0）
-  const chipLit = useProgress(chipHitAt ?? -999, DUR.f3);
+  const chipLit = useProgress(chipHitAt ?? 1e9, DUR.f3);
   // 同上哨兵：passAt 缺省时无条件调用、进度恒 0（与下方淡出锚同一哨兵值）
   const passP = useProgress(passAt ?? 1e9, DUR.f5, 'decelerate');
   const passX = passP * 320;
@@ -537,10 +537,10 @@ export const P1Solution: React.FC<{scene: SceneRange}> = ({scene}) => {
     <AbsoluteFill>
       <Sequence {...bA} name="1-A">
         <LoopShape
-          atSpin={wa('p1-01', 0.24) - bA.from}
+          atSpin={wa('p1-01', 0.4) - bA.from}
           atGo={wa('p1-01', 0.62) - bA.from}
-          atStop={wa('p1-01', 0.88) - bA.from}
-          atGate={wa('p1-01', 0.4) - bA.from}
+          atStop={wa('p1-01', 0.78) - bA.from}
+          atGate={wa('p1-01', 0.3) - bA.from}
         />
       </Sequence>
 
