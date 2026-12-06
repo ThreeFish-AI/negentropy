@@ -1,0 +1,15 @@
+%% source: docs/research/agent-harness/262-pi.md §1 全貌（信源：earendil-works/pi v1.8.0，commit 867444a；packages/agent/src/agent-loop.ts、packages/coding-agent/src/core/session-manager.ts、compaction/compaction.ts、cache-warmer.ts、extensions/runner.ts）
+%% slug: agent-harness/pi--request-flow
+%% type: architecture
+%% derived: docs/assets/architecture/agent-harness/pi--request-flow.html
+flowchart LR
+    U["用户提示<br/>含中途插话"] -->|提示| LOOP["主循环<br/>一回合 = 一次请求 + 工具调用"]
+    U -->|插话| Q["两条插话队列<br/>steering · follow-up"]
+    Q -->|回合间放入| LOOP
+    LOOP -->|请求与回复| M["模型服务商<br/>流式回复，可含工具调用"]
+    W["缓存预热<br/>先算账，值得才重放"] -.->|重放| M
+    M -->|工具调用| G["扩展事件<br/>tool_call 门 · tool_result 变换"]
+    G -->|放行| T["工具批<br/>并行；同文件按路径串行"]
+    T -->|追加记录| TREE["会话树<br/>JSONL 只追加，叶沿父 id 现算"]
+    TREE -.->|沿叶现算| LOOP
+    TREE -->|超预算| C["压缩<br/>摘要顶替旧消息"]
