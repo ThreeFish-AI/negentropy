@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Pi 精读入库（262，I-266，2026-12-06）
+
+- 新增 [Pi 精读与通俗拆解](./docs/research/agent-harness/262-pi.md)：Earendil 的终端编码 agent Pi v1.8.0（commit `867444a`，MIT，2026-12-06 取证；补读作者 2025-11-30 设计博客、Anthropic 提示缓存与 Claude Code 权限两份官方文档）首读：同一回合的工具并行执行、结果按调用顺序交回、同一文件的改动按路径串行，用户插话分 steering 与 follow-up 两条队列；会话是只增不改的 JSONL 树，模型看的那一段每次从叶沿父 id 现算；压缩按固定默认值（预留 16,384、保留 20,000）找切点，不落在工具结果上，切开回合出两份摘要；缓存预热先算账（期望节省不低于 0.05 美元才重放，空闲时用户回来的概率取 0.15，时限从最近一次真实请求算起）；扩展的门出错按拒绝算、变换出错放过，项目信任不是沙箱；五条底层规律与一个真实分歧（逐次确认还是隔离，补读 Claude Code 权限文档作另一派一手表述）；边界：仓库带评测框架 packages/evals 却没有任何成绩，0.15 没有数据，压缩摘要是否丢信息与字符数除以 4 的估算都没有评测。
+- 新增配套原型 `assets/pi_lab.py`（纯标准库确定性，415 行，selftest 全绿；E1–E5 破坏实验实测退化：同一文件两处改动只剩一处、放弃的分支回灌给模型、保留段以孤儿工具结果开头、空闲时续命 0 次变 6 次且花费 $0 变 $0.180、门吞异常时 rm -rf build 照样执行；`--selftest`、`--experiments` 可复跑）。
+- 新增 archify 图 `pi--request-flow`（一个提示的流转：用户提示、插话队列、主循环、模型服务商、扩展事件、工具批、会话树、压缩与缓存预热，candidate JSON 入 docs/diagrams/，finalize showcase 四门回执入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)。
+- [readme](./docs/research/readme.md)、[knowledge-map](./docs/.agents/knowledge-map.md) 与 agent-harness 分组描述同步登记；经验登记 I-266。
+
 ### TradingAgents 精读入库（261，I-265，2026-12-05）
 
 - 新增 [TradingAgents 精读与通俗拆解](./docs/research/agent-harness/261-tradingagents.md)：Tauric Research 的终端金融研究助手 v1.0.1（commit `121265d`，Apache-2.0，2026-12-04 取证）首读——限额到了追加一步不调工具的收尾步（时间预留取 120 秒与时限四分之一的较小者）、工具结果入证据仓领编号且答案里的编号按首次出现换成出处清单（同一步不能引用、放不下时剪结果留指针）、四位专家各占上下文并行且整个提问共享 6 个在途取数调用、给过的评级在 5 个交易日后对照 SPY 结算并写教训；五条底层规律；边界：仓库没有任何效果评测、引用只核编号是否存在、calc 是双精度浮点、v1.0.1 的 README 没有投资建议免责声明。
