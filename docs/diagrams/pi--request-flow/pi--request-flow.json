@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Pi：一个提示的流转",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/agent-harness/pi--request-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "用户"
+        },
+        "messagebus": {
+          "label": "插话队列"
+        },
+        "backend": {
+          "label": "Pi 的机制"
+        },
+        "cloud": {
+          "label": "模型服务商"
+        },
+        "security": {
+          "label": "扩展事件（门与变换）"
+        },
+        "database": {
+          "label": "会话文件"
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "用户提示",
+      "sublabel": "含中途插话",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        120,
+        64
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "两条插话队列",
+      "sublabel": "steering · follow-up",
+      "pos": [
+        25,
+        60
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "loop",
+      "type": "backend",
+      "label": "主循环",
+      "sublabel": "一回合 = 一次请求 + 工具调用",
+      "pos": [
+        240,
+        200
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "warm",
+      "type": "backend",
+      "label": "缓存预热",
+      "sublabel": "先算账，值得才重放",
+      "pos": [
+        500,
+        60
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "model",
+      "type": "cloud",
+      "label": "模型服务商",
+      "sublabel": "流式回复，可含工具调用",
+      "pos": [
+        500,
+        200
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "扩展事件",
+      "sublabel": "tool_call 门 · tool_result 变换",
+      "pos": [
+        740,
+        200
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "backend",
+      "label": "工具批",
+      "sublabel": "并行；同文件按路径串行",
+      "pos": [
+        755,
+        340
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "tree",
+      "type": "database",
+      "label": "会话树",
+      "sublabel": "JSONL 只追加，叶沿父 id 现算",
+      "pos": [
+        235,
+        340
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "compact",
+      "type": "backend",
+      "label": "压缩",
+      "sublabel": "摘要顶替旧消息",
+      "pos": [
+        240,
+        480
+      ],
+      "size": [
+        170,
+        64
+      ]
+    }
+  ],
+  "boundaries": [],
+  "connections": [
+    {
+      "id": "user-loop",
+      "from": "user",
+      "to": "loop",
+      "label": "提示",
+      "variant": "emphasis"
+    },
+    {
+      "id": "user-queue",
+      "from": "user",
+      "to": "queue",
+      "label": "插话",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "queue-loop",
+      "from": "queue",
+      "to": "loop",
+      "label": "回合间放入",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "loop-model",
+      "from": "loop",
+      "to": "model",
+      "label": "请求与回复",
+      "variant": "emphasis"
+    },
+    {
+      "id": "warm-model",
+      "from": "warm",
+      "to": "model",
+      "label": "重放",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "model-gate",
+      "from": "model",
+      "to": "gate",
+      "label": "工具调用"
+    },
+    {
+      "id": "gate-tools",
+      "from": "gate",
+      "to": "tools",
+      "label": "放行",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "tools-tree",
+      "from": "tools",
+      "to": "tree",
+      "label": "追加记录",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "tree-loop",
+      "from": "tree",
+      "to": "loop",
+      "label": "沿叶现算",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "tree-compact",
+      "from": "tree",
+      "to": "compact",
+      "label": "超预算",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "插话分两条队列",
+      "items": [
+        "Enter 发出的 steering：当前回合的工具跑完后放入",
+        "Alt+Enter 发出的 follow-up：模型不再调用工具后才放入"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "会话只追加，上下文现算",
+      "items": [
+        "回到更早位置、分叉、压缩都只追加条目或移动叶",
+        "模型要看的那一段，每次沿叶的父 id 走回起点"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "边界在隔离，不在逐次确认",
+      "items": [
+        "门出错按拒绝算，变换出错放过",
+        "项目信任只管是否加载 .pi 资源，不是沙箱"
+      ]
+    }
+  ]
+}

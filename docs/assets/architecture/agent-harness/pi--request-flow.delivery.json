@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "cc08740e-1e18-4f79-9af0-d25fbf9b710b",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/madtom/docs/diagrams/pi--request-flow/pi--request-flow.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/madtom/docs/assets/architecture/agent-harness/pi--request-flow.html",
+  "specification": {
+    "sha256": "b60621eeb67c11bd85409768e167764dfb31d1baefa33f1936d213b52e992244",
+    "bytes": 5275
+  },
+  "artifact": {
+    "sha256": "54ccef45d659f0e97d66e79178ca73b33b00c7e932895d7f21bf74fd2394b07e",
+    "bytes": 762193
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/madtom/docs/diagrams/pi--request-flow/pi--request-flow.json",
+    "sha256": "b60621eeb67c11bd85409768e167764dfb31d1baefa33f1936d213b52e992244",
+    "bytes": 5275
+  },
+  "artifact": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/madtom/docs/assets/architecture/agent-harness/pi--request-flow.html",
+    "sha256": "54ccef45d659f0e97d66e79178ca73b33b00c7e932895d7f21bf74fd2394b07e",
+    "bytes": 762193
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/cm.huang/orca/workspaces/negentropy/madtom/docs/assets/architecture/agent-harness/pi--request-flow.finalize.json",
+    "summaryReceipt": "/Users/cm.huang/orca/workspaces/negentropy/madtom/docs/assets/architecture/agent-harness/pi--request-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/cm.huang/orca/workspaces/negentropy/madtom/docs/assets/architecture/agent-harness/pi--request-flow.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2044
+}
