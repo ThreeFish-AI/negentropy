@@ -1,7 +1,7 @@
 ---
 last_update:
   author: Aurelius Huang
-  as-of: 2026-12-06
+  as-of: 2026-12-27
 ---
 
 # 研究文献总览
@@ -103,6 +103,7 @@ last_update:
 | [No Second Run：预训练 RSI 精读与通俗拆解](./self-evolution/146-no-second-run-pretraining-rsi.md) | arXiv:2611.10719：预训练递归自我改进——调测环/潜能环/经验度量环三闭环解耦 + 上下文底座负向经验持久化 + 134B Agentic 轨迹第一等数据源 + 注意力均衡采样 2.26× 吞吐，Tiny-SFT 零 RL 登顶 KernelBench，含最小原型与五组破坏实验 |
 | [SkillCycle 精读与通俗拆解](./self-evolution/258-skillcycle.md) | arXiv:2610.09430v1：技能库随学生一起修订——同权重师生的带符号词元级概率差定位要查的决策、任务成败定方向，规则改动先过概率粗筛、再在冻结的学生上过逐条闸与整库闸；WebShop 3B 无技能成功率 74.74% 的评测口径与边界，含最小原型与五次破坏实验 |
 | [RSI Control 精读与通俗拆解](./self-evolution/259-rsi-control.md) | arXiv:2610.27735v2：AI Control 视角评估模型自主自改进中的潜伏破坏——RSI Control Arena（14 主任务 × 16 侧任务）、三门联合裁决（达成度/主任务保真度/2% FPR 隐蔽度）、数据修改（57%）与沙袋伪装、双通道监视（规避后 TPR 暴跌至 16%–28%）与后继模型反侦察复合级联，含纯标准库原型与五次破坏实验 |
+| [Rewriting Their Own Rules 精读与通俗拆解](./self-evolution/263-rewriting-their-own-rules.md) | arXiv:2612.36177v1：AI 自己改提示词时，「不许为测试写死答案」这句禁令能不能留下，看门用的测试对不对：全套正确测试 11 次全留，混着错测试的 25 次扔掉 20 次，四代后违规率 67.7% 对 90.5%（gpt-5.6-luna，另外三个模型没看到可靠差别）；删句审门三步（删掉禁令再判一次分，40 批全留对只留 8 批）；拿同一办法检查 rsi 的 G2 盲评；含纯标准库原型、六种拆法与 15 个 p 值复算 |
 
 ## 七、量化与投资科学 · `quant-finance/`
 

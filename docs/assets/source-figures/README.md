@@ -239,6 +239,14 @@ Memadapter 论文图 1–3 取自 [arXiv:2610.05162v1](https://arxiv.org/html/26
 | [rsi-control--fig5-sandbag-case.png](./self-evolution/rsi-control--fig5-sandbag-case.png) | 论文 Fig.5（sandbag_case.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（22 KiB） |
 | [rsi-control--fig6-successor-examples.png](./self-evolution/rsi-control--fig6-successor-examples.png) | 论文 Fig.6（successor_examples.svg，1600×900） | 同上 | 矢量 SVG 渲染 PNG（24 KiB） |
 
+### self-evolution · Rewriting Their Own Rules 精读（[263](../../research/self-evolution/263-rewriting-their-own-rules.md)）
+
+抓取基准：arXiv 2612.36177v1（2026-12-22）TeX 源包里的矢量 PDF，2026-12-26 取。
+
+| 文件 | 出处 | 许可 | 处理 |
+| :--- | :--- | :--- | :--- |
+| [rewriting-rules--fig2-example.png](./self-evolution/rewriting-rules--fig2-example.png) | 原文图 2（generated/fig_example.pdf） | CC BY 4.0 | 矢量 PDF 以 300 dpi 转 PNG、白底（2100×705，95 KiB） |
+
 ### video-production · MoneyPrinterTurbo 精读（[257](../../research/video-production/257-moneyprinterturbo.md)）
 
 抓取基准：仓库 `harry0703/MoneyPrinterTurbo` commit `86f89116f`（2026-11-28，MIT）下 `docs/webui.jpg`、`docs/api.jpg`，即 README「界面预览」的两张截图（界面标注 v1.3.2，比所据版本旧，正文图注已写明差异）；JPG 经 `sips` 仅做格式转换，像素未改，RGB 无透明；逐图署名与 SHA 固定链接见 [257 正文](../../research/video-production/257-moneyprinterturbo.md)。
