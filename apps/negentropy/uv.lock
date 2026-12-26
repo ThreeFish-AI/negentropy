@@ -9,7 +9,7 @@ constraints = [
     { name = "authlib", specifier = ">=1.9.1,<1.10.0" },
     { name = "azure-core", specifier = ">=1.38.0" },
     { name = "brotli", specifier = ">=1.2.0" },
-    { name = "certifi", specifier = ">=2026.10.18,<2027" },
+    { name = "certifi", specifier = ">=2026.10.18" },
     { name = "cryptography", specifier = ">=50.0.0" },
     { name = "ecdsa", specifier = ">=0.19.2" },
     { name = "fickling", specifier = ">=0.1.10" },
