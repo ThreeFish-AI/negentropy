@@ -1,45 +1,59 @@
 #!/usr/bin/env bash
-# sync-wiki-content.sh — 从主站 DB 导出已发布 Wiki 内容到 apps/negentropy-wiki/content/
+# sync-wiki-content.sh — 从文件生成 Wiki 内容包到 apps/negentropy-wiki/content/
 #
-# 本地「publish → restart → 看到内容」闭环的关键步骤。
-# wiki 纯静态化后不读 DB，内容来自 content/；本地需本脚本把主站已发布内容导出为
-# 静态内容包（生产/CI 由 .github/workflows/wiki-content-export.yml 承担）。
+# wiki 是纯静态站，构建时只读 content/。内容有两个来源：WIKI_LIBRARY_DIR 指的文章目录，
+# 和本仓库的 docs/。不连数据库，也不需要后端的 .venv。
+# 文章目录的格式、整条发布流程见 docs/reference/wiki/deployment.md §3。
 #
-# 前置：
-#   - postgres 运行中（与 backend 同源；NE_DB_URL 未设时用默认 localhost:5432/negentropy）
-#   - 至少有一个 status=published 的 Wiki publication（主站「同步并发布」后即满足）
+# 前置：装了 uv。首次运行要联网下载 export_wiki_files.py.lock 锁定的十个小包。
+#
+# 配置（环境变量）：
+#   WIKI_LIBRARY_DIR  必填；文章目录。
+#   UV_CACHE_DIR      可选；uv 的缓存，默认放仓库的 .temp/，不写 HOME。
 #
 # 用法：
-#   ./scripts/sync-wiki-content.sh
+#   WIKI_LIBRARY_DIR=<文章目录> ./scripts/sync-wiki-content.sh
 #   # 之后重新构建 wiki：pnpm --filter negentropy-wiki build  （或 ./scripts/cli.sh restart）
 #
-# 注意：本脚本写入（覆盖式 _reset）apps/negentropy-wiki/content/ —— 该目录整体 gitignored，
-# 是真实导出落点（构建期 content-source.ts 优先采用）。开发种子 fixture 另存于
-# content.fixture/（入 git）；content/ 缺失时构建自动回退 fixture。本地生成的 content/ 勿提交。
+# 注意：content/ 整体 gitignored，生成的内容勿提交；检查没通过时，原来那份 content/ 不动。
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
 
-# 导出工具仅需 DB（不使用 artifact 后端）。bake_assets=true 时下载图片字节烘焙为
-# content/assets/{doc}/{file}（需 DB 内 bytea 可读）；bake_assets=false 时仅做 URL
-# 字符串变换。显式置 inmemory 以容忍用户级 ~/.negentropy/config.yaml 中与当前枚举
-# （inmemory|postgres）不符的 artifact_backend 取值（如已退役的 gcs），避免无关校验阻塞导出。
-export NE_SVC_ARTIFACT_BACKEND="${NE_SVC_ARTIFACT_BACKEND:-inmemory}"
+# 不给默认值，也不能只用 docs/ 凑合：少了这个目录，里面的文章会整批从线上消失。
+if [ ! -d "${WIKI_LIBRARY_DIR:-}" ]; then
+  printf '[sync-wiki-content] ERROR: 环境变量 WIKI_LIBRARY_DIR 要指向文章目录，现在是：%s\n' \
+    "${WIKI_LIBRARY_DIR:-（没设）}" >&2
+  exit 1
+fi
+LIBRARY_DIR="$(cd "$WIKI_LIBRARY_DIR" && pwd)"
 
-# bake_assets=true（默认）：图片烘焙为 content/assets/{doc}/{file} 静态文件、markdown
-# 改相对路径 /assets/{doc}/{file}，产物自包含、零主站运行时依赖（与 publish-wiki-pages.sh
-# 对齐）。用 ${VAR:-true} 允许调用方显式置 false 走 asset_base_url URL 重写（分域反代部署，
-# 见 docs/reference/wiki/deployment.md §4.4）。烘焙图片进静态产物由 wiki 端 prebuild 同步
-# content/assets/ → public/assets/ 完成（next build 自动复制 public/ → out/）。
-export NE_KNOWLEDGE_WIKI_EXPORT__BAKE_ASSETS="${NE_KNOWLEDGE_WIKI_EXPORT__BAKE_ASSETS:-true}"
+# 本机可能有给后端用的 ~/.negentropy/config.yaml。里面已退役的 artifact_backend（如 gcs）、
+# 写到别处的日志都跟这里无关，不能让它们挡住导出。
+export NE_SVC_ARTIFACT_BACKEND="${NE_SVC_ARTIFACT_BACKEND:-inmemory}"
+export NE_LOG_SINKS="${NE_LOG_SINKS:-stdio}"
+
+# 页面上指向源码的链接钉到最后一次改 docs/ 的提交：不用等合并，docs/ 没变时链接也不变。
+if [ -z "${NE_KNOWLEDGE_WIKI_DOCS_SYNC__GITHUB_REF:-}" ]; then
+  NE_KNOWLEDGE_WIKI_DOCS_SYNC__GITHUB_REF="$(git -C "$REPO_ROOT" log -1 --format=%H -- docs)"
+  export NE_KNOWLEDGE_WIKI_DOCS_SYNC__GITHUB_REF
+fi
+
+# uv 默认往 HOME 写缓存。本机没有 Python 3.13 时它还会自己下载一份，也改放进仓库。
+# 版本号跟导出脚本头里的一致；不用 `uv python find --script` 去读：那种写法找不到就当场下载到 HOME。
+export UV_CACHE_DIR="${UV_CACHE_DIR:-$REPO_ROOT/.temp/uv-cache}"
+if ! uv python find '>=3.13,<3.14' >/dev/null 2>&1; then
+  export UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$REPO_ROOT/.temp/uv-python}"
+fi
 
 cd "$REPO_ROOT/apps/negentropy"
-uv run python scripts/export_wiki_content.py \
+uv run --locked --script scripts/export_wiki_files.py \
+  --library "$LIBRARY_DIR" \
   --out "$REPO_ROOT/apps/negentropy-wiki/content"
 
-cat <<'EOF'
-[sync-wiki-content] 已导出（含烘焙图片 content/assets/）。
+cat <<'EOT'
+[sync-wiki-content] content/ 已更新（含图片 content/assets/）。
   - wiki 用 pnpm dev 运行：请重启 pnpm dev 以加载新图片（predev 同步 public/assets/）；
   - wiki 用 serve out 托管：请重新 pnpm --filter negentropy-wiki build 后 pnpm start。
-EOF
+EOT
