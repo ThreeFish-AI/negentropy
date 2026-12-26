@@ -226,11 +226,11 @@ def test_docs_image_cannot_reach_outside_repo(world: World, url: str) -> None:
     [
         ({"paper/a.md": '---\ntitle: "少了半边引号\n---\n正文\n'}, ["paper/a.md"]),
         ({"paper/a.md": "没有 front matter\n"}, ["paper/a.md"]),
-        ({"paper/a.md": "---\ntitle: A\nid: ../../x\n---\n"}, ["paper/a.md", "../../x"]),
-        ({"paper/深入.md": "---\ntitle: A\n---\n", "paper/理解.md": "---\ntitle: B\n---\n"}, ["wiki/paper/untitled"]),
+        ({"paper/a.md": "---\ntitle: A\nid: ../../x\n---\n正文\n"}, ["paper/a.md", "../../x"]),
+        (dict.fromkeys(["paper/深入.md", "paper/理解.md"], "---\ntitle: A\n---\n正文\n"), ["wiki/paper/untitled"]),
         (
             dict.fromkeys(
-                ["paper/a.md", "paper/b.md"], "---\ntitle: A\nid: 8f7c1e9a-0000-4000-8000-000000000001\n---\n"
+                ["paper/a.md", "paper/b.md"], "---\ntitle: A\nid: 8f7c1e9a-0000-4000-8000-000000000001\n---\n正文\n"
             ),
             ["paper/a", "paper/b"],
         ),
