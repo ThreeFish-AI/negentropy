@@ -7,11 +7,11 @@
 ``convert()`` 安全返回 ``None``，由上层 ``PDFProcessor`` 自动切换至
 其他可用路径。
 
-MinerU 输出结构（v2.x+）：
-    输出目录/
-    ├── content_list.json          # 结构化内容列表（含 text/table/image/equation 类型）
-    └── auto/                      # 自动生成的 Markdown 文件
-        └── <filename>.md
+MinerU 输出结构（v3.x）：
+    输出目录/<文档名>/<后端目录>/     # 后端目录：auto、vlm 或 hybrid_auto
+    ├── <文档名>.md
+    ├── <文档名>_content_list.json  # 结构化内容列表（含 text/table/image/equation 类型）
+    └── images/                    # 正文与 img_path 都以 images/<sha256>.jpg 引用
 
 设计模式参考: 与 ``docling_engine.py`` 保持对称结构，便于上层统一调度。
 """
@@ -630,15 +630,9 @@ class MinerUEngine:
     ) -> Optional[MinerUConversionResult]:
         """将 MinerU 输出归一化为 ``MinerUConversionResult``。
 
-        MinerU 输出目录结构（v2.x+）：
-            output_dir/
-            ├── content_list.json   # 结构化内容列表
-            └── auto/               # Markdown 输出
-                └── <name>.md
-
-        解析流程：
+        输出目录结构见模块说明。解析流程：
             1. 读取 ``content_list.json`` 获取结构化数据
-            2. 读取 ``auto/`` 目录下的 Markdown 文件获取完整文本
+            2. 读取 Markdown 文件获取完整文本
             3. 从 content_list 中提取表格、公式、图片等结构化元素
 
         Args:
@@ -676,7 +670,7 @@ class MinerUEngine:
         # 提取结构化元素
         tables = self._extract_tables(content_list)
         formulas = self._extract_formulas(content_list, markdown)
-        images = self._extract_images(content_list, output_dir)
+        images = self._extract_images(content_list, content_list_path.parent)
         code_blocks = self._extract_code_blocks(content_list)
 
         # 提取元数据
@@ -1014,16 +1008,15 @@ class MinerUEngine:
     def _extract_images(
         self,
         content_list: List[Dict[str, Any]],
-        output_dir: Path,
+        base_dir: Path,
     ) -> List[MinerUImage]:
         """从 content_list 提取图片信息。
 
         MinerU content_list 中 type="image" 的条目包含图片路径和元数据。
-        图片文件通常保存在输出目录的 ``images/`` 子目录中。
 
         Args:
             content_list: MinerU content_list.json 内容。
-            output_dir: MinerU 输出根目录（用于解析图片相对路径）。
+            base_dir: content_list.json 所在目录，``img_path`` 相对于它。
 
         Returns:
             提取的图片列表。
@@ -1051,16 +1044,21 @@ class MinerUEngine:
                     if img_p.is_absolute():
                         local_path = str(img_p)
                     else:
-                        # 相对于输出目录
+                        # 相对于 content_list.json 所在目录
                         candidates = [
-                            output_dir / img_path,
-                            output_dir / "images" / img_path,
-                            output_dir / "auto" / img_path,
+                            base_dir / img_path,
+                            base_dir / "images" / img_path,
+                            base_dir / "auto" / img_path,
                         ]
                         for candidate in candidates:
                             if candidate.exists():
                                 local_path = str(candidate)
                                 break
+                        else:
+                            logger.warning(
+                                "MinerU 图片未找到，正文里的链接会失效: %s",
+                                base_dir / img_path,
+                            )
 
                 # 尝试读取图片尺寸
                 width, height = self._read_image_dimensions(local_path)

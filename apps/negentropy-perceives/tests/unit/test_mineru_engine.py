@@ -785,10 +785,12 @@ class TestPDFProcessorMinerUIntegration:
 # 假的 mineru 命令：整条 convert() 走一遍
 # ============================================================
 # 照 MinerU 3.x 的规矩产出：页码从 0 数、--end 那一页算在内、范围为空就报错退出；
-# 产物在 <输出>/<文档名>/<后端目录>/ 下，page_idx 从这一段的首页重新数起。
+# 产物在 <输出>/<文档名>/<后端目录>/ 下，page_idx 从这一段的首页重新数起，
+# 图在同级 images/ 里，名字由整页内容、段内页号和位置算出来。
 # 「PDF」是一份 JSON：外层是页，内层是这一页的块。
 _FAKE_MINERU = """\
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -808,13 +810,22 @@ if not 0 <= args.start <= last:
 
 backend_dir = {"pipeline": "auto", "vlm": "vlm", "hybrid": "hybrid_auto"}
 out = args.o / args.p.stem / backend_dir[args.b.split("-")[0]]
-out.mkdir(parents=True)
+(out / "images").mkdir(parents=True)
 
 markdown, content_list = [], []
 for page_idx, blocks in enumerate(pages[args.start : last + 1]):
-    for block in blocks:
-        markdown.append(block["text"])
-        content_list.append({**block, "page_idx": page_idx})
+    page = json.dumps(blocks)
+    for position, block in enumerate(blocks):
+        item = {"type": block["type"], "page_idx": page_idx}
+        if block["type"] == "text":
+            item["text"] = block["text"]
+            markdown.append(block["text"])
+        else:
+            key = f"{block['type']}/{page}_{page_idx}_{position}"
+            item["img_path"] = f"images/{hashlib.sha256(key.encode()).hexdigest()}.jpg"
+            (out / item["img_path"]).write_text(block["pixels"], encoding="utf-8")
+            markdown.append(f"![]({item['img_path']})")
+        content_list.append(item)
 
 name = args.p.stem
 (out / f"{name}.md").write_text("\\n\\n".join(markdown), encoding="utf-8")
@@ -896,6 +907,47 @@ class TestMinerUConvertWithFakeCommand:
         engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
         assert engine.convert(six_pages, page_range=(3, 3)) is None
         assert engine.convert(six_pages, page_range=(0, 0)) is None
+
+    @staticmethod
+    def _save_like_cli(result: MinerUConversionResult, dest: Path) -> list[Path]:
+        """照命令行的走法把图拷到正文旁边，返回正文引用的每张图该在的位置。"""
+        from negentropy.perceives.cli.commands.parse_pdf import _copy_image_assets
+        from negentropy.perceives.pdf.processor import PDFProcessor
+
+        built = PDFProcessor(enable_enhanced_features=False)._build_result_from_engine(
+            result, "mineru", "paper.pdf", False, "markdown"
+        )
+        _copy_image_assets(types.SimpleNamespace(**built), str(dest / "paper.md"))
+        return [dest / ref for ref in re.findall(r"!\[\]\((.+?)\)", built["markdown"])]
+
+    @pytest.mark.parametrize(
+        "backend", ["pipeline", "vlm-auto-engine", "hybrid-auto-engine"]
+    )
+    def test_images_land_next_to_markdown(self, tmp_path: Path, backend: str) -> None:
+        """图在 <文档名>/<后端目录>/images/ 里，三种后端的目录名各不相同。"""
+        pdf = self._write_pdf(tmp_path, [[{"type": "image", "pixels": "图 1"}]])
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend=backend)
+        result = engine.convert(pdf)
+
+        assert result is not None
+        (saved,) = self._save_like_cli(result, tmp_path)
+        assert saved.read_text(encoding="utf-8") == "图 1"
+
+    def test_images_of_two_ranges_do_not_overwrite_each_other(
+        self, tmp_path: Path
+    ) -> None:
+        """两段的首图段内页号与位置都一样，落到同一个 images/ 也不能互相盖掉。"""
+        pdf = self._write_pdf(
+            tmp_path, [[{"type": "image", "pixels": f"图 {n}"}] for n in (1, 2)]
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        saved = []
+        for page_range in [(0, 1), (1, 2)]:
+            result = engine.convert(pdf, page_range=page_range)
+            assert result is not None
+            saved += self._save_like_cli(result, tmp_path)
+
+        assert [p.read_text(encoding="utf-8") for p in saved] == ["图 1", "图 2"]
 
 
 class TestMinerUPageRangeArguments:
