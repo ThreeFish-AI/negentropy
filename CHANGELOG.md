@@ -12,7 +12,7 @@
 - 30 个视频子工程：各自的 `video/pnpm-workspace.yaml` 用 override 抬 cross-spawn 7.1.2、ws 8.23.4、zod 4.6.7 并重锁，`claude-code-harness` 的 20 集另补 source-map-js 1.3.0、fast-uri 3.1.9；30 份改用跟 vibe-video 模板共用的一份标准文本，`fast-uri` 的地板连同根清单抬到 3.1.9；Remotion 会提示 zod 版本不符，出图不受影响。
 - pnpm 从 12.2.1 升到 12.30.1（GHSA-jg5c-8mvg-5wph，严重），项目依赖的版本不变；升级顺序和新踩的坑见 [I-175](docs/.agents/issue.md#I-175)。
 - 转换程序 CI 的安全审计给 pillow、transformers 各一条暂时升不了的漏洞登记豁免，为什么碰不到、什么时候去掉写在 [CI 文件](.github/workflows/negentropy-perceives-ci.yml)里。
-- 没升的 5 条告警、告警没报但 OSV 查得到的 6 条、卡在哪里和踩过的坑见 [I-269](docs/.agents/issue.md#I-269)。
+- 没升的 5 条告警、开着的告警里没有但 OSV 查得到的 6 条、卡在哪里和踩过的坑见 [I-269](docs/.agents/issue.md#I-269)。
 
 ### Pi 精读入库（262，I-266，2026-12-06）
 
