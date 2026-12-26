@@ -290,3 +290,9 @@ class TestSectionNumberContinuity:
         assert numbers == list(range(1, len(numbers) + 1)), (
             f"常见问题编号不连续: {numbers}，期望 {list(range(1, len(numbers) + 1))}"
         )
+
+
+def test_page_range_says_end_page_is_not_included(doc_content: str):
+    """参数表写明 page_range 的结束页不算在内。"""
+    (row,) = re.findall(r"^\| `page_range` .*$", doc_content, re.MULTILINE)
+    assert "结束页不算在内" in row

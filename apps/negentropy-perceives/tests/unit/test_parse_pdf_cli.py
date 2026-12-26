@@ -49,3 +49,8 @@ def test_page_range_is_passed_through(
 
     assert result.exit_code == 0, result.output
     assert convert.call_args.kwargs["page_range"] == expected
+
+
+def test_help_says_end_page_is_exclusive() -> None:
+    result = CliRunner().invoke(app, ["parse-pdf", "--help"])
+    assert "exclusive" in result.output

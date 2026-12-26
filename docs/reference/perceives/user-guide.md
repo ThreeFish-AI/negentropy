@@ -756,7 +756,7 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 | `pdf_source`       | `str`            | 必填       | PDF URL 或本地文件绝对路径                |
 | `method`           | `PDFMethod`      | `auto`     | 提取方法                                  |
 | `include_metadata` | `bool`           | `true`     | 包含 PDF 元数据（标题、作者、页数等）     |
-| `page_range`       | `List[int]`      | `null`     | 页面范围 `[start, end]`（页码从 0 开始）  |
+| `page_range`       | `List[int]`      | `null`     | 页面范围 `[start, end]`，页码从 0 开始，结束页不算在内 |
 | `output_format`    | `str`            | `markdown` | 输出格式（`markdown` / `text`）           |
 | `extract_images`   | `bool`           | `true`     | 提取图像                                  |
 | `extract_tables`   | `bool`           | `true`     | 提取表格                                  |

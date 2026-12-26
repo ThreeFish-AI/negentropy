@@ -152,7 +152,7 @@ def run(
         None, "--page-start", help="Start page (0-indexed); needs --page-end"
     ),
     page_end: Optional[int] = typer.Option(
-        None, "--page-end", help="End page (0-indexed); needs --page-start"
+        None, "--page-end", help="End page (0-indexed, exclusive); needs --page-start"
     ),
     remote: Optional[str] = typer.Option(
         None, "--remote", help="MCP server URL (remote mode)"
