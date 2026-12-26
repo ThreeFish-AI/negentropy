@@ -227,7 +227,7 @@ WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
 pnpm --filter negentropy-wiki start      # http://localhost:3092
 ```
 
-[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。发布脚本生成和构建时也用这两个目录，这时候别预览，那次发布会停下来。
+[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。发布也用这两个目录，别在发布脚本还没跑完时预览，那次发布会停下来。
 
 `./scripts/cli.sh restart` 也会生成并重建 wiki，再把主站一起重启。没设 `WIKI_LIBRARY_DIR` 时它只打一条 WARN，沿用上一次的 `content/`。这个变量只用来生成内容，不会传给它启动的后端。
 
@@ -281,7 +281,7 @@ WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文�
 | 少了一篇文章 | `没确认过、这次会消失的` | 不该删就把文章放回去；该删就写进清单 |
 | 消失的网址跟清单对不上 | 同上，另有 `清单里有、这次没消失的` | 逐条核对。只有数量相同不算对上 |
 
-生成时遇到下面这些也会停：`_publication_.json` 或 `graph.json` 缺失、文章没有 `title` 或正文是空的、`id` 不是 UUID、两篇的 `id` 或网址相同、一篇文章都没有。发布时还多查两样：`docs/` 的文章用到的图，在 git 里没有、或者改过没提交，会逐张列出；构建途中 `content/` 被本地预览重新生成过，这一份作废，重跑一次。
+生成时遇到下面这些也会停：`_publication_.json` 或 `graph.json` 缺失、文章没有 `title` 或正文是空的、`id` 不是 UUID、两篇的 `id` 或网址相同、一篇文章都没有。发布时还多查两样：`docs/` 的文章用到的图，在 git 里没有、或者改过没提交，会逐张列出；跑到一半 `content/` 被本地预览重新生成过，这一份作废，重跑一次。
 
 #### 在临时克隆里发布
 

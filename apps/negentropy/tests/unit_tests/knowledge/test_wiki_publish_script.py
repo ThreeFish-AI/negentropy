@@ -180,6 +180,7 @@ class World:
             "GIT_CONFIG_GLOBAL": self.root / "gitconfig",
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_TERMINAL_PROMPT": "0",
+            "GIT_ALLOW_PROTOCOL": "file:http",  # 只有本地目录和 127.0.0.1；哪条测试没改写地址，当场报错，连不到真站点
             "WIKI_LIBRARY_DIR": self.library,
             "WIKI_PAGES_REPO": f"file://{self.pages}",
             "WIKI_PAGES_REMOVED_OK": self.root / "removed-ok.txt",
@@ -357,9 +358,9 @@ def test_stops_on_draft_saved_while_generating(world: World) -> None:
     world.assert_stops("docs/research/draft.md")
 
 
-@pytest.mark.parametrize("step", ["pnpm", "cp"], ids=["构建时", "另存时"])
-def test_stops_when_previewed_before_the_site_is_set_aside(world: World, step: str) -> None:
-    """本地预览也写 content/ 和 out/：这两步进行中跑一次，草稿就混进这一份了。"""
+@pytest.mark.parametrize("step", ["pnpm", "rsync"], ids=["构建时", "拷走时"])
+def test_stops_when_previewed_before_the_site_is_copied(world: World, step: str) -> None:
+    """本地预览也写 content/ 和 out/：站点从 out/ 拷走之前跑一次，草稿就混进这一份了。"""
     world.meanwhile(step, PREVIEW)
     world.assert_stops("content/ 被重新生成过", built=True)
 
@@ -479,29 +480,16 @@ def test_dry_run_sets_the_site_aside_and_pushes_nothing(world: World) -> None:
     assert result.returncode == 0, result.stdout
     assert world.refs() == before
     assert tree(world.rehearsed) == tree(world.out)
+    assert not (world.rehearsed / ".git").exists()
     assert f"WIKI_PAGES_OUT_DIR='{world.rehearsed}'" in result.stdout
 
 
-@pytest.mark.parametrize("dry_run", ["1", "0"], ids=["演练", "直接发"])
-def test_preview_after_the_site_is_set_aside_does_not_get_in(world: World, dry_run: str) -> None:
-    """站点已经另存，之后再预览只动 out/，不用停。"""
-    world.meanwhile("rsync", PREVIEW)
-
-    result = world.publish(WIKI_PAGES_DRY_RUN=dry_run)
-
-    assert result.returncode == 0, result.stdout
-    assert "negentropy/research/draft/index.html" in tree(world.out)
-    site = tree(world.rehearsed) if dry_run == "1" else world.live_site()
-    assert "negentropy/research/010-a/index.html" in site
-    assert "negentropy/research/draft/index.html" not in site
-
-
 def test_half_copied_site_is_not_left_to_push(world: World) -> None:
-    """另存到一半断了（比如磁盘满）：网址可能都在、图却不全，推送前的比对看不出来。"""
-    world.write("bin/cp", '#!/bin/sh\n/bin/cp "$@"\nexit 1\n').chmod(0o755)
+    """拷到一半断了（比如磁盘满）：网址可能都在、图却不全，推送前的比对看不出来。"""
+    world.write("bin/rsync", f'#!/bin/sh\n{shutil.which("rsync", path=world.path)} "$@"\nexit 1\n').chmod(0o755)
 
     assert world.publish().returncode != 0
-    assert list((world.repo / ".temp").glob("wiki-pages-*/index.html")) == []
+    assert not world.rehearsed.exists()
 
 
 def test_failed_rehearsal_leaves_nothing_to_push(world: World) -> None:
@@ -563,8 +551,9 @@ def test_documented_rollback_restores_the_old_site(world: World) -> None:
     backup = next(name for name in world.refs() if name.startswith("master-archive-"))
     added = [name for name in world.live_site().keys() - old.keys() if name.endswith("/index.html")]
     world.write("removed-ok.txt", "\n".join(added).replace("/index.html", ""))
-    pages = "https://github.com/ThreeFish-AI/threefish-ai.github.io.git"
-    world.write("gitconfig", f'[url "file://{world.pages}"]\n    insteadOf = {pages}\n')
+    pages = "github.com/ThreeFish-AI/threefish-ai.github.io.git"
+    redirects = "".join(f"    insteadOf = https://{user}{pages}\n" for user in ("", "x-access-token@"))
+    world.write("gitconfig", f'[url "file://{world.pages}"]\n{redirects}')
 
     command = documented("deployment.md", "**回滚 Pages**").replace("master-archive-<时间戳>", backup)
     command = command.replace("<清单文件>", str(world.root / "removed-ok.txt"))

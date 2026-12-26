@@ -27,7 +27,7 @@
 #                      无需 SSH key。缺省时回退 `gh auth token`（若装了 gh CLI），再缺则用
 #                      WIKI_PAGES_REPO 原样（SSH 凭证由本机 ssh-agent 提供）。
 #   WIKI_PAGES_BACKUP  覆盖前是否在目标仓库备份当前分支为 <branch>-archive-<ts>（默认 1=备份）。
-#   WIKI_PAGES_DRY_RUN 设为 1 则构建+同步到工作副本但不 commit/push（验证用）。
+#   WIKI_PAGES_DRY_RUN 设为 1 是演练：构建、比对都做，不备份、不 commit、不 push，站点留在 .temp/wiki-pages-rehearsed。
 #
 # 用法：
 #   WIKI_LIBRARY_DIR=<文章目录> WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh   # 演练
@@ -45,8 +45,7 @@ WIKI_PAGES_BACKUP="${WIKI_PAGES_BACKUP:-1}"
 
 CONTENT_DIR="$REPO_ROOT/apps/negentropy-wiki/content"
 OUT_DIR="$REPO_ROOT/apps/negentropy-wiki/out"
-STAGED_DIR="$REPO_ROOT/.temp/wiki-pages-staged"   # 刚构建好的站点。out/ 本地预览也会写，所以另存一份
-REHEARSED_DIR="$REPO_ROOT/.temp/wiki-pages-rehearsed"   # 演练通过，STAGED_DIR 才改成这个名字
+REHEARSED_DIR="$REPO_ROOT/.temp/wiki-pages-rehearsed"   # 演练过的站点。out/ 本地预览也会写，所以另存一份
 WORK_DIR="$REPO_ROOT/.temp/wiki-pages-repo"   # 目标仓库的本地工作副本（gitignored .temp/）
 LOG_FILE="$REPO_ROOT/.temp/wiki-pages-publish.log"   # 全流程日志（后端 spawn / 手动运行统一入口）
 LOCK_DIR="$REPO_ROOT/.temp/wiki-pages-publish.lock"  # 并发锁目录（mkdir 原子操作）
@@ -76,7 +75,7 @@ if ! mkdir "$LOCK_DIR" 2>/dev/null; then
   mkdir "$LOCK_DIR"
 fi
 echo "$$" > "$LOCK_DIR/pid"
-trap 'rm -rf "$STAGED_DIR" "$LOCK_DIR" 2>/dev/null || true' EXIT
+trap 'rm -rf "$LOCK_DIR" 2>/dev/null || true' EXIT
 log "已获取发布锁（pid $$）→ $LOCK_DIR"
 
 # 目标在 GitHub 上时用 WIKI_PAGES_TOKEN（或 gh auth token）走 HTTPS；都没有就按 WIKI_PAGES_REPO 原样推（SSH）。
@@ -192,7 +191,7 @@ if [ -n "${WIKI_PAGES_OUT_DIR:-}" ]; then
 else
   # ── Step 1: 从文件生成内容包 ──────────────────────────────────────────────────
   log "Step 1/3 文章目录 + docs/ → content/"
-  rm -rf "$REHEARSED_DIR" "$STAGED_DIR"   # 上一次演练作废：这一次没走到最后，就没有能推的
+  rm -rf "$REHEARSED_DIR"   # 上一次演练作废：这一次没走到最后，就没有能推的
   _check_docs_committed
   _check_docs_pushed
   bash "$REPO_ROOT/scripts/sync-wiki-content.sh" || { err "内容生成失败，原因见上"; exit 1; }
@@ -205,11 +204,6 @@ else
   # 关掉遥测：Next.js 会为它在 HOME 里建一份配置文件。
   (cd "$REPO_ROOT" && NEXT_TELEMETRY_DISABLED=1 pnpm --filter negentropy-wiki build) \
     || { err "wiki 构建失败"; exit 1; }
-  # 马上另存，后面比对的、推的都是这一份。预览先重写 content/ 再写 out/，所以存完看 content/ 变没变就够了。
-  cp -R "$OUT_DIR" "$STAGED_DIR"
-  [ "$(_content_stamp)" = "$content_stamp" ] \
-    || { err "构建途中 content/ 被重新生成过（在跑本地预览？），这一份可能混进了草稿，停止。等它跑完再来一次"; exit 1; }
-  OUT_DIR="$STAGED_DIR"
 fi
 [ -f "$OUT_DIR/index.html" ] || { err "站点目录里没有 index.html：$OUT_DIR"; exit 1; }
 
@@ -225,9 +219,35 @@ git clone --depth=1 --branch "$WIKI_PAGES_BRANCH" "$PUSH_URL" "$WORK_DIR" 2>/dev
 
 _check_removed_pages
 
+# 全量覆盖：out/ → 工作副本；--delete 使目标仅含当前快照（连同旧站点文件一并清理）；
+# 保留 .git 与 CNAME（自定义域名标记，若有）。
+rsync -a --delete \
+  --exclude='.git/' \
+  --exclude='CNAME' \
+  "$OUT_DIR/" "$WORK_DIR/"
+
+# 本地预览也写 content/ 和 out/，先写 content/。所以拷完再看它变没变：没变，拷走的就是这次构建的。
+if [ -z "${WIKI_PAGES_OUT_DIR:-}" ] && [ "$(_content_stamp)" != "$content_stamp" ]; then
+  err "发布途中 content/ 被重新生成过（在跑本地预览？），这一份可能混进了草稿，停止。等它跑完再来一次"
+  exit 1
+fi
+
+if [ "$WIKI_PAGES_DRY_RUN" = "1" ]; then
+  log "DRY_RUN=1：跳过备份、commit 和 push"
+  git -C "$WORK_DIR" status --short | sed -n '1,10p'   # 不用 head：它提前退出，pipefail 会把 SIGPIPE 当成失败
+  if [ -z "${WIKI_PAGES_OUT_DIR:-}" ]; then
+    # 刚拷好的这一份改个名留下，不用再拷一遍；线上的 .git 和 CNAME 不属于站点。
+    rm -rf "$WORK_DIR/.git" "$WORK_DIR/CNAME"
+    mv "$WORK_DIR" "$REHEARSED_DIR"
+    OUT_DIR="$REHEARSED_DIR"
+  fi
+  log "要推这一份：去掉 WIKI_PAGES_DRY_RUN，加上 WIKI_PAGES_OUT_DIR='$OUT_DIR'，其余变量不变，再跑一次。"
+  exit 0
+fi
+
 # 覆盖前备份目标分支（可逆兜底）：把当前 HEAD 推到 <branch>-archive-<ts>。
 # 适用「目标分支原本有内容（如既有站点）」——一次性覆盖前留存，可随时恢复。
-if [ "$WIKI_PAGES_BACKUP" = "1" ] && [ "$WIKI_PAGES_DRY_RUN" != "1" ]; then
+if [ "$WIKI_PAGES_BACKUP" = "1" ]; then
   ARCHIVE_BRANCH="${WIKI_PAGES_BRANCH}-archive-$(date -u +%Y%m%d%H%M%S)"
   if git -C "$WORK_DIR" push origin "HEAD:refs/heads/${ARCHIVE_BRANCH}" 2>/dev/null; then
     log "已备份目标分支当前内容 → ${ARCHIVE_BRANCH}"
@@ -236,27 +256,9 @@ if [ "$WIKI_PAGES_BACKUP" = "1" ] && [ "$WIKI_PAGES_DRY_RUN" != "1" ]; then
   fi
 fi
 
-# 全量覆盖：out/ → 工作副本；--delete 使目标仅含当前快照（连同旧站点文件一并清理）；
-# 保留 .git 与 CNAME（自定义域名标记，若有）。
-rsync -a --delete \
-  --exclude='.git/' \
-  --exclude='CNAME' \
-  "$OUT_DIR/" "$WORK_DIR/"
-
 # .nojekyll：禁用 GitHub Pages 的 Jekyll（legacy 构建模式同样读取），
 # 否则 _next/ 等下划线开头目录会被忽略（致 JS/CSS 404）。
 touch "$WORK_DIR/.nojekyll"
-
-if [ "$WIKI_PAGES_DRY_RUN" = "1" ]; then
-  log "DRY_RUN=1：跳过 commit/push。工作副本已就绪：$WORK_DIR"
-  git -C "$WORK_DIR" status --short | sed -n '1,10p'   # 不用 head：它提前退出，pipefail 会把 SIGPIPE 当成失败
-  if [ -z "${WIKI_PAGES_OUT_DIR:-}" ]; then
-    mv "$STAGED_DIR" "$REHEARSED_DIR"
-    OUT_DIR="$REHEARSED_DIR"
-  fi
-  log "要推这一份：去掉 WIKI_PAGES_DRY_RUN，加上 WIKI_PAGES_OUT_DIR='$OUT_DIR'，其余变量不变，再跑一次。"
-  exit 0
-fi
 
 # -f：不让本机的全局 gitignore 漏掉文件，推上去的就是 out/ 里的全部。
 git -C "$WORK_DIR" add -A -f
