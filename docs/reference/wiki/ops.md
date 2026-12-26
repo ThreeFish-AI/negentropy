@@ -42,7 +42,7 @@ Negentropy Wiki 是 Negentropy 平台的文档发布站点，把文章目录和�
 
 ### 2.1 系统架构
 
-![Wiki 发布链路分三条。从文件发布能上线：文章目录和 docs/ 经检查后生成 content/，构建出 out/，演练后由 publish-wiki-pages.sh 推到 GitHub Pages。主站的「发布」按钮推不上线：它只写数据库，拉起的脚本因为没有 WIKI_LIBRARY_DIR 停在第一步。CI 从数据库导出也到不了站点：content/ 被 gitignore，提交是空的。](../../assets/architecture/wiki/ops--publish-flows-dark.png)
+![Wiki 发布链路分三条。从文件发布能上线：文章目录和 docs/ 经检查后生成 content/，构建出 out/，演练后由 publish-wiki-pages.sh 推到 GitHub Pages。主站的「发布」按钮推不上线：它只写数据库，拉起的脚本没有演练过的站点可推，一上来就停。CI 从数据库导出也到不了站点：content/ 被 gitignore，提交是空的。](../../assets/architecture/wiki/ops--publish-flows-dark.png)
 
 > 图源（可 diff 文本）：[`ops--publish-flows.mmd`](../../assets/mermaid/wiki/ops--publish-flows.mmd) · 交互版（下载到本地打开）：[`ops--publish-flows.html`](../../assets/architecture/wiki/ops--publish-flows.html)
 
@@ -193,7 +193,7 @@ async rewrites() {
 | --- | --- | --- |
 | 构建期告警 "Failed to fetch publications" | `content/` 里的 `publications.json` 缺失或读不出来（构建不访问后端，WARN 级，不阻断） | 重新跑 `sync-wiki-content.sh` 再构建，否则首页是空的 |
 | 首页没有内容卡片 | 构建时用的内容包里一个 Publication 都没有 | 看 `apps/negentropy-wiki/content/publications.json` 的 `items`，为空就重新生成 |
-| 在主站点了「发布」，站点没变化 | 按钮推不上线：`cli.sh` 启动的后端没有 `WIKI_LIBRARY_DIR`，脚本停在第一步，界面仍提示成功 | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 手动发布；停在哪看 `.temp/wiki-pages-publish.log` |
+| 在主站点了「发布」，站点没变化 | 按钮推不上线：脚本只推演练过的站点，按钮没有演练这一步，一上来就停，界面仍提示成功 | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 手动发布；停在哪看 `.temp/wiki-pages-publish.log` |
 | 页面显示 "Wiki 未找到" | 网址里的 slug 写错，或内容包里没有这个 Publication | 对照 `content/publications.json` 里的 `slug` |
 | 页面内容不更新 | 改了文件但没有重新生成、构建、推送（纯静态站，没有运行时刷新） | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 发布一次 |
 | 深色模式样式异常 | 浏览器未启用深色模式 | 检查系统深色模式设置 |

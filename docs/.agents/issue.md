@@ -6092,10 +6092,12 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   6. **浅克隆里「最后改 `docs/` 的提交」永远是 HEAD**。页面上的源码链接钉在这个提交上，用 `--depth 1` 克隆来发布，仓库里改任何东西都会让全站链接跟着变。
   7. **脚本日志接管 stderr 后，`print` 的报错会消失**。它被记成 INFO，`NE_LOG_LEVEL=WARNING` 时失败一声不吭。
   8. **改写链接的正则不避开代码**。`wiki_docs_ingest.py` 把行内代码里的链接和图片也当真的改：文档里拿 `![说明](/assets/a/b.png)` 当示例，上线后成了 GitHub raw 的长地址，照着抄就错。看源码看不出来，构建出来看成品页才发现。
-  9. **演练过的和要推的不是同一份**。演练和本地预览都写 `out/`：演练完再预览一次带草稿的，照文档推上去的就是带草稿的那份。只防住「不重新构建」不够，两次运行之间隔着人，中间那份得放在别人不写的地方。有没有人预览过，要在拷走之后查：先查再拷的话，419 MB 要拷十几秒，这时来一次预览照样混进去。
+  9. **演练过的和要推的不是同一份**。演练和本地预览都写 `out/`：演练完再预览一次带草稿的，照文档推上去的就是带草稿的那份。只防住「不重新构建」不够，两次运行之间隔着人，中间那份得放在别人不写的地方。有没有人预览过，要在拷走之后查：先查再拷的话，419 MB 要拷十几秒，这时来一次预览照样混进去。只看 `content/` 变没变也不够：`cli.sh build` 没带文章目录时生成失败只打一行 WARN，`content/` 不动，`out/` 照样重建，会拷到半份。
   10. **「没推送」查的是远端引用，不是 GitHub**。`git log --not --remotes` 把任何远端都算上，克隆自本机目录时，本机那份也是远端，查了等于没查。
-  11. **后端会把自己的环境传给发布脚本**。文档教人带着 `WIKI_LIBRARY_DIR` 跑 `cli.sh restart`，后端就带着它起来，界面上点一下「发布」就没演练直接上线。这个按钮推不上线，靠的只是环境里碰巧没有这个变量。
-- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；token 只留在环境变量里，用 `GIT_CONFIG_COUNT` 清空本机的 `credential.helper`，再配一个读环境变量的，磁盘、参数、钥匙串里都不留；草稿检查加上 `git ls-files --others --ignored`，生成完再查一遍，打包进站的图逐张对 `git ls-files`；站点拷进工作副本以后查 `content/` 变没变，演练通过就把这份拷贝改名成 `.temp/wiki-pages-rehearsed/`，推送不收 `out/`；`origin` 是本机目录时打一行 WARN；`cli.sh` 启动后端前 `unset WIKI_LIBRARY_DIR`；两处变量补花括号；按路径加载模块，依赖写进脚本头并单独上锁，后端的 `uv.lock` 不动；失败改走 `logger.error`；文档里的图片示例只写地址，不写整段图片语法。不该发的六种情况都停在推送之前，测试不连库、不联网，逐条把要防的那处改坏确认会红。
+  11. **没演练过的也推得上去**。后端会把自己的环境传给发布脚本：文档教人带着 `WIKI_LIBRARY_DIR` 跑 `cli.sh restart`，后端就带着它起来，界面上点一下「发布」就没演练直接上线。只在 `cli.sh` 里去掉这个变量，手动启动的后端照样推得动。演练开关也只认 `1`，写成 `true` 会当成不是演练。
+  12. **检查的和构建的可能不是同一个目录**。检查看的是 `content/`，前端却优先读 `WIKI_CONTENT_DIR`，终端里设过它的话，上线的是另一份。
+  13. **引用式写法的图两头都漏**。地址单列在文末，按行内写法找缺图找不到它；写在 `docs/` 里，`wiki_docs_ingest.py` 还会把那个地址当链接改成 GitHub 的网页，图就坏了。
+- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；token 只留在环境变量里，用 `GIT_CONFIG_COUNT` 清空本机的 `credential.helper`，再配一个读环境变量的，磁盘、参数、钥匙串里都不留；草稿检查加上 `git ls-files --others --ignored`，生成完再查一遍，打包进站的图逐张对 `git ls-files`；构建完在 `out/` 里放一个标记（`next build` 会先整个删掉 `out/`），站点拷进工作副本以后查 `content/` 变没变、标记还在不在，演练通过就把这份拷贝改名成 `.temp/wiki-pages-rehearsed/`，推送不收 `out/`；`origin` 是本机目录时打一行 WARN；没给演练过的站点就不许推，演练开关只收 0 和 1；构建时固定 `WIKI_CONTENT_DIR`；引用式写法的图见到就点名停下；两处变量补花括号；按路径加载模块，依赖写进脚本头并单独上锁，后端的 `uv.lock` 不动；失败改走 `logger.error`；文档里的图片示例只写地址，不写整段图片语法。不该发的六种情况都停在推送之前，测试不连库、不联网，逐条把要防的那处改坏确认会红。
 - **后续防范**：
   - 说一个脚本「不写某处」之前，用空 HOME 或沙箱量一遍；同时看一眼验收环境预设了哪些变量，它们会把问题盖住。
   - 演练走不到的那段（认证、推送）要单独搭一个能走到的环境，不能拿演练通过当证据。
@@ -6106,4 +6108,4 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   - 文档里的命令也是代码：测试把部署指引、用户指引里的命令块原样取出来跑。推送目录指错、回滚命令里的 `$TMPDIR` 在 Linux 上没设，都是照着文档走才会踩到。
   - 分两次跑、中间隔着人的流程，前一次的产物要单独放，开跑先清掉旧的，没走完就不留。
   - 先检查、后使用的，要量一下两步之间隔多久。隔着下载、构建、大目录复制的，先拿到自己的一份再查，不要查完再拿。
-- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](../../.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)；手动启动后端时带着 `WIKI_LIBRARY_DIR`，按钮就又能推了。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](../concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。
+- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](../../.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](../concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。

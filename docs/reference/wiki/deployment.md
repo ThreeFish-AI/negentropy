@@ -17,7 +17,7 @@ title: "Negentropy Wiki 独立部署与内容同步指引"
 - **运行时零依赖**：无 Node 服务端、无后端 API 调用、无数据库访问。产物是纯静态 HTML/CSS/JS（`apps/negentropy-wiki/out/`），可由任意静态托管（nginx / static-web-server / CDN / GitHub Pages）提供服务。
 - **构建时只读「内容根」**：`next build` 读取内容根里的静态内容包，烘焙成静态 HTML。内容根按三级顺序解析（`content-source.ts` 的 `resolveContentDir`）：
   - `WIKI_CONTENT_DIR`（显式指定）> `content/`（生成脚本写到这里，**整体 gitignored**，存在 `index.json` 时采用）> [`content.fixture/`](../../../apps/negentropy-wiki/content.fixture/)（仓库内的样例内容，**入 git**，兜底用）。
-  - 生成脚本只覆盖 `content/`，不碰 `content.fixture/`。内容包的 schema 见 [`content.fixture/README.md`](../../../apps/negentropy-wiki/content.fixture/README.md)。
+  - 生成脚本只覆盖 `content/`，不碰 `content.fixture/`。发布脚本构建时也固定读 `content/`，不认终端里设过的 `WIKI_CONTENT_DIR`。内容包的 schema 见 [`content.fixture/README.md`](../../../apps/negentropy-wiki/content.fixture/README.md)。
 - **内容更新 = 重建**：没有运行时刷新。改了文章或 `docs/`，要重新生成 `content/` 并重新构建才会上线。
 
 ### 1.1 数据流（文件 → 上线）
@@ -197,7 +197,7 @@ wiki 构建时只读 `content/`，内容上线要两步：
 
 - **网址**由目录名和文件名决定：转小写，空格和下划线变连字符，剩下的只保留 `a-z`、`0-9`、点和连字符。整个名字都是中文会变成 `untitled`，所以文件名用英文；中文标题写在 `title` 里。
 - **排序**：同一级的文章和目录按 `sidebar_position` / `position` 从小到大，没写的排最后，一样大的按文件名自然序（`2-` 在 `10-` 前面）。
-- **图片**放在根下的 `assets/`，正文里的图片地址写成站内地址 `/assets/a/b.png`，不支持相对路径。地址里有空格或括号时用尖括号包起来，写成 `</assets/a/图 1.png>`。
+- **图片**放在根下的 `assets/`，正文里的图片地址写成站内地址 `/assets/a/b.png`，不支持相对路径。地址里有空格或括号时用尖括号包起来，写成 `</assets/a/图 1.png>`。只支持行内写法（说明和地址写在一起）和 `<img>` 标签。引用式写法（正文写 `![说明][图1]`，地址单列在文末）查不了缺图，见到就停，`docs/` 里的文章也一样。
 - **忽略**点开头的文件和目录（`assets/` 里的也一样）、不是 `.md` 的文件；没有文章的目录不进导航。
 
 ### 3.4 手动快照部署（镜像或自己的静态托管）
@@ -227,7 +227,7 @@ WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
 pnpm --filter negentropy-wiki start      # http://localhost:3092
 ```
 
-[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。发布也用这两个目录，别在发布脚本还没跑完时预览，那次发布会停下来。
+[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。演练也用这两个目录：演练还没跑完时，别预览，也别跑 `cli.sh` 的 `build` 和 `restart`。它们会重写 `out/`，那次演练会停下来，要重跑。
 
 `./scripts/cli.sh restart` 也会生成并重建 wiki，再把主站一起重启。没设 `WIKI_LIBRARY_DIR` 时它只打一条 WARN，沿用上一次的 `content/`。这个变量只用来生成内容，不会传给它启动的后端。
 
@@ -266,7 +266,7 @@ WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文�
   ./scripts/publish-wiki-pages.sh
 ```
 
-给了 `WIKI_PAGES_OUT_DIR` 就跳过生成和构建，推上去的跟演练时看的是同一批文件，`docs/` 和图的检查也随之跳过。它指到本仓库的 `apps/negentropy-wiki/out/` 会停。网址还会再比一遍，因为两次之间线上可能变了。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。推送成功后这份清单作废：里面的网址已经不在线上，下次还带着它会停。
+推送只认 `WIKI_PAGES_OUT_DIR` 指的那一份，不给就停，所以没演练过的推不上去。给了就跳过生成和构建，推上去的跟演练时看的是同一批文件，`docs/` 和图的检查也随之跳过。它指到本仓库的 `apps/negentropy-wiki/out/` 会停。网址还会再比一遍，因为两次之间线上可能变了。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。推送成功后这份清单作废：里面的网址已经不在线上，下次还带着它会停。
 
 #### 会停的六种情况
 
@@ -281,7 +281,7 @@ WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文�
 | 少了一篇文章 | `没确认过、这次会消失的` | 不该删就把文章放回去；该删就写进清单 |
 | 消失的网址跟清单对不上 | 同上，另有 `清单里有、这次没消失的` | 逐条核对。只有数量相同不算对上 |
 
-生成时遇到下面这些也会停：`_publication_.json` 或 `graph.json` 缺失、文章没有 `title` 或正文是空的、`id` 不是 UUID、两篇的 `id` 或网址相同、一篇文章都没有。发布时还多查两样：`docs/` 的文章用到的图，在 git 里没有、或者改过没提交，会逐张列出；跑到一半 `content/` 被本地预览重新生成过，这一份作废，重跑一次。
+生成时遇到下面这些也会停：`_publication_.json` 或 `graph.json` 缺失、文章没有 `title` 或正文是空的、图用了引用式写法、`id` 不是 UUID、两篇的 `id` 或网址相同、一篇文章都没有。演练时还多查两样：`docs/` 的文章用到的图，在 git 里没有、或者改过没提交，会逐张列出；跑到一半 `content/` 或 `out/` 被别的构建重写过，这一份作废，重跑一次。
 
 #### 在临时克隆里发布
 
@@ -326,7 +326,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 
 ### 3.7 主站「发布」按钮和 CI 工作流推不上线
 
-- **「发布」按钮**：主站 `/knowledge/wiki` 的按钮会在后台拉起脚本，生产环境是 `publish-wiki-pages.sh`，测试环境是 `build-wiki-local.sh`。脚本用的是后端的环境，而 `cli.sh` 启动后端时会去掉 `WIKI_LIBRARY_DIR`，所以两个脚本都停在 Step 1，线上和本地站点都不变。**自己手动启动后端时也别带着这个变量**：带着它，点一下「发布」就会没演练直接推上线。后端不等脚本的结果，所以界面仍会提示「发布成功」；真实结果在 `.temp/wiki-pages-publish.log` 和 `.temp/wiki-local-rebuild.log`。按钮里勾选的 Catalog 节点只写进数据库，不会进站点。
+- **「发布」按钮**：主站 `/knowledge/wiki` 的按钮会在后台拉起脚本，生产环境是 `publish-wiki-pages.sh`，测试环境是 `build-wiki-local.sh`。前一个只推演练过的站点，按钮没有演练这一步，所以一上来就停；后一个要文章目录，而 `cli.sh` 启动后端时会去掉 `WIKI_LIBRARY_DIR`，停在 Step 1。线上和本地站点都不变。后端不等脚本的结果，所以界面仍会提示「发布成功」；真实结果在 `.temp/wiki-pages-publish.log` 和 `.temp/wiki-local-rebuild.log`。按钮里勾选的 Catalog 节点只写进数据库，不会进站点。
 - **CI**：[`wiki-content-export.yml`](../../../.github/workflows/wiki-content-export.yml) 走的是 [`export_wiki_content.py`](../../../apps/negentropy/scripts/export_wiki_content.py)，要连主站数据库，导出的 `content/` 又被 gitignore，提交不进仓库。不要给后端配 `NE_KNOWLEDGE_WIKI_REDEPLOY__URL` 去触发它。
 
 ---
@@ -337,9 +337,9 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `WIKI_LIBRARY_DIR` | 无，必填 | 文章目录，格式见 [§3.3](#33-文章目录的格式)。给了 `WIKI_PAGES_OUT_DIR` 时不用 |
-| `WIKI_PAGES_DRY_RUN` | `0` | `1` 是演练，停在提交和推送之前 |
-| `WIKI_PAGES_OUT_DIR` | 空 | 一份构建好的站点；给了就跳过生成和构建，直接推它。演练过的那一份在 `.temp/wiki-pages-rehearsed`，不能指到 `apps/negentropy-wiki/out` |
+| `WIKI_LIBRARY_DIR` | 无，演练时必填 | 文章目录，格式见 [§3.3](#33-文章目录的格式)。给了 `WIKI_PAGES_OUT_DIR` 时不用 |
+| `WIKI_PAGES_DRY_RUN` | `0` | `1` 是演练，停在提交和推送之前；`0` 是推送，要同时给 `WIKI_PAGES_OUT_DIR`。写成别的值会停 |
+| `WIKI_PAGES_OUT_DIR` | 无，推送时必填 | 一份构建好的站点；给了就跳过生成和构建，直接推它。演练过的那一份在 `.temp/wiki-pages-rehearsed`，不能指到 `apps/negentropy-wiki/out` |
 | `WIKI_PAGES_REMOVED_OK` | 空，一个网址都不许消失 | 确认过可以消失的网址清单，一行一个，跟实际消失的逐条对上才放行 |
 | `WIKI_PAGES_REPO` | `https://github.com/ThreeFish-AI/threefish-ai.github.io.git` | 目标仓库，SSH 或 HTTPS 地址 |
 | `WIKI_PAGES_BRANCH` | `master` | 目标分支 |

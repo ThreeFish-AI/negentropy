@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/ops--publish-flows/ops--publish-flows.json",
-    "sha256": "adca869aefb16be672fe46a0cf2f3c0838ae1d2d8005475f77b3fc3dd537cc6b",
-    "bytes": 4351
+    "sha256": "a7db69886bf2cac444e4a3461022244e7ecd1a3136c29039ec535cce9a80ca80",
+    "bytes": 4352
   },
   "artifact": {
     "path": "docs/assets/architecture/wiki/ops--publish-flows.html",
-    "sha256": "e9fdff1cecd978af6528b3a531fe8a74b5b07fe06a485ac68da33e530762c441",
-    "bytes": 1220413
+    "sha256": "dccde7b1c369a8e0c68e4310e78ec8dfc1e368732c83f4c0391a02f4ce968702",
+    "bytes": 1220417
   },
   "gates": {
     "validate": "pass",
@@ -28,7 +28,7 @@
     "truncated": false
   },
   "visualReview": "not-requested",
-  "durationMs": 6054,
+  "durationMs": 7280,
   "browserCheck": {
     "requested": true,
     "ran": true

@@ -12,7 +12,7 @@ flowchart TB
     end
     subgraph g1["主站「发布」按钮：推不上线"]
         btn["「发布」按钮<br/>/knowledge/wiki"]
-        halt["脚本停在第一步<br/>没有 WIKI_LIBRARY_DIR"]
+        halt["脚本一上来就停<br/>没有演练过的站点"]
     end
     subgraph g2["CI 导出：到不了站点"]
         db["PostgreSQL<br/>只改 Catalog 与版本"]

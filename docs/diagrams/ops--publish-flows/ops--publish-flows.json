@@ -103,8 +103,8 @@
       "lane": "ui",
       "icon": "stop",
       "type": "security",
-      "label": "脚本停在第一步",
-      "sublabel": "没有 WIKI_LIBRARY_DIR"
+      "label": "脚本一上来就停",
+      "sublabel": "没有演练过的站点"
     },
     {
       "id": "db",
