@@ -341,6 +341,11 @@ class MinerUEngine:
             logger.debug("MinerU 不可用，跳过转换")
             return None
 
+        # 空范围减一后会变成 -1，MinerU 的 Python API 把它当成「转到最后一页」
+        if page_range is not None and page_range[0] >= page_range[1]:
+            logger.warning("MinerU 页码范围为空，跳过转换: %s", page_range)
+            return None
+
         # 确保输出目录存在
         output_dir = self._ensure_output_dir()
 
@@ -405,8 +410,9 @@ class MinerUEngine:
 
             # 页码范围处理
             if page_range is not None:
-                api_kwargs["start_page_id"] = page_range[0]
-                api_kwargs["end_page_id"] = page_range[1]
+                start, last = self._to_inclusive_range(page_range)
+                api_kwargs["start_page_id"] = start
+                api_kwargs["end_page_id"] = last
 
             logger.info(
                 "MinerU Python API 调用: path=%s, backend=%s, output=%s",
@@ -438,7 +444,7 @@ class MinerUEngine:
         调用命令格式：
             ``mineru -p <input> -o <output_dir> -b <backend>``
 
-        可选页码范围（MinerU v3.x）：
+        可选页码范围（MinerU v3.x，0-based，``--end`` 那一页算在内）：
             ``mineru -p <input> -o <output_dir> -b <backend> --start N --end N``
 
         容错策略：
@@ -503,9 +509,15 @@ class MinerUEngine:
         """构建 MinerU CLI 命令行。"""
         cmd = ["mineru", "-p", pdf_path, "-o", str(output_dir), "-b", backend]
         if page_range is not None:
-            cmd.extend(["--start", str(page_range[0])])
-            cmd.extend(["--end", str(page_range[1])])
+            start, last = self._to_inclusive_range(page_range)
+            cmd.extend(["--start", str(start), "--end", str(last)])
         return cmd
+
+    @staticmethod
+    def _to_inclusive_range(page_range: Tuple[int, int]) -> Tuple[int, int]:
+        """不含结束页的 ``(start, end)`` → MinerU 的 (首页, 末页)，末页算在内。"""
+        start, end = page_range
+        return start, end - 1
 
     def _handle_cli_failure(
         self,

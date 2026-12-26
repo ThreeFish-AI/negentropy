@@ -8,10 +8,15 @@
 - content_list.json 输出归一化
 - 结构化元素提取（表格、公式、图片）
 - PDFProcessor 的 mineru/marker 方法调度
+- 假的 mineru 命令：不装 MinerU 也走完整条 convert()
 """
 
 import json
+import os
+import re
+import sys
 import tempfile
+import types
 from pathlib import Path
 from unittest.mock import patch
 
@@ -774,6 +779,163 @@ class TestPDFProcessorMinerUIntegration:
         finally:
             proc.cleanup()
             Path(pdf_path).unlink(missing_ok=True)
+
+
+# ============================================================
+# 假的 mineru 命令：整条 convert() 走一遍
+# ============================================================
+# 照 MinerU 3.x 的规矩产出：页码从 0 数、--end 那一页算在内、范围为空就报错退出；
+# 产物在 <输出>/<文档名>/<后端目录>/ 下，page_idx 从这一段的首页重新数起。
+# 「PDF」是一份 JSON：外层是页，内层是这一页的块。
+_FAKE_MINERU = """\
+import argparse
+import json
+import sys
+from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument("-p", type=Path)
+parser.add_argument("-o", type=Path)
+parser.add_argument("-b")
+parser.add_argument("--start", type=int, default=0)
+parser.add_argument("--end", type=int)
+args = parser.parse_args()
+
+pages = json.loads(args.p.read_text(encoding="utf-8"))
+last = len(pages) - 1 if args.end is None else min(args.end, len(pages) - 1)
+if not 0 <= args.start <= last:
+    sys.exit("Requested page range is empty")
+
+backend_dir = {"pipeline": "auto", "vlm": "vlm", "hybrid": "hybrid_auto"}
+out = args.o / args.p.stem / backend_dir[args.b.split("-")[0]]
+out.mkdir(parents=True)
+
+markdown, content_list = [], []
+for page_idx, blocks in enumerate(pages[args.start : last + 1]):
+    for block in blocks:
+        markdown.append(block["text"])
+        content_list.append({**block, "page_idx": page_idx})
+
+name = args.p.stem
+(out / f"{name}.md").write_text("\\n\\n".join(markdown), encoding="utf-8")
+(out / f"{name}_content_list.json").write_text(
+    json.dumps(content_list), encoding="utf-8"
+)
+"""
+
+
+@pytest.fixture
+def fake_mineru(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """把假的 ``mineru`` 放到 PATH 最前面；本机装没装 MinerU 都不影响结果。"""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    command = bin_dir / "mineru"
+    command.write_text(f"#!{sys.executable}\n{_FAKE_MINERU}", encoding="utf-8")
+    command.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setitem(sys.modules, "mineru", None)
+    monkeypatch.setattr(MinerUEngine, "is_available", staticmethod(lambda: True))
+    # 失败时引擎会 pkill 整机的 mineru-api，测试里不能真杀
+    monkeypatch.setattr(
+        MinerUEngine, "_cleanup_residual_processes", staticmethod(lambda: None)
+    )
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows 按名字只找 .exe，放不了脚本当假命令"
+)
+@pytest.mark.usefixtures("fake_mineru")
+class TestMinerUConvertWithFakeCommand:
+    """假的 ``mineru`` 命令配真的 ``convert()``：参数、产物目录、归一化一起验。"""
+
+    @staticmethod
+    def _write_pdf(tmp_path: Path, pages: list) -> str:
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_text(json.dumps(pages), encoding="utf-8")
+        return str(pdf)
+
+    @pytest.fixture
+    def six_pages(self, tmp_path: Path) -> str:
+        return self._write_pdf(
+            tmp_path,
+            [[{"type": "text", "text": f"第 {n} 页正文"}] for n in range(1, 7)],
+        )
+
+    @pytest.mark.parametrize(
+        ("page_range", "expected"),
+        [
+            ((3, 4), [4]),
+            ((0, 3), [1, 2, 3]),
+            ((4, 99), [5, 6]),
+            (None, [1, 2, 3, 4, 5, 6]),
+        ],
+    )
+    def test_converts_only_requested_pages(
+        self, six_pages: str, tmp_path: Path, page_range, expected: list[int]
+    ) -> None:
+        """page_range 不含结束页，MinerU 的 --end 含：转出来的页要正好对上。"""
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        result = engine.convert(six_pages, page_range=page_range)
+
+        assert result is not None
+        assert [int(n) for n in re.findall(r"第 (\d) 页", result.markdown)] == expected
+
+    def test_consecutive_ranges_join_without_repeated_pages(
+        self, six_pages: str, tmp_path: Path
+    ) -> None:
+        """整篇按段转再拼起来，接缝处不重页也不漏页。"""
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        parts = [
+            engine.convert(six_pages, page_range=r) for r in [(0, 2), (2, 4), (4, 6)]
+        ]
+
+        joined = "\n".join(part.markdown for part in parts if part is not None)
+        assert [int(n) for n in re.findall(r"第 (\d) 页", joined)] == [1, 2, 3, 4, 5, 6]
+
+    def test_empty_range_converts_nothing(self, six_pages: str, tmp_path: Path) -> None:
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        assert engine.convert(six_pages, page_range=(3, 3)) is None
+        assert engine.convert(six_pages, page_range=(0, 0)) is None
+
+
+class TestMinerUPageRangeArguments:
+    """两条调用路径都要把不含尾的 page_range 换成 MinerU 的含尾页号。"""
+
+    @pytest.mark.parametrize(
+        ("page_range", "expected"),
+        [
+            ((3, 4), ["--start", "3", "--end", "3"]),
+            ((0, 3), ["--start", "0", "--end", "2"]),
+            (None, []),
+        ],
+    )
+    def test_cli_command(self, page_range, expected: list[str]) -> None:
+        cmd = MinerUEngine()._build_cli_cmd(
+            "a.pdf", Path("out"), "pipeline", page_range
+        )
+        assert (
+            cmd == ["mineru", "-p", "a.pdf", "-o", "out", "-b", "pipeline"] + expected
+        )
+
+    @pytest.mark.parametrize(
+        ("page_range", "expected"),
+        [((3, 4), (3, 3)), ((0, 3), (0, 2)), (None, (None, None))],
+    )
+    def test_python_api(
+        self, page_range, expected, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[dict] = []
+        cli = types.ModuleType("mineru.cli")
+        cli.pdf_parse = lambda **kwargs: calls.append(kwargs)  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "mineru", types.ModuleType("mineru"))
+        monkeypatch.setitem(sys.modules, "mineru.cli", cli)
+
+        MinerUEngine(backend="pipeline")._convert_via_python_api(
+            "a.pdf", tmp_path, page_range
+        )
+
+        (kwargs,) = calls
+        assert (kwargs.get("start_page_id"), kwargs.get("end_page_id")) == expected
 
 
 # ============================================================
