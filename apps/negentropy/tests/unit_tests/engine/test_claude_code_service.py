@@ -134,7 +134,7 @@ async def test_build_subprocess_env_oauth_subscription_token_uses_bearer(monkeyp
     OAuth 令牌须走 ANTHROPIC_AUTH_TOKEN（Bearer），绝不可误判为 x-api-key。
     """
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:3392")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "0f12ec02e91345bb82d14a91b9bea8ca")  # 网关 key，应被清除
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-gateway-key-000000000000000")  # 网关 key，应被清除
     env = ClaudeCodeService._build_subprocess_env("sk-ant-oat01-deadbeef-token")
     assert env["ANTHROPIC_AUTH_TOKEN"] == "sk-ant-oat01-deadbeef-token"
     assert env["CLAUDE_CODE_OAUTH_TOKEN"] == "sk-ant-oat01-deadbeef-token"
@@ -145,7 +145,7 @@ async def test_build_subprocess_env_oauth_subscription_token_uses_bearer(monkeyp
 async def test_build_subprocess_env_plain_oauth_token_uses_bearer(monkeypatch):
     """普通（非 sk-ant-）OAuth 令牌 → ANTHROPIC_AUTH_TOKEN + CLAUDE_CODE_OAUTH_TOKEN，清 API Key。"""
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:3392")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "0f12ec02e91345bb82d14a91b9bea8ca")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-gateway-key-000000000000000")
     env = ClaudeCodeService._build_subprocess_env("oauth-subscription-token-xyz")
     assert env["ANTHROPIC_AUTH_TOKEN"] == "oauth-subscription-token-xyz"
     assert env["CLAUDE_CODE_OAUTH_TOKEN"] == "oauth-subscription-token-xyz"
