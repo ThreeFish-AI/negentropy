@@ -45,6 +45,8 @@ COPIED = [
 TOKEN = "fake-token"
 BASIC_AUTH = b64encode(f"x-access-token:{TOKEN}".encode()).decode()
 PLAN = "230-customer-domain-long-memory-2027-planning.md"  # 默认不发的那篇规划草案
+DRAFT = "echo '# 草稿' > docs/research/draft.md"
+PREVIEW = f"{DRAFT} && bash scripts/build-wiki-local.sh"
 
 FAKE_TOOLS = '''
 import json, os, pathlib, runpy, shutil, subprocess, sys, tomllib
@@ -90,9 +92,6 @@ def pnpm():
     assert args == ["--filter", "negentropy-wiki", "build"], args
     if os.environ.get("NEXT_TELEMETRY_DISABLED") != "1":
         write(home / "Library/Preferences/nextjs-nodejs")
-    if "PREVIEW_MEANWHILE" in os.environ:  # 构建途中，有人在同一份克隆里预览草稿
-        pathlib.Path("docs/research/draft.md").write_text("# 草稿")
-        subprocess.run(["bash", "scripts/sync-wiki-content.sh"], check=True)
     content, out = (pathlib.Path("apps/negentropy-wiki") / name for name in ("content", "out"))
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(content / "assets", out / "assets")
@@ -146,12 +145,20 @@ class World:
         self.repo, self.library, self.home = root / "repo", root / "library", root / "home"
         self.pages, self.calls = root / "pages.git", root / "calls.txt"
         self.out, self.rehearsed = self.repo / "apps/negentropy-wiki/out", self.repo / ".temp/wiki-pages-rehearsed"
+        self.path = f"{root}/bin:{tools}:{Path(shutil.which('git') or '').parent}:/usr/bin:/bin"
 
     def write(self, rel: str, content: str | bytes) -> Path:
         path = self.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content.encode() if isinstance(content, str) else content)
         return path
+
+    def meanwhile(self, tool: str, command: str) -> None:
+        """脚本第一次叫到 ``tool`` 时，先在仓库里跑 ``command``：有人正好在同一份克隆里做别的事。"""
+        real = shutil.which(tool, path=self.path)
+        once = f'if mkdir "$0.called" 2>/dev/null; then (cd "{self.repo}" && {command}) >&2; fi'
+        shim = f'#!/bin/bash\n{once}\nexec {real} "$@"\n'
+        self.write(f"bin/{tool}", shim).chmod(0o755)
 
     def commit(self, message: str, *, push: bool = False) -> None:
         git(self.repo, "add", "-A")
@@ -167,7 +174,7 @@ class World:
         """默认在仓库根目录跑；变量传 ``None`` 表示不设。"""
         merged = {
             "HOME": self.home,
-            "PATH": f"{self.tools}:{Path(shutil.which('git') or '').parent}:/usr/bin:/bin",
+            "PATH": self.path,
             "LANG": "C.UTF-8",
             "CALLS": self.calls,
             "GIT_CONFIG_GLOBAL": self.root / "gitconfig",
@@ -344,9 +351,17 @@ def test_stops_on_image_git_does_not_have(world: World) -> None:
     assert "架构 图.svg" not in message  # 提交过的不报
 
 
-def test_stops_when_previewed_during_the_build(world: World) -> None:
-    """本地预览也写 content/ 和 out/：构建途中跑一次，草稿就混进这一份了。"""
-    world.assert_stops("content/ 被重新生成过", built=True, PREVIEW_MEANWHILE="1")
+def test_stops_on_draft_saved_while_generating(world: World) -> None:
+    """查完 docs/ 到真去扫它，中间 uv 可能要下载一分钟依赖：这时候存下的草稿也会被收进去。"""
+    world.meanwhile("uv", DRAFT)
+    world.assert_stops("docs/research/draft.md")
+
+
+@pytest.mark.parametrize("step", ["pnpm", "cp"], ids=["构建时", "另存时"])
+def test_stops_when_previewed_before_the_site_is_set_aside(world: World, step: str) -> None:
+    """本地预览也写 content/ 和 out/：这两步进行中跑一次，草稿就混进这一份了。"""
+    world.meanwhile(step, PREVIEW)
+    world.assert_stops("content/ 被重新生成过", built=True)
 
 
 def test_backend_started_by_cli_cannot_push(world: World) -> None:
@@ -465,6 +480,28 @@ def test_dry_run_sets_the_site_aside_and_pushes_nothing(world: World) -> None:
     assert world.refs() == before
     assert tree(world.rehearsed) == tree(world.out)
     assert f"WIKI_PAGES_OUT_DIR='{world.rehearsed}'" in result.stdout
+
+
+@pytest.mark.parametrize("dry_run", ["1", "0"], ids=["演练", "直接发"])
+def test_preview_after_the_site_is_set_aside_does_not_get_in(world: World, dry_run: str) -> None:
+    """站点已经另存，之后再预览只动 out/，不用停。"""
+    world.meanwhile("rsync", PREVIEW)
+
+    result = world.publish(WIKI_PAGES_DRY_RUN=dry_run)
+
+    assert result.returncode == 0, result.stdout
+    assert "negentropy/research/draft/index.html" in tree(world.out)
+    site = tree(world.rehearsed) if dry_run == "1" else world.live_site()
+    assert "negentropy/research/010-a/index.html" in site
+    assert "negentropy/research/draft/index.html" not in site
+
+
+def test_half_copied_site_is_not_left_to_push(world: World) -> None:
+    """另存到一半断了（比如磁盘满）：网址可能都在、图却不全，推送前的比对看不出来。"""
+    world.write("bin/cp", '#!/bin/sh\n/bin/cp "$@"\nexit 1\n').chmod(0o755)
+
+    assert world.publish().returncode != 0
+    assert list((world.repo / ".temp").glob("wiki-pages-*/index.html")) == []
 
 
 def test_failed_rehearsal_leaves_nothing_to_push(world: World) -> None:

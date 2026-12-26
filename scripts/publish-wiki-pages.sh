@@ -45,7 +45,8 @@ WIKI_PAGES_BACKUP="${WIKI_PAGES_BACKUP:-1}"
 
 CONTENT_DIR="$REPO_ROOT/apps/negentropy-wiki/content"
 OUT_DIR="$REPO_ROOT/apps/negentropy-wiki/out"
-REHEARSED_DIR="$REPO_ROOT/.temp/wiki-pages-rehearsed"   # 演练过的站点。out/ 本地预览也会写，所以另存一份
+STAGED_DIR="$REPO_ROOT/.temp/wiki-pages-staged"   # 刚构建好的站点。out/ 本地预览也会写，所以另存一份
+REHEARSED_DIR="$REPO_ROOT/.temp/wiki-pages-rehearsed"   # 演练通过，STAGED_DIR 才改成这个名字
 WORK_DIR="$REPO_ROOT/.temp/wiki-pages-repo"   # 目标仓库的本地工作副本（gitignored .temp/）
 LOG_FILE="$REPO_ROOT/.temp/wiki-pages-publish.log"   # 全流程日志（后端 spawn / 手动运行统一入口）
 LOCK_DIR="$REPO_ROOT/.temp/wiki-pages-publish.lock"  # 并发锁目录（mkdir 原子操作）
@@ -75,7 +76,7 @@ if ! mkdir "$LOCK_DIR" 2>/dev/null; then
   mkdir "$LOCK_DIR"
 fi
 echo "$$" > "$LOCK_DIR/pid"
-trap 'rm -rf "$LOCK_DIR" 2>/dev/null || true' EXIT
+trap 'rm -rf "$STAGED_DIR" "$LOCK_DIR" 2>/dev/null || true' EXIT
 log "已获取发布锁（pid $$）→ $LOCK_DIR"
 
 # 目标在 GitHub 上时用 WIKI_PAGES_TOKEN（或 gh auth token）走 HTTPS；都没有就按 WIKI_PAGES_REPO 原样推（SSH）。
@@ -190,18 +191,24 @@ if [ -n "${WIKI_PAGES_OUT_DIR:-}" ]; then
 else
   # ── Step 1: 从文件生成内容包 ──────────────────────────────────────────────────
   log "Step 1/3 文章目录 + docs/ → content/"
-  rm -rf "$REHEARSED_DIR"   # 上一次演练作废：这一次没走到最后，就没有能推的
+  rm -rf "$REHEARSED_DIR" "$STAGED_DIR"   # 上一次演练作废：这一次没走到最后，就没有能推的
   _check_docs_committed
   _check_docs_pushed
   bash "$REPO_ROOT/scripts/sync-wiki-content.sh" || { err "内容生成失败，原因见上"; exit 1; }
+  content_stamp="$(_content_stamp)"
+  _check_docs_committed   # 再查一遍：上次查完到扫描 docs/ 之间，uv 可能要下载一分钟依赖
   _check_images_committed
-  CONTENT_STAMP="$(_content_stamp)"
 
   # ── Step 2: 构建静态产物 ──────────────────────────────────────────────────────
   log "Step 2/3 next build → out/（含 assets/ + pagefind/）"
   # 关掉遥测：Next.js 会为它在 HOME 里建一份配置文件。
   (cd "$REPO_ROOT" && NEXT_TELEMETRY_DISABLED=1 pnpm --filter negentropy-wiki build) \
     || { err "wiki 构建失败"; exit 1; }
+  # 马上另存，后面比对的、推的都是这一份。预览先重写 content/ 再写 out/，所以存完看 content/ 变没变就够了。
+  cp -R "$OUT_DIR" "$STAGED_DIR"
+  [ "$(_content_stamp)" = "$content_stamp" ] \
+    || { err "构建途中 content/ 被重新生成过（在跑本地预览？），这一份可能混进了草稿，停止。等它跑完再来一次"; exit 1; }
+  OUT_DIR="$STAGED_DIR"
 fi
 [ -f "$OUT_DIR/index.html" ] || { err "站点目录里没有 index.html：$OUT_DIR"; exit 1; }
 
@@ -216,12 +223,6 @@ git clone --depth=1 --branch "$WIKI_PAGES_BRANCH" "$PUSH_URL" "$WORK_DIR" 2>/dev
   || { err "克隆目标仓库失败（仓库/分支 $WIKI_PAGES_BRANCH 存在？凭证就绪？）"; exit 1; }
 
 _check_removed_pages
-
-# content/ 和 out/ 跟本地预览共用：构建途中有人预览，草稿会混进这一份。
-if [ -z "${WIKI_PAGES_OUT_DIR:-}" ] && [ "$(_content_stamp)" != "$CONTENT_STAMP" ]; then
-  err "构建途中 content/ 被重新生成过（在跑本地预览？），这一份可能混进了草稿，停止。等它跑完再来一次"
-  exit 1
-fi
 
 # 覆盖前备份目标分支（可逆兜底）：把当前 HEAD 推到 <branch>-archive-<ts>。
 # 适用「目标分支原本有内容（如既有站点）」——一次性覆盖前留存，可随时恢复。
@@ -249,7 +250,7 @@ if [ "$WIKI_PAGES_DRY_RUN" = "1" ]; then
   log "DRY_RUN=1：跳过 commit/push。工作副本已就绪：$WORK_DIR"
   git -C "$WORK_DIR" status --short | sed -n '1,10p'   # 不用 head：它提前退出，pipefail 会把 SIGPIPE 当成失败
   if [ -z "${WIKI_PAGES_OUT_DIR:-}" ]; then
-    cp -R "$OUT_DIR" "$REHEARSED_DIR"
+    mv "$STAGED_DIR" "$REHEARSED_DIR"
     OUT_DIR="$REHEARSED_DIR"
   fi
   log "要推这一份：去掉 WIKI_PAGES_DRY_RUN，加上 WIKI_PAGES_OUT_DIR='$OUT_DIR'，其余变量不变，再跑一次。"

@@ -227,7 +227,7 @@ WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
 pnpm --filter negentropy-wiki start      # http://localhost:3092
 ```
 
-[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。发布也用这两个目录，别在发布脚本还没跑完时预览，那次发布会停下来。
+[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。发布脚本生成和构建时也用这两个目录，这时候别预览，那次发布会停下来。
 
 `./scripts/cli.sh restart` 也会生成并重建 wiki，再把主站一起重启。没设 `WIKI_LIBRARY_DIR` 时它只打一条 WARN，沿用上一次的 `content/`。这个变量只用来生成内容，不会传给它启动的后端。
 
@@ -304,7 +304,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 #### 关键细节
 
 - **`.nojekyll`**：脚本自动写。没有它，GitHub Pages 会忽略 `_next/` 等下划线开头的目录，JS/CSS 全部 404。
-- **全量覆盖**：`rsync --delete` 用 `out/` 覆盖目标分支，只保留 `.git` 和 `CNAME`。
+- **全量覆盖**：`rsync --delete` 用要推的那份站点覆盖目标分支，只保留 `.git` 和 `CNAME`。
 - **备份**：推送前把目标分支当前内容推到 `<branch>-archive-<时间戳>`，回滚就靠它（见 [§3.6](#36-内容刷新语义)）。这一步失败只记一行日志、不拦发布，推完看一眼日志里有没有「已备份」。
 - **幂等**：内容没变时不提交，但备份分支照样会建一个。
 - **并发**：用 `.temp/wiki-pages-publish.lock` 串行。已经有一个在跑时，后来的直接跳过并以 0 退出，所以看结果要看日志，不能只看退出码。
@@ -351,7 +351,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 
 ### 4.2 `docs/` 收录哪些文章
 
-由 [`WikiDocsSyncSettings`](../../../apps/negentropy/src/negentropy/config/knowledge.py) 决定，跑脚本时用环境变量覆盖，前缀都是 `NE_KNOWLEDGE_WIKI_DOCS_SYNC__`。列表写成 JSON 数组，会整个替换默认值。`docs/` 固定取脚本所在的这份仓库，设 `DOCS_ROOT` 不管用。
+由 [`WikiDocsSyncSettings`](../../../apps/negentropy/src/negentropy/config/knowledge.py) 决定，跑脚本时用环境变量覆盖，前缀都是 `NE_KNOWLEDGE_WIKI_DOCS_SYNC__`。列表写成 JSON 数组，会整个替换默认值。有两项跟别的不一样：`EXCLUDE_SUFFIXES` 只认环境变量，写在 `~/.negentropy/config.yaml` 里的会被脚本的默认值盖掉，那里排除过的文章会发出去；`docs/` 固定取脚本所在的这份仓库，设 `DOCS_ROOT` 不管用。
 
 | 后缀 | 默认 | 说明 |
 | --- | --- | --- |
