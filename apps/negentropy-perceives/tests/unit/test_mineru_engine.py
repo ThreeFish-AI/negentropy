@@ -12,6 +12,7 @@
 """
 
 import json
+import logging
 import os
 import re
 import sys
@@ -990,6 +991,21 @@ class TestMinerUConvertWithFakeCommand:
         assert [p.read_text(encoding="utf-8") for p in saved] == expected
         # 正文没引用的整表截图不跟着交出来
         assert sorted((tmp_path / "images").iterdir()) == sorted(saved)
+
+    def test_missing_referenced_image_is_logged(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """正文引用了、文件却不在：交不出图，至少留一条日志。"""
+        pdf = self._write_pdf(
+            tmp_path, [[{"type": "text", "text": "![](images/lost.jpg)"}]]
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        with caplog.at_level(logging.WARNING):
+            result = engine.convert(pdf)
+
+        assert result is not None
+        assert result.images == []
+        assert [m for m in caplog.messages if "图片未找到" in m and "lost.jpg" in m]
 
     def test_reference_outside_images_dir_is_ignored(self, tmp_path: Path) -> None:
         """正文来自 PDF，不可信：借 ../ 指到别处的「图」不能读出来。"""

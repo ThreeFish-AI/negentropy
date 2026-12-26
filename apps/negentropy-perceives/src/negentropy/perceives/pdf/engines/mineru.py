@@ -1033,8 +1033,14 @@ class MinerUEngine:
         items = [item for item in content_list if item.get("type") == "image"]
         listed = {item.get("img_path") for item in items}
         for ref in dict.fromkeys(_LOCAL_IMAGE_REF_RE.findall(markdown)):
-            if ref not in listed and (base_dir / ref).is_file():
+            if ref in listed:
+                continue
+            if (base_dir / ref).is_file():
                 items.append({"img_path": ref})
+            else:
+                logger.warning(
+                    "MinerU 图片未找到，正文里的链接会失效: %s", base_dir / ref
+                )
 
         for item in items:
             try:
