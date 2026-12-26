@@ -35,19 +35,19 @@ overrides:
   '@ag-ui/core': 0.0.47
   flatted: '>=3.4.2'
   # jsdom@28.1.0 引用 undici/lib/handler/{wrap,unwrap}-handler.js，该路径在 undici@8 已删除；
-  # 限制上限到 <8 以保持 jsdom 兼容性，同时保留 >=7.28.0 的安全补丁要求（CVE-2026-9697/9678）。
-  # 等 jsdom 升级到 29+ 且生态稳定后可考虑放开。
-  undici: '>=7.28.0 <8.0.0'
-  dompurify: '>=3.4.9'      # mermaid 传递 (运行时); 7 个 medium 告警 fixed @3.4.9 (GHSA-x4vx 无补丁, 仅升版本基线)
+  # 限制上限到 <8 以保持 jsdom 兼容性。等 jsdom 升级到 29+ 且生态稳定后可考虑放开。
+  # 地板 7.30.1：告警 #1227/#1230/#1231/#1232 要到 7.30.1 才修，#633（7.29.0）、#1195/#1199（7.29.1）一并盖住。
+  undici: '>=7.30.1 <8.0.0'
+  dompurify: '>=3.5.0 <4.0.0'   # 告警 #1443：3.5.0 才修；mermaid 传递（运行时），父包声明 ^3，封在 3.x
   lodash-es: '>=4.18.1'
   picomatch: '>=4.0.4'
   follow-redirects: '>=1.16.0'
-  postcss: '>=8.5.10'
+  postcss: '>=8.5.23 <9.0.0'    # 告警 #629（8.5.18 修）/#651（8.5.23 修），取两条都修掉的 8.5.23；next、vite、tailwind 都只认 8.x
   uuid: '>=14.0.0'
   # GHSA-x7hr-w5r2-h6wg: prismjs < 1.30.0 DOM clobbering（refractor@3.6.0 锁死 1.27.0，强制覆盖）
   prismjs: '>=1.30.0'
   # ── Dependabot 安全告警修复：传递依赖补丁地板（父包均无版本封顶，override 干净解析）──
-  ws: '>=8.21.0'              # jsdom 传递 (negentropy-ui / negentropy-wiki dev/test, GHSA high)
+  ws: '>=8.23.0 <9.0.0'       # 告警 #1342 至 #1356（都在视频子工程）：8.23.0 修；根锁文件目前没有 ws，只留地板，与各 video/pnpm-workspace.yaml 同口径
   # GHSA-2883-xcg3-v3hh (high)：js-yaml < 4.3.2 空 merge 源 CPU 耗尽。@eslint/eslintrc 传递 (dev)，
   # peer 声明 ^4.1.0，故限 <5 避免 major 跳跃——无上界时 pnpm 会解到 5.x（同 @babel/core 的处置）。
   js-yaml: '>=4.3.2 <5.0.0'
@@ -67,3 +67,14 @@ overrides:
   # floor 3.1.8、限 <4 避免 major 跳跃，与各分集 video/pnpm-workspace.yaml 同口径。
   fast-uri: '>=3.1.8 <4.0.0'
   ts-deepmerge: '>=8.0.0'     # @copilotkitnext/react@1.51.3 传递 (negentropy-ui 运行时); 8.0.0 仅改 Object.prototype 同名键处理 (DoS 修复点), 常规 merge API 不变 — GHSA-87mf-gv2c-c62c CVE-2026-12644 (medium)
+  # ── 2026-12 高危告警（I-269）：都是传递依赖，锁文件不会自己往上走，在这里落地板；上界一律封在父包认的大版本 ──
+  # 选择器写 @^1 / @^5：两条大版本线各有修复版，父包 minimatch 3 只认 1.x、minimatch 10 只认 5.x，不能并成一条。
+  brace-expansion@^1: '>=1.1.21 <2.0.0'   # 告警 #543/#630/#650/#1203/#1205（最晚 1.1.20 修）/#1207（1.1.21 修）
+  brace-expansion@^5: '>=5.0.12 <6.0.0'   # 告警 #516/#625/#631/#1202/#1204（最晚 5.0.11 修）/#1206（5.0.12 修）
+  browserslist: '>=4.28.7 <5.0.0'         # 告警 #683/#684：4.28.7 修；@babel/helper-compilation-targets 传递（dev）
+  compression: '>=1.8.2 <2.0.0'           # 告警 #1209：1.8.2 修；serve 14.2.6 写死 1.8.1，只能 override
+  # 告警 #1440（critical，7.1.0 修）/#1444（7.1.0 修）/#1445（7.1.1 修），取三条都修掉的 7.1.1。
+  # 必须限 <8：8.0.0 已发布，eslint 9 与 execa 5 只认 7.x。与各 video/pnpm-workspace.yaml 同口径。
+  cross-spawn: '>=7.1.1 <8.0.0'
+  es-toolkit: '>=1.53.1 <2.0.0'           # 告警 #1467：1.53.1 修；mermaid、recharts 传递（运行时）
+  vite: '>=6.4.6 <7.0.0'                  # 告警 #1448（critical，6.4.6 修）/#1213（6.4.4 修）；vitest 也会带 vite，限 <7 与 ui 声明的 ^6 一致
