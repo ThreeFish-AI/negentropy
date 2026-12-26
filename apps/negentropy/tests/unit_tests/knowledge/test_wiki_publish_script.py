@@ -628,13 +628,13 @@ def test_out_dir_rejects_own_build_output(world: World) -> None:
     """本地预览也写 out/，里面可能有草稿。要说出该用哪个目录；绕道符号链接也不行。"""
     world.write("repo/apps/negentropy-wiki/out/index.html", "预览的")
     (world.root / "link").symlink_to(world.out)
-    world.assert_stops(str(world.rehearsed), WIKI_PAGES_OUT_DIR=world.root / "link")
+    world.assert_stops("WIKI_PAGES_OUT_DIR 不能是", str(world.rehearsed), WIKI_PAGES_OUT_DIR=world.root / "link")
 
 
 def test_out_dir_rejects_the_working_copy(world: World) -> None:
     """演练日志里也打印了工作副本的路径；它每次都先被删掉，拿它当站点会什么都没推还报成功。"""
     world.write("repo/.temp/wiki-pages-repo/index.html", "上一次的工作副本")
-    world.assert_stops("WIKI_PAGES_OUT_DIR", WIKI_PAGES_OUT_DIR=world.repo / ".temp/wiki-pages-repo")
+    world.assert_stops("WIKI_PAGES_OUT_DIR 不能是", WIKI_PAGES_OUT_DIR=world.repo / ".temp/wiki-pages-repo")
 
 
 @pytest.fixture
