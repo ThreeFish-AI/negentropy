@@ -1,6 +1,6 @@
 """``scripts/export_wiki_files.py`` 单测：文章目录 + docs/ → 内容包，不连库、不联网。
 
-覆盖：同目录排序 / 图片路径里有空格和中文 / 坏图点名且不动旧内容 / 代码里的图片示例不误报 /
+覆盖：同目录排序 / 图片路径里有空格和中文 / 坏图和引用式写法点名且不动旧内容 / 代码里的图片示例不误报 /
 图片不许越出仓库 / 会让文章悄悄丢掉的几种写法 / 重跑清掉旧文件。
 """
 
@@ -166,6 +166,20 @@ def test_broken_article_image_is_named(world: World, body: str) -> None:
     assert "none.png" in message
 
 
+@pytest.mark.parametrize("image", ["![说明][图1]", "![图1][]", "![图1]", "![外[层]][图1]"])
+def test_reference_style_image_is_named(world: World, image: str) -> None:
+    """地址写在别处，缺图查不到；写在 ``docs/`` 里，地址还会被改成 GitHub 的网页。这里的图是在的，也一样要停。"""
+    world.write("library/assets/a.png")
+    world.write("repo/docs/concepts/a.png")
+    world.article("paper/a.md", f"{image}\n\n[图1]: /assets/a.png\n", title="A")
+    world.doc("concepts/010-a.md", f"# A\n\n{image}\n\n[图1]: ./a.png\n")
+
+    message = world.export_error()
+
+    assert "改成行内写法 ![说明](地址)" in message
+    assert message.splitlines()[1:] == [f"wiki/paper/a → {image}", f"negentropy/concepts/010-a → {image}"]
+
+
 def test_image_name_must_match_case(world: World) -> None:
     """macOS 上 Fig.png 能打开 fig.png，GitHub Pages 上不行。"""
     world.write("library/assets/fig.png")
@@ -196,6 +210,10 @@ def test_hidden_files_in_assets_stay_home(world: World) -> None:
         "![外链](https://example.com/a.png)",
         "![徽章](https://github.com/ThreeFish-AI/negentropy/actions/workflows/ci.yml/badge.svg)",
         "![内嵌](data:image/png;base64,AAAA)",
+        "引用式的例子 `![说明][图1]`\n\n[图1]: https://example.com",
+        "[引用式的链接][官网]，不是图\n\n[官网]: https://example.com",
+        "太快了![^1]\n\n[^1]: 感叹号后面跟着脚注",
+        "转义过的 \\![说明][图1]，方括号里没有对应地址的 ![图2]\n\n[图1]: https://example.com",
     ],
 )
 def test_syntax_samples_and_external_images_pass(world: World, body: str) -> None:

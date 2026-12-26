@@ -7,7 +7,7 @@
 依赖写在文件头，版本锁在 ``export_wiki_files.py.lock``，由 ``scripts/sync-wiki-content.sh`` 用
 ``uv run --locked --script`` 调起。文章目录的格式与整条发布流程见 ``docs/reference/wiki/deployment.md``。
 
-检查全部做完才动 ``--out``：缺图、缺标题、没有正文、网址撞车时直接停，上一份内容包原样留着。
+检查全部做完才动 ``--out``：缺图、图写成引用式、缺标题、没有正文、网址撞车时直接停，上一份内容包原样留着。
 """
 
 from __future__ import annotations
@@ -68,6 +68,10 @@ _IMAGE_RES = (
     re.compile(r"!\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]+>|[^)\s]+)"),
     re.compile(r"<img\b[^>]*?\bsrc=[\"']([^\"']+)", re.IGNORECASE),
     re.compile(r"\]\(\s*(</assets/[^>]+>|/assets/[^)\s]+)"),
+)
+# 引用式写法的图：![说明][图1]、![图1][]、![图1]，地址在别处的 [图1]: 地址 里。感叹号后面的脚注 ![^1] 不是图。
+_REFERENCE_IMAGE_RE = re.compile(
+    r"(?<!\\)!\[(?!\^)(?P<alt>(?:[^\[\]]|\[[^\[\]]*\])*)\](?:\[(?P<ref>[^\[\]]*)\]|(?!\())"
 )
 
 
@@ -301,6 +305,21 @@ def _broken_images(pack: DocsPackFragment, images: dict[str, Path]) -> list[str]
     return broken
 
 
+def _reference_images(pack: DocsPackFragment) -> list[str]:
+    """引用式写法的图，一行一处。
+
+    地址不跟图写在一起，``_broken_images`` 查不到；写在 ``docs/`` 里的，``wiki_docs_ingest`` 还会把它改成网页链接。
+    """
+    found = []
+    for payload in pack.entry_payloads.values():
+        text = _CODE_RE.sub("", payload["markdown_content"])
+        defined = {match["id"].casefold() for match in ingest._REF_DEF_RE.finditer(text)}
+        for image in _REFERENCE_IMAGE_RE.finditer(text):
+            if image["ref"] is not None or image["alt"].casefold() in defined:
+                found.append(f"{pack.publication['slug']}/{payload['entry_slug']} → {image[0]}")
+    return found
+
+
 # ---------------------------------------------------------------------------
 # 落盘
 # ---------------------------------------------------------------------------
@@ -356,6 +375,10 @@ def export(library: Path, out: Path) -> dict[str, int]:
         if not payload["markdown_content"].strip()
     ]:
         raise PackError(f"{len(empty)} 篇文章没有正文：\n" + "\n".join(empty))
+    if unchecked := [line for pack in packs for line in _reference_images(pack)]:
+        raise PackError(
+            f"{len(unchecked)} 处图片用了引用式写法，查不了缺图，改成行内写法 ![说明](地址)：\n" + "\n".join(unchecked)
+        )
     images = library_images(library) | docs_images
     if broken := [line for pack in packs for line in _broken_images(pack, images)]:
         raise PackError(f"{len(broken)} 处图片上线后打不开：\n" + "\n".join(broken))
