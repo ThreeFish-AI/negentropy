@@ -11,6 +11,7 @@
 - 假的 mineru 命令：不装 MinerU 也走完整条 convert()
 """
 
+import base64
 import json
 import logging
 import os
@@ -789,6 +790,7 @@ class TestPDFProcessorMinerUIntegration:
 # 产物在 <输出>/<文档名>/<后端目录>/ 下，page_idx 从这一段的首页重新数起，
 # 图在同级 images/ 里，名字由整页内容、段内页号和位置算出来。
 # 表格都有整表截图：认出内容的写成 HTML，正文只引用格子里嵌的图；没认出的拿截图顶上。
+# 格子里的图只按内容命名，同一个图标出现两次就是同一个文件。
 # 「PDF」是一份 JSON：外层是页，内层是这一页的块。
 _FAKE_MINERU = """\
 import argparse
@@ -833,10 +835,10 @@ for page_idx, blocks in enumerate(pages[args.start : last + 1]):
         else:
             item["img_path"] = save_image(key, block["pixels"])
             if "cell" in block:
-                cell = save_image(f"cell/{key}", block["cell"])
+                cell = save_image(block["cell"], block["cell"])
                 item["table_body"] = f'<table><tr><td><img src="{cell}"/></td></tr></table>'
                 markdown.append(item["table_body"])
-            else:
+            elif not block.get("unreferenced"):
                 markdown.append(f"![]({item['img_path']})")
         content_list.append(item)
 
@@ -863,6 +865,22 @@ def fake_mineru(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         MinerUEngine, "_cleanup_residual_processes", staticmethod(lambda: None)
     )
+
+
+@pytest.fixture
+def engine_in_process(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """引擎在本进程里跑：平时的 worker 是子进程，看不到 ``fake_mineru`` 的打桩。
+
+    临时目录换成一个软链接，macOS 的 ``/var`` 就是这样：路径一旦被 resolve，
+    就跟引擎给的对不上。
+    """
+    from negentropy.perceives.infra import EngineWorkerPool, engine_worker
+
+    pool = EngineWorkerPool(isolation="inline")
+    monkeypatch.setattr(engine_worker, "_pool_singleton", pool)
+    (tmp_path / "real_tmp").mkdir()
+    (tmp_path / "tmp").symlink_to(tmp_path / "real_tmp", target_is_directory=True)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
 
 
 @pytest.mark.skipif(
@@ -1006,6 +1024,70 @@ class TestMinerUConvertWithFakeCommand:
         assert result is not None
         assert result.images == []
         assert [m for m in caplog.messages if "图片未找到" in m and "lost.jpg" in m]
+
+    # 引擎先列 image 条目、再列正文引用的其余图，次序跟正文对不上；
+    # 图标被引用两次，lost.jpg 引用了但没有文件，还有一张图正文没引用。
+    _MIXED_IMAGES = [
+        {"type": "image", "pixels": "没被引用的图", "unreferenced": True},
+        {"type": "table", "pixels": "整表截图", "cell": "图标"},
+        {"type": "chart", "pixels": "柱状图"},
+        {"type": "text", "text": "![](images/lost.jpg)"},
+        {"type": "table", "pixels": "另一张整表截图", "cell": "图标"},
+        {"type": "image", "pixels": "照片"},
+    ]
+
+    @pytest.mark.usefixtures("engine_in_process")
+    async def test_mcp_client_gets_images_in_reference_order(
+        self, tmp_path: Path
+    ) -> None:
+        """主应用按次序给图命名：第 i 项必须是正文第 i 处引用的那张。"""
+        from fastmcp import Client
+
+        from negentropy.perceives.tools import app
+
+        pdf = self._write_pdf(tmp_path, [self._MIXED_IMAGES])
+        add_resource = patch.object(app, "add_resource", wraps=app.add_resource)
+        served = []
+        async with Client(app) as client:
+            with add_resource as spy:
+                response = await client.call_tool(
+                    "parse_pdf_to_markdown", {"pdf_source": pdf, "method": "mineru"}
+                )
+            data = response.structured_content
+            for asset in data["image_assets"]:
+                assert asset["mime_type"] == "image/jpeg"
+                if asset["resource_uri"] is None:
+                    served.append(None)
+                    continue
+                (content,) = await client.read_resource(asset["resource_uri"])
+                assert content.mimeType == "image/jpeg"
+                served.append(base64.b64decode(content.blob).decode("utf-8"))
+
+        refs = re.findall(r'images/([^")]+)', data["content"])
+        assert [a["filename"] for a in data["image_assets"]][: len(refs)] == refs
+        assert served == ["图标", "柱状图", None, "图标", "照片", "没被引用的图"]
+        assert spy.call_count == 4  # 重复引用的图标只注册一次
+
+    @pytest.mark.usefixtures("engine_in_process")
+    def test_cli_saves_each_image_once_under_its_own_name(self, tmp_path: Path) -> None:
+        """命令行会同时看到两份图片清单，同一张图只抄一份，名字跟正文引用一致。"""
+        from typer.testing import CliRunner
+
+        from negentropy.perceives.cli.app import app
+
+        pdf = self._write_pdf(tmp_path, [self._MIXED_IMAGES])
+        saved = tmp_path / "saved"
+        saved.mkdir()
+        result = CliRunner().invoke(
+            app, ["parse-pdf", pdf, "-m", "mineru", "-o", str(saved / "paper.md")]
+        )
+        assert result.exit_code == 0, result.output
+
+        names = {p.name for p in (saved / "images").iterdir()}
+        refs = re.findall(r'images/([^")]+)', (saved / "paper.md").read_text("utf-8"))
+        assert set(refs) - names == {"lost.jpg"}
+        assert len(names) == 4  # 图标、柱状图、照片，加上没被引用的那张
+        assert "图片资产落盘：4/4" in result.output
 
     def test_reference_outside_images_dir_is_ignored(self, tmp_path: Path) -> None:
         """正文来自 PDF，不可信：借 ../ 指到别处的「图」不能读出来。"""

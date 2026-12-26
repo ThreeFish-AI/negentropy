@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import mimetypes
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -45,6 +46,42 @@ def _pdf_error_response(
         )
 
     return _build
+
+
+def _engine_image_assets(
+    enhanced_assets: Optional[Dict[str, Any]], markdown: str
+) -> Optional[List[ImageAssetModel]]:
+    """把引擎落盘的图整理成 ``image_assets``：第 i 项对应正文第 i 处引用。
+
+    主应用按次序给图命名，少一项后面全错位。所以同一张图引用几次就列几次，
+    引用了却没有文件的留一项 ``image_path`` 为空的占位；没被引用的排在最后。
+    """
+    from ..markdown.image_ref_normalizer import referenced_image_names
+
+    def _asset(name: str, path: str, item: Dict[str, Any]) -> ImageAssetModel:
+        return ImageAssetModel(
+            filename=name,
+            mime_type=mimetypes.guess_type(name)[0] or "image/png",
+            image_path=path,
+            width=item.get("width"),
+            height=item.get("height"),
+            caption=item.get("caption") or None,
+            page_number=item.get("page"),
+        )
+
+    images = (enhanced_assets or {}).get("images")
+    items = images.get("items") if isinstance(images, dict) else None
+    saved: Dict[str, ImageAssetModel] = {}
+    for item in items or []:
+        name, path = item.get("filename"), item.get("local_path")
+        if name and path and Path(path).is_file():
+            saved[name] = _asset(name, str(Path(path).absolute()), item)
+    if not saved:
+        return None
+
+    refs = referenced_image_names(markdown)
+    ordered = [saved.get(name) or _asset(name, "", {}) for name in refs]
+    return ordered + [asset for name, asset in saved.items() if name not in refs]
 
 
 def _batch_pdf_error_response(
@@ -302,6 +339,11 @@ async def parse_pdf_to_markdown(
                 word_count=result.get("word_count", 0),
                 conversion_time=elapsed_ms(_start) / 1000.0,
                 enhanced_assets=result.get("enhanced_assets"),
+                image_assets=(
+                    _engine_image_assets(result.get("enhanced_assets"), _content)
+                    if extract_images
+                    else None
+                ),
                 orchestration_info=result.get("orchestration_info"),
             )
         else:

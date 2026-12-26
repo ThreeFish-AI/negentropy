@@ -81,7 +81,9 @@ class ImageAssetModel(BaseModel):
 
     filename: str = Field(..., description="文件名（如 img_p1_0.png）")
     mime_type: str = Field(default="image/png", description="MIME 类型")
-    image_path: str = Field(..., description="图片落盘后的绝对路径")
+    image_path: str = Field(
+        ..., description="图片落盘后的绝对路径；正文引用了但没有文件时为空"
+    )
     resource_uri: Optional[str] = Field(
         default=None,
         description="MCP Resource URI（perceives://pdf/<job_id>/<filename>），跨主机场景下经 resources/read 拉取",
