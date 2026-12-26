@@ -1,16 +1,28 @@
-%% source: docs/reference/wiki/deployment.md §3.5b 路径 D（块#1，L301-L314）
+%% source: docs/reference/wiki/deployment.md §3.5b（代码：scripts/publish-wiki-pages.sh）
 %% slug: wiki/deployment--local-build
 %% type: workflow
-%% derived: byte-exact extraction of mermaid block #1
+%% derived: docs/assets/architecture/wiki/deployment--local-build.html
 flowchart LR
-  subgraph Local["本地主站"]
-    PUB["/UI 发布 · 选「生产环境」/"] --> SVC["wiki_service.publish(target=production)"]
-    SVC -->|"spawn（fire-and-forget）"| SH["publish-wiki-pages.sh"]
-    SH --> EXP["export（烘焙图片）→ content/"]
-    EXP --> BUILD["next build → out/"]
-  end
-  subgraph Remote["GitHub"]
-    REPO[("threefish-ai.github.io<br/>master 分支")] --> PAGES["GitHub Pages（legacy）"]
-  end
-  BUILD -->|"rsync --delete + push（HTTPS token）"| REPO
-  PAGES --> USER(["https://threefish-ai.github.io/"])
+    subgraph g0["第一次：演练"]
+        gen["检查并生成<br/>目录 · docs/ · 逐张查图"]
+        build["构建 out/<br/>next build · pagefind"]
+        diff["比对网址<br/>跟线上仓库逐条比"]
+        look["停下等人看<br/>看效果，确认该删的"]
+    end
+    subgraph g1["第二次：推送"]
+        again["再比一遍<br/>不重新生成和构建"]
+        push["备份后推送<br/>rsync --delete"]
+        pages["GitHub Pages<br/>数十秒后更新"]
+    end
+    subgraph g2["停在推送前"]
+        s1["内容不对<br/>没给目录 · 草稿 · 没推送 · 缺图"]
+        s2["网址对不上<br/>少了文章 · 跟清单不符"]
+    end
+    gen -->|"都通过"| build
+    build -->|"整份站点"| diff
+    diff -->|"逐条对上"| look
+    look -->|"WIKI_PAGES_OUT_DIR"| again
+    again -->|"还是对上"| push
+    push -->|"推 master"| pages
+    gen -.->|"不通过"| s1
+    diff -.->|"不通过"| s2

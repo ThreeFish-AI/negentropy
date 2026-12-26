@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/publishing--user-flow/publishing--user-flow.json",
+    "sha256": "81ff95af6f605020570465a4c68e2150776fea932b3ab047a598ece85e8cbeba",
+    "bytes": 4247
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/wiki/publishing--user-flow.html",
+    "sha256": "3aa9cf6e6c212e9fce6b47cae2b7c676d391aff7ecfe2c151e6403e528974d49",
+    "bytes": 1217575
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6190,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

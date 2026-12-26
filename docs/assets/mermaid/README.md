@@ -268,11 +268,11 @@
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| [deployment--production-topology](./wiki/deployment--production-topology.mmd) | wiki/deployment.md | architecture | ✓ | done | fix: D-13 逐项核验并修正：(1) 生产出口改画 GitHub Pages |
-| [deployment--local-build](./wiki/deployment--local-build.mmd) | wiki/deployment.md | workflow | ✓ | done | fix: 事实层零修正：8 节点/6 边全部对照 apps/negentropy/ |
-| [kg--build-pipeline](./wiki/kg--build-pipeline.mmd) | wiki/design/knowledge-graph.md | workflow | ✓ | done | fix: 图体字节保持原样，修正以 5 条 %% fix 注释行随 .mmd 归档 |
-| [ops--publish-flows](./wiki/ops--publish-flows.mmd) | wiki/ops.md | workflow | ✓ | done | fix: 源图 §2.1 为已作废的 SSG+ISR 架构，按仓库代码修正为现行纯 |
-| [publishing--user-flow](./wiki/publishing--user-flow.mmd) | wiki/user-guide/publishing.md | workflow | ✓ | done | fix: 事实核验 6 节点/6 边全部与代码一致，无需语义修正（故 .mmd 未 |
+| [deployment--production-topology](./wiki/deployment--production-topology.mmd) | [wiki/deployment.md §1.1](../../reference/wiki/deployment.md) | architecture | ✓ | done | 内容到上线：文章目录与 docs/ 经检查生成 content/，构建成 out/，推到 GitHub Pages；旁路是本地预览和自己的托管；边界框住一份仓库克隆；candidate JSON 入 docs/diagrams/deployment--production-topology/ |
+| [deployment--local-build](./wiki/deployment--local-build.mmd) | [wiki/deployment.md §3.5b](../../reference/wiki/deployment.md) | workflow | ✓ | done | 两次运行两条泳道：第一次演练，第二次推同一份；六种会停的情况归到「内容不对」和「网址对不上」两个出口；candidate JSON 入 docs/diagrams/deployment--local-build/ |
+| [kg--build-pipeline](./wiki/kg--build-pipeline.mmd) | [wiki/design/knowledge-graph.md 数据流](../../reference/wiki/design/knowledge-graph.md) | workflow | ✓ | done | graph.json 从文章目录到浏览器；缺文件停止生成，no_kg 显示空图提示；candidate JSON 入 docs/diagrams/kg--build-pipeline/ |
+| [ops--publish-flows](./wiki/ops--publish-flows.mmd) | [wiki/ops.md §2.1](../../reference/wiki/ops.md) | workflow | ✓ | done | 三条链路对照：从文件发布能上线，主站按钮和 CI 导出到不了站点；candidate JSON 入 docs/diagrams/ops--publish-flows/ |
+| [publishing--user-flow](./wiki/publishing--user-flow.mmd) | [wiki/user-guide/publishing.md §8.2](../../reference/wiki/user-guide/publishing.md) | workflow | ✓ | done | 编辑视角：改文件、演练、核对网址、推演练过的那一份，附回滚回路；candidate JSON 入 docs/diagrams/publishing--user-flow/ |
 
 ### apps/（apps/*/ README）
 

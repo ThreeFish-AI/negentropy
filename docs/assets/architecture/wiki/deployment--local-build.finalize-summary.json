@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/deployment--local-build/deployment--local-build.json",
+    "sha256": "a6d4d0980eb02fb5bc65830a0c1f9e113be0c934b603c34f42aac5f49476392c",
+    "bytes": 4292
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/wiki/deployment--local-build.html",
+    "sha256": "2c623b11184310e4ec66777bbdf30892bc42723a4b5cf6754586eba9a2fe302c",
+    "bytes": 1218052
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6097,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
