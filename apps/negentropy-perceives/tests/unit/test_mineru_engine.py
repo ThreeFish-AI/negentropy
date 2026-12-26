@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import sys
 import tempfile
 import types
@@ -1078,16 +1079,17 @@ class TestMinerUConvertWithFakeCommand:
         pdf = self._write_pdf(tmp_path, [self._MIXED_IMAGES])
         saved = tmp_path / "saved"
         saved.mkdir()
-        result = CliRunner().invoke(
-            app, ["parse-pdf", pdf, "-m", "mineru", "-o", str(saved / "paper.md")]
-        )
+        with patch.object(shutil, "copy2", wraps=shutil.copy2) as copy:
+            result = CliRunner().invoke(
+                app, ["parse-pdf", pdf, "-m", "mineru", "-o", str(saved / "paper.md")]
+            )
         assert result.exit_code == 0, result.output
 
         names = {p.name for p in (saved / "images").iterdir()}
         refs = re.findall(r'images/([^")]+)', (saved / "paper.md").read_text("utf-8"))
         assert set(refs) - names == {"lost.jpg"}
-        assert len(names) == 4  # 图标、柱状图、照片，加上没被引用的那张
-        assert "图片资产落盘：4/4" in result.output
+        # 图标、柱状图、照片，加上没被引用的那张
+        assert copy.call_count == len(names) == 4
 
     def test_reference_outside_images_dir_is_ignored(self, tmp_path: Path) -> None:
         """正文来自 PDF，不可信：借 ../ 指到别处的「图」不能读出来。"""
