@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 配音提速只留 vibe-video 一份实现（I-268，2026-12-26）
+
+- `apps/negentropy-influence/scripts/tempo_audio.py` 由 322 行实现换成 54 行转发，干活的是 vibe-video 的 `scripts/tempo_audio.py`；`claude-code-harness` 二十集 README 的命令一条不改，已经提速过的音频不会重做。
+- 17 项旧单测换成 2 项转发测试：参数、退出码与解释器原样传，没装 vibe-video 时大声退出。
+- 两处行为跟着 vibe-video 变：raw mp3 损坏时报 traceback，不再是一行 `ERROR`（退出码仍是 1）；从 raw 重做时约两成句子的输出码率高一档，时长不变。
+
 ### Pi 精读入库（262，I-266，2026-12-06）
 
 - 新增 [Pi 精读与通俗拆解](./docs/research/agent-harness/262-pi.md)：Earendil 的终端编码 agent Pi v1.8.0（commit `867444a`，MIT，2026-12-06 取证；补读作者 2025-11-30 设计博客、Anthropic 提示缓存与 Claude Code 权限两份官方文档）首读：同一回合的工具并行执行、结果按调用顺序交回、同一文件的改动按路径串行，用户插话分 steering 与 follow-up 两条队列；会话是只增不改的 JSONL 树，模型看的那一段每次从叶沿父 id 现算；压缩按固定默认值（预留 16,384、保留 20,000）找切点，不落在工具结果上，切开回合出两份摘要；缓存预热先算账（期望节省不低于 0.05 美元才重放，空闲时用户回来的概率取 0.15，时限从最近一次真实请求算起）；扩展的门出错按拒绝算、变换出错放过，项目信任不是沙箱；五条底层规律与一个真实分歧（逐次确认还是隔离，补读 Claude Code 权限文档作另一派一手表述）；边界：仓库带评测框架 packages/evals 却没有任何成绩，0.15 没有数据，压缩摘要是否丢信息与字符数除以 4 的估算都没有评测。
@@ -59,7 +65,7 @@
 ### claude-code-harness 系列片头空白压缩与配音提速 1.25×（I-255，2026-11-08）
 
 - 片头：20 集 `video/src/timing.json` 的 `leadInSec` 23.5→18.7，口播收声到正文起声由约 5s 压到约 1s（ch01 实测 1.03s）；片头组件字节不变，26 路径孪生门与旧系列五集不受影响。
-- 配音：新增 `apps/negentropy-influence/scripts/tempo_audio.py`（以 tts-store raw take 为源的 atempo 后处理，幂等，`--check` 为渲染前门，17 项单测），速率 SSOT 为各集 `timing.json narrationTempo=1.25`，回写 manifest 使两侧 timeline 自动一致。
+- 配音：新增 `apps/negentropy-influence/scripts/tempo_audio.py`（以 tts-store raw take 为源的 atempo 后处理，幂等，`--check` 为渲染前门；实现已归 vibe-video，本仓脚本只做转发，见 I-268），速率 SSOT 为各集 `timing.json narrationTempo=1.25`，回写 manifest 使两侧 timeline 自动一致。
 - 预算窗：20 集 `pipeline.toml` `chars_per_min` 254→318、`target_minutes` [4.4, 5.6]→[3.5, 4.7]；各集 README 流水线在 `tts` 后固化 tempo 步骤。
 - 全量交付：ch02–ch20 批处理重渲一次过零 FAIL（成片 3:51–4:19 落投影窗、间隔 1.01–1.06s、QA 三门全 FAIL 0），20 张接触表评审无截断；`deliver` 归档 ch01 v4、其余 v2，旧版原样保留。
 
