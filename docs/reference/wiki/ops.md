@@ -12,21 +12,15 @@ title: "Negentropy Wiki 运维指引"
 
 ## 1. 概述
 
-> ⚠️ **架构演进（纯静态化）**：`negentropy-wiki` 已由 "SSG + ISR + 运行时后端 API 代理"
-> **解耦为纯静态站点**（`output: export`）。内容来自仓库内 `apps/negentropy-wiki/content/`
-> 静态内容包（主站 publish 经 CI 导出并提交）；构建期只读本地文件，运行时**无 Node
-> 服务端、无后端、无数据库依赖**，可由任意静态托管提供服务。
+> `negentropy-wiki` 是**纯静态站点**（`output: export`）。内容来自文件：一个文章目录（`WIKI_LIBRARY_DIR`）加本仓库的 `docs/`，生成到 `apps/negentropy-wiki/content/` 后构建。构建只读本地文件，运行时**无 Node 服务端、无后端、无数据库依赖**，可由任意静态托管提供服务。
 >
-> 📦 **独立部署与内容同步的权威指引见 [`deployment.md`](./deployment.md)**（Docker / 静态托管 +
-> 本地主站内容同步到远程 wiki 的 step-by-step）。下文 §2.1/§2.3/§3.1/§5/§6/§8/§11 描述的
-> ISR / `WIKI_API_BASE` / `start-production.mjs` / `rewrites` 等**已作废**（故障排除请改看
-> [`deployment.md` §5](./deployment.md#5-验证与故障排除)），实际形态见
-> [`deployment.md`](./deployment.md) 与 [`docker/wiki/Dockerfile`](../../../docker/wiki/Dockerfile)。
-> §12（Catalog/发布版本运维）仍适用。
+> 📦 **部署与发布的权威指引见 [`deployment.md`](./deployment.md)**。下文 §2.3/§3.1/§8/§11 里的 ISR / `WIKI_API_BASE` / `start-production.mjs` / `rewrites` 等**已作废**，故障排除先看 [`deployment.md` §5](./deployment.md#5-验证与故障排除)，镜像形态见 [`docker/wiki/Dockerfile`](../../../docker/wiki/Dockerfile)。
+>
+> §12（Catalog/发布版本运维）管的是主站数据库，跟线上站点的内容无关。
 
 ### 1.1 定位
 
-Negentropy Wiki 是 Negentropy 平台的知识库文档发布站点，负责将后端知识库中已发布的内容以静态网站形式对外展示。
+Negentropy Wiki 是 Negentropy 平台的文档发布站点，把文章目录和本仓库 `docs/` 里的内容以静态网站形式对外展示。
 
 | 组件                | 角色                   | 技术栈           |
 | ------------------- | ---------------------- | ---------------- |
@@ -37,7 +31,7 @@ Negentropy Wiki 是 Negentropy 平台的知识库文档发布站点，负责将�
 ### 1.2 核心特性
 
 - **纯静态导出（`output: export`）**：构建期预渲染所有页面，运行时**无 Node 服务端、无后端、无数据库依赖**
-- **静态内容包**：内容来自仓库内 `content/`（主站 publish 经 CI/本地导出）；内容更新 = 重建
+- **静态内容包**：[`sync-wiki-content.sh`](../../../scripts/sync-wiki-content.sh) 从文件生成 `content/`，不连数据库；内容更新 = 重建
 - **客户端全文搜索（Pagefind）** + **静态知识图谱**：构建期索引/烘焙，浏览器端运行
 - **主题系统**：3 套预设主题 + 深色模式自动适配
 - **轻量依赖**：仅 Next.js + React 核心库
@@ -48,7 +42,7 @@ Negentropy Wiki 是 Negentropy 平台的知识库文档发布站点，负责将�
 
 ### 2.1 系统架构
 
-![主站 UI「同步并发布」经 wiki_service.publish 落库后，fire-and-forget 驱动「导出静态内容包 → next build 纯静态重建 → GitHub Pages 等静态托管」主链交付访客（零后端零数据库），webhook 旁路同时通知 GitHub Actions 导出 CI。](../../assets/architecture/wiki/ops--publish-flows-dark.png)
+![Wiki 发布链路分三条。从文件发布能上线：文章目录和 docs/ 经检查后生成 content/，构建出 out/，演练后由 publish-wiki-pages.sh 推到 GitHub Pages。主站的「发布」按钮推不上线：它只写数据库，拉起的脚本因为没有 WIKI_LIBRARY_DIR 停在第一步。CI 从数据库导出也到不了站点：content/ 被 gitignore，提交是空的。](../../assets/architecture/wiki/ops--publish-flows-dark.png)
 
 > 图源（可 diff 文本）：[`ops--publish-flows.mmd`](../../assets/mermaid/wiki/ops--publish-flows.mmd) · 交互版（下载到本地打开）：[`ops--publish-flows.html`](../../assets/architecture/wiki/ops--publish-flows.html)
 
@@ -142,7 +136,7 @@ async rewrites() {
 
 - **构建**：`pnpm --filter negentropy-wiki build`（`output: export` → `apps/negentropy-wiki/out/`，含 `out/pagefind/` 搜索索引）；内容来自 `apps/negentropy-wiki/content/` 静态内容包。
 - **部署**：Docker（[`docker/wiki/Dockerfile`](../../../docker/wiki/Dockerfile)，`static-web-server` 托管，无 Node 运行时）或任意静态托管（nginx/CDN/GitHub Pages 直接托管 `out/`）。详见 [`deployment.md` §2](./deployment.md#2-独立部署-negentropy-wiki)。
-- **内容刷新**：**纯静态 = 必须重建才更新**（ISR 已退役）。主站 publish 后需「导出 → 重建」：本地 `./scripts/sync-wiki-content.sh` + 重建，或 CI 自动（`wiki-content-export.yml`）。详见 [`deployment.md` §3](./deployment.md#3-内容同步与发布)。
+- **内容刷新**：**纯静态 = 必须重建才更新**。改了文章或 `docs/` 后跑 [`publish-wiki-pages.sh`](../../../scripts/publish-wiki-pages.sh)：先演练，再推演练过的那一份。主站的「发布」按钮和 `wiki-content-export.yml` 都推不上线。详见 [`deployment.md` §3](./deployment.md#3-内容同步与发布)。
 
 > ⚠️ 下方历史章节（§6 ISR 缓存策略）描述的 `revalidate: 300` / 运行时回源**已作废**，保留目录仅为锚点兼容；实际机制见上。
 
@@ -150,7 +144,7 @@ async rewrites() {
 
 ## 6. ISR 缓存策略（已作废）
 
-> 纯静态化（`output: export`）后**不再有 ISR**。内容更新统一走「导出 + 重建」，见 [§5](#5-构建部署与内容刷新) 与 [`deployment.md` §3.6](./deployment.md#36-内容刷新语义)。
+> 纯静态化（`output: export`）后**不再有 ISR**。内容更新统一走「生成 + 重建」，见 [§5](#5-构建部署与内容刷新) 与 [`deployment.md` §3.6](./deployment.md#36-内容刷新语义)。
 
 ---
 
@@ -195,14 +189,15 @@ async rewrites() {
 
 ### 8.1 常见问题
 
-| 问题                                              | 可能原因                                                                                                   | 解决方案                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 构建期告警 "Failed to fetch publications"         | 后端 API 不可达（WARN 级，不阻断构建）                                                                     | 后端暂不可达时 SSG 渲染空首页（纯静态站、无运行时自愈，需重新「发布」触发重建）；若需构建期预渲染真实数据，检查 `WIKI_API_BASE` 配置和网络连通性                                                                                                                                                                                                    |
-| 「同步并发布」后首页持续显示「暂无已发布的 Wiki」 | 端口错配 / webhook 未触达 / ISR 残留空缓存（历史，纯静态化前；详见 [docs/issue.md I-020](../../agents/issue.md#I-020)） | (a) `curl http://localhost:3292/knowledge/wiki/publications?status=published` 验后端连通；(b) 检查 `WIKI_API_BASE` 是否被本地 `.env` 错误覆盖；(c) 确认后端 `NE_KNOWLEDGE_WIKI_REVALIDATE__URL` 未被错误覆盖；(d) 若曾混用 `pnpm start` 致 `.temp/` 残留，执行 `rm -rf apps/negentropy-wiki/.next apps/negentropy-wiki/.temp` 后重启 dev |
-| 页面显示 "Wiki 未找到"                            | Publication 未发布或 slug 错误                                                                             | 检查后端 Publication 状态                                                                                                                                                                                                                                                                                                                |
-| 页面内容不更新                                    | 未重新发布/重建（纯静态站）                                                                                | wiki 为纯静态站（`output: export`），重新「发布」触发 fire-and-forget 重建后即更新；无运行时缓存自愈                                                                                                                                                                                                                                                                                                                    |
-| 深色模式样式异常                                  | 浏览器未启用深色模式                                                                                       | 检查系统深色模式设置                                                                                                                                                                                                                                                                                                                     |
-| Markdown 渲染异常                                 | 不支持的语法                                                                                               | 检查 markdown.ts 支持的语法子集                                                                                                                                                                                                                                                                                                          |
+| 问题 | 可能原因 | 解决方案 |
+| --- | --- | --- |
+| 构建期告警 "Failed to fetch publications" | `content/` 里的 `publications.json` 缺失或读不出来（构建不访问后端，WARN 级，不阻断） | 重新跑 `sync-wiki-content.sh` 再构建，否则首页是空的 |
+| 首页没有内容卡片 | 构建时用的内容包里一个 Publication 都没有 | 看 `apps/negentropy-wiki/content/publications.json` 的 `items`，为空就重新生成 |
+| 在主站点了「发布」，站点没变化 | 按钮推不上线：后端没有 `WIKI_LIBRARY_DIR`，脚本停在第一步，界面仍提示成功 | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 手动发布；停在哪看 `.temp/wiki-pages-publish.log` |
+| 页面显示 "Wiki 未找到" | 网址里的 slug 写错，或内容包里没有这个 Publication | 对照 `content/publications.json` 里的 `slug` |
+| 页面内容不更新 | 改了文件但没有重新生成、构建、推送（纯静态站，没有运行时刷新） | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 发布一次 |
+| 深色模式样式异常 | 浏览器未启用深色模式 | 检查系统深色模式设置 |
+| Markdown 渲染异常 | 不支持的语法 | 检查 markdown.ts 支持的语法子集 |
 
 ### 8.2 日志查看
 
@@ -260,8 +255,9 @@ curl ${WIKI_API_BASE}/knowledge/wiki/publications?status=published
 ## 12. 单实例 Catalog 与 Wiki 发布版本管理运维
 
 > **架构依据**：[`035-the-knowledge-base.md` §15 单实例 Catalog 收敛（Phase 4）](../../concepts/subsystems/035-the-knowledge-base.md#15-单实例-catalog-收敛phase-4在-nm-之上叠加聚合根不变量)
-> **关联 Issue**：[`issue.md` I-015](../../agents/issue.md#I-015)
+> **关联 Issue**：[`issue.md` I-015](../../.agents/issue.md#I-015)
 > **适用版本**：Phase 4（Migration 0007/0008）落地后
+> **适用范围**：只管主站数据库里的 Catalog 与发布版本。线上站点的内容来自文件，不受本节操作影响，见 [`deployment.md` §3](./deployment.md#3-内容同步与发布)
 
 ### 12.1 不变量与日常巡检
 
@@ -439,7 +435,7 @@ SELECT COUNT(*) FROM wiki_publications
 COMMIT;
 ```
 
-回退后需手动触发 Wiki 站点重建（具体方式参考 [§5 构建、部署与内容刷新](#5-构建部署与内容刷新)）。
+这只改主站数据库里的状态，线上站点不会跟着变。要回滚线上站点，用推送前自动建的备份分支，见 [`deployment.md` §3.6](./deployment.md#36-内容刷新语义)。
 
 ### 12.4 故障应对
 

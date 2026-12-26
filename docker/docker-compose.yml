@@ -139,7 +139,7 @@ services:
     container_name: negentropy-wiki
     ports:
       - "3092:80"
-    # 内容来自镜像内烘焙的静态产物（content/ 由主站 publish 经 CI 提交）；
+    # 内容来自镜像内烘焙的静态产物（真实内容怎么带进镜像见 docs/reference/wiki/deployment.md §3.4）；
     # 纯静态托管，无运行时 API/DB 依赖，故不 depends_on backend/ui。
     restart: unless-stopped
 
