@@ -26,12 +26,12 @@ dependencies = [
     "google-adk>=2.2.0",            # ADK 2.2: 解锁 starlette 1.x (ADK 2.1 硬 pin starlette<1, 阻断 starlette 11 个 high/medium CVE 修复); 保留 Workflow Runtime + native OTel agentic metrics + event compaction tracing
     "opentelemetry-instrumentation-google-genai>=0.6b0,<1.0.0",  # ADK GenAI SDK OTel 自动埋点 (消除 adk_web_server 启动期 WARNING)
     "opentelemetry-exporter-otlp-proto-http>=1.37.0,<2.0.0",  # OTLP HTTP/protobuf span exporter — TracingManager / LiteLLM otel callback / ADK _get_otel_span_exporter 均依赖此包
-    "microsandbox>=0.1.8",          # Isolated execution environment for tool usage
+    "microsandbox>=0.1.8",          # Isolated execution environment for tool usage; 实际安装的是 [tool.uv.sources] 钉住的 0.1.8
     "mcp>=1.28.1,<2.0.0",           # Model Context Protocol SDK for MCP Server integration (>=1.28.1 修复 CVE-2026-52869/52870/59950 http-transport 漏洞; <2.0.0: 2.x 拆出 mcp-types/truststore 属未验证 major 迁移，perceives 实跑 1.28.1)
     "pydantic-settings[yaml]>=2.14.2",  # Configuration management with YAML support; >=2.14.2 修复 GHSA-4xgf-cpjx-pc3j (NestedSecretsSettingsSource 跟随 secrets_dir 外符号链接致本地文件读)
     "pyyaml>=6.0.2",                # YAML parser for configuration files
     # LLM & AI Services
-    "litellm>=1.100.4",             # Unified interface for various LLM providers (>=1.100.4 修复 GHSA-7hp6 High proxy_admin 提权——Dependency Review 硬门; >=1.95.0 修复 GHSA-g5ff 任意文件读; >=1.89.7 修复 GHSA-3cv6 认证 SSRF; >=1.84.0 修复 GHSA-4xpc-pv4p-pm3w critical 鉴权绕过; 1.100.x 起 litellm 强依赖 boto3/botocore, Bedrock 支持标配)
+    "litellm>=1.101.3,<1.102.0",    # Unified interface for various LLM providers; 告警 #1417/#1113: 1.101.0 修 GHSA-237m, 但 1.101.0 到 1.101.2 又被 GHSA-7hp6 命中, 故从 1.101.3 起; 1.102.0/1.102.1/1.103.0 同样命中 GHSA-7hp6, 故封在 1.101 线
     # Google Cloud Services（GCS 退役：artifact/document blob 已迁至 PostgreSQL，不再直接依赖 google-cloud-storage；
     # 该包仍经 google-adk 传递安装，但 negentropy 自身无任何直接引用）
     "google-auth>=2.48.0",          # Authentication for Google services
@@ -149,15 +149,17 @@ override-dependencies = [
 ]
 constraint-dependencies = [
     # ── 既有约束 ──
-    "authlib>=1.7.1",       # GHSA-jj8c-mmj3-mmgv: OIDC Open Redirect + OAuth client cache CSRF (+ 保留历史 CVE-2026-27962 等防御)
-    "joserfc>=1.6.7",       # CVE-2026-48990: b64=false RFC7797 JWS payload 绕过 JWSRegistry 大小限制 (authlib → joserfc 间接)
-    "pyasn1>=0.6.4",        # CVE-2026-30922 + GHSA-m4p7-r5rc-7g4j 等 (3 个): BER/CER/DER 解码器 DoS (google-auth → pyasn1-modules 传递)
+    "authlib>=1.9.1,<1.10.0", # 告警 #1111 (critical)/#1116/#1127/#1184: 最后两条 1.9.1 才修; 1.10 改了 OIDC 与 OAuth2Request 接口, google-adk 未适配验证, 故封在 1.9 线
+    "joserfc>=1.7.6,<1.8.0",  # 告警 #1182 (1.7.5 修)/#1183 (1.7.6 修), 取两条都修掉的 1.7.6; 1.8 收紧了 JWT claim 校验, 修漏洞用不着 (authlib 传递)
+    "pyasn1>=0.6.5,<0.7.0",   # 告警 #1155/#1157/#1159/#1161: 0.6.5 一并修掉; pyasn1-modules 0.4.2 声明 <0.7.0 (google-auth 传递)
     "pyjwt>=2.15.1",        # CVE-2026-102268 (critical 9.1, GHSA-ffc3-869f-jxw9) 等 15 个 advisory; 一步到 2.15.1: 2.14.0 紧凑 base64url 校验曾误杀尾部 '=' 填充 token (#1209), 2.15.1 放宽
     "cryptography>=50.0.0", # GHSA-g6cj-pr64-35w5: PKCS#7 EnvelopedData 解密暴露 Bleichenbacher oracle (high); 兼容 wheel 内 OpenSSL 与 46.0.7 的 buffer overflow/subgroup/DNS constraint 防御
     "setuptools>=83.0.0",   # CVE-2026-59890: MANIFEST.in 排除规则在 macOS APFS/HFS+ 被 Unicode 归一化绕过 (spacy/thinc 传递)
     "pygments>=2.20.0",     # CVE-2026-4539: ReDoS via GUID regex
     "requests>=2.33.0",     # CVE-2026-25645: insecure temp file reuse
     # ── 新增约束 (上游传递依赖防御性声明) ──
+    "certifi>=2026.10.18,<2027", # 告警 #1126 (critical): 2026.10.18 修; 版本号是日期, 上界只挡跨年, 2027 年第一次升级时要跟着抬 (requests/httpx 传递)
+    "soupsieve>=4.0.0,<5.0.0", # 告警 #1186 (3.0.2 修)/#1164 (4.0.0 修), 2.x 没有修复版; 本工程只用 bs4 解析、不用 CSS 选择器, 跨大版本无影响 (beautifulsoup4 传递)
     "pillow>=12.2.0",       # FITS GZIP decompression bomb + OOB write (high)
     "pypdf>=6.13.0",        # 14 个 DoS/RAM 耗尽漏洞 (medium, fixed 6.13.0)
     "transformers>=4.53.0", # ReDoS + Trainer 任意代码执行 (medium)
@@ -189,3 +191,8 @@ constraint-dependencies = [
     "mcp>=1.30.0,<2.0.0",   # 1.29.x 多 advisory, 1.30.0 修复; 上界 <2.0.0: mcp 2.0.0 已发布且移除部分 SDK 表面, logged_stdio_client 依赖 1.x 符号
     "python-multipart>=0.0.31", # GHSA-pp6c-gr5w-3c5g / CVE-2026-42561 + 后续 part headers DoS (high, mcp/starlette 传递; 兼容 GHSA-mj87-hwqh-73pj)
 ]
+
+[tool.uv.sources]
+# 0.1.8 已从 PyPI 索引下架，文件仍在官方文件服务器上（sha256 与原锁文件一致）。不钉直链，一重锁就会解到 0.8.x，
+# 那是换了接口的新 SDK：没有 PythonSandbox，microsandbox_runner.py 一 import 就报错。迁移到新 SDK 后删掉这条。
+microsandbox = { url = "https://files.pythonhosted.org/packages/3c/89/2d6653e4c6bfa535da59d84d7c8bcc1678b35299ed43c1d11fb1c07a2179/microsandbox-0.1.8-py3-none-any.whl" }
