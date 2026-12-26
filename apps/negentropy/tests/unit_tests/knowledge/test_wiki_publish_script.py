@@ -47,6 +47,7 @@ BASIC_AUTH = b64encode(f"x-access-token:{TOKEN}".encode()).decode()
 PLAN = "230-customer-domain-long-memory-2027-planning.md"  # 默认不发的那篇规划草案
 DRAFT = "echo '# 草稿' > docs/research/draft.md"
 PREVIEW = f"{DRAFT} && bash scripts/build-wiki-local.sh"
+REBUILD = "pnpm --filter negentropy-wiki build"  # cli.sh build 没带文章目录时：content/ 不动，只重建 out/
 
 FAKE_TOOLS = '''
 import json, os, pathlib, runpy, shutil, subprocess, sys, tomllib
@@ -69,8 +70,10 @@ def uv():
         write(pathlib.Path(os.environ.get("UV_PYTHON_INSTALL_DIR", home / ".local/share/uv/python")))
     if args[:2] == ["python", "find"]:
         sys.exit("NO_PYTHON" in os.environ)
-    if args[:3] == ["run", "negentropy", "serve"]:  # 后端：界面上点「发布」，就带着自己的环境拉起发布脚本
-        sys.exit(subprocess.run(["bash", "scripts/publish-wiki-pages.sh"], cwd="../..").returncode)
+    if args[:3] == ["run", "negentropy", "serve"]:  # 后端：界面上点「发布」，就带着自己的环境拉起其中一个脚本
+        for script in ("publish-wiki-pages.sh", "build-wiki-local.sh"):
+            subprocess.run(["bash", f"scripts/{script}"], cwd="../..")
+        sys.exit(1)
     assert args[:3] == ["run", "--locked", "--script"], args
     script = args[3]
     renamed = {"python-dotenv": "dotenv", "pyyaml": "yaml"}
@@ -92,7 +95,8 @@ def pnpm():
     assert args == ["--filter", "negentropy-wiki", "build"], args
     if os.environ.get("NEXT_TELEMETRY_DISABLED") != "1":
         write(home / "Library/Preferences/nextjs-nodejs")
-    content, out = (pathlib.Path("apps/negentropy-wiki") / name for name in ("content", "out"))
+    wiki = pathlib.Path("apps/negentropy-wiki")
+    content, out = wiki / (os.environ.get("WIKI_CONTENT_DIR") or "content"), wiki / "out"
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(content / "assets", out / "assets")
     (out / "index.html").write_text("首页")
@@ -170,6 +174,16 @@ class World:
         """默认演练。"""
         return self.run(self.repo / "scripts/publish-wiki-pages.sh", cwd=self.root, **env)
 
+    def push(self, **env: object) -> subprocess.CompletedProcess[str]:
+        """推演练过的那一份。"""
+        return self.publish(**{"WIKI_PAGES_OUT_DIR": self.rehearsed, "WIKI_PAGES_DRY_RUN": None} | env)
+
+    def rehearse_by_hand(self) -> dict[str, bytes]:
+        """只测推送时，省得真演练一遍：线上的站点去掉一页、加上一页，放到演练完该在的地方。"""
+        shutil.copytree(self.root / "site", self.rehearsed, ignore=shutil.ignore_patterns(".git", "CNAME", "old"))
+        self.write("repo/.temp/wiki-pages-rehearsed/wiki/paper/new/index.html", "演练过的")
+        return tree(self.rehearsed)
+
     def run(self, *bash_args: object, cwd: Path | None = None, **env: object) -> subprocess.CompletedProcess[str]:
         """默认在仓库根目录跑；变量传 ``None`` 表示不设。"""
         merged = {
@@ -212,11 +226,12 @@ class World:
         return tree(checkout)
 
     def assert_stops(self, *named: str, built: bool = False, **env: object) -> str:
-        """真发布（不是演练）也停得住：报错点名，站点仓库一个引用都没变。"""
+        """停得住：报错点名，没留下能推的那一份。给了站点目录的是真推，站点仓库也一个引用都没变。"""
         before = self.refs()
-        result = self.publish(**{"WIKI_PAGES_DRY_RUN": "0"} | env)
+        result = self.publish(**{"WIKI_PAGES_DRY_RUN": "0" if "WIKI_PAGES_OUT_DIR" in env else "1"} | env)
         assert result.returncode != 0, result.stdout
         assert not [word for word in named if word not in result.stdout], result.stdout
+        assert not self.rehearsed.exists()
         assert self.refs() == before
         assert ("pnpm" in self.tools_called()) == built
         return result.stdout
@@ -358,15 +373,44 @@ def test_stops_on_draft_saved_while_generating(world: World) -> None:
     world.assert_stops("docs/research/draft.md")
 
 
-@pytest.mark.parametrize("step", ["pnpm", "rsync"], ids=["构建时", "拷走时"])
-def test_stops_when_previewed_before_the_site_is_copied(world: World, step: str) -> None:
-    """本地预览也写 content/ 和 out/：站点从 out/ 拷走之前跑一次，草稿就混进这一份了。"""
-    world.meanwhile(step, PREVIEW)
-    world.assert_stops("content/ 被重新生成过", built=True)
+@pytest.mark.parametrize(
+    ("step", "command"), [("pnpm", PREVIEW), ("rsync", REBUILD)], ids=["构建前预览", "拷走时只重建"]
+)
+def test_stops_when_rebuilt_before_the_site_is_copied(world: World, step: str, command: str) -> None:
+    """别的构建也写 out/：站点拷走之前跑一次，拷到的可能是带草稿的，也可能只有半份。"""
+    world.meanwhile(step, command)
+    world.assert_stops("有别的构建重写了 content/ 或 out/", built=True)
+
+
+@pytest.mark.parametrize("dry_run", [None, "0"], ids=["没写", "写明不是演练"])
+def test_unrehearsed_site_cannot_be_pushed(world: World, dry_run: str | None) -> None:
+    """一上来就停，并说出两步怎么走；上一次演练过的还在，照着提示就能推。手动启动的后端点「发布」也走到这里。"""
+    before, rehearsed = world.refs(), world.rehearse_by_hand()
+
+    result = world.publish(WIKI_PAGES_DRY_RUN=dry_run)
+
+    assert result.returncode != 0, result.stdout
+    assert "WIKI_PAGES_DRY_RUN=1" in result.stdout
+    assert f"WIKI_PAGES_OUT_DIR='{world.rehearsed}'" in result.stdout
+    assert world.refs() == before
+    assert world.tools_called() == set()
+    assert tree(world.rehearsed) == rehearsed
+
+
+def test_dry_run_other_than_0_or_1_is_rejected(world: World) -> None:
+    """以前写 ``true`` 会当成不是演练，直接推上线。"""
+    before = world.refs()
+    world.rehearse_by_hand()
+
+    result = world.push(WIKI_PAGES_DRY_RUN="true")
+
+    assert result.returncode != 0, result.stdout
+    assert "只能是 0 或 1，现在是：true" in result.stdout
+    assert world.refs() == before
 
 
 def test_backend_started_by_cli_cannot_push(world: World) -> None:
-    """文档教人带着 ``WIKI_LIBRARY_DIR`` 跑 ``cli.sh restart``；后端要是接着它，点一下「发布」就没演练直接上线。"""
+    """``cli.sh`` 启动的后端拿不到手动发布用的两个变量：线上推不动，本地站点也不重建。"""
     before = world.refs()
 
     result = world.run(
@@ -384,7 +428,8 @@ def test_backend_started_by_cli_cannot_push(world: World) -> None:
     )
 
     log = (world.repo / ".temp/run/backend.log").read_text(encoding="utf-8")
-    assert "WIKI_LIBRARY_DIR 要指向文章目录" in log, result.stdout + log
+    assert "没演练过的不能推" in log, result.stdout + log
+    assert "WIKI_LIBRARY_DIR 要指向文章目录" in log, log
     assert world.refs() == before
 
 
@@ -397,9 +442,9 @@ def test_publishes_exactly_what_was_built(world: World) -> None:
     """推上去的就是 out/ 的全部，自定义域名留着，旧站先备份；不是 GitHub 的仓库拿不到 token。"""
     old = world.refs()["master"]
 
-    result = world.publish(WIKI_PAGES_DRY_RUN="0")
+    rehearsal, result = world.publish(), world.push()
 
-    assert result.returncode == 0, result.stdout
+    assert rehearsal.returncode == result.returncode == 0, rehearsal.stdout + result.stdout
     assert "assets/repo/docs/assets/架构 图.svg" in tree(world.out)
     assert world.live_site() == tree(world.out) | {".nojekyll": b"", "CNAME": b"wiki.example.com\n"}
     assert [sha for name, sha in world.refs().items() if name.startswith("master-archive-")] == [old]
@@ -531,12 +576,10 @@ def test_documented_steps_push_the_rehearsed_site_not_the_preview(
 
 def test_out_dir_is_pushed_without_regenerating(world: World) -> None:
     """同一份可以再演练一遍；不重新生成、不重新构建，也用不着文章目录。"""
-    shutil.copytree(world.root / "site", world.rehearsed, ignore=shutil.ignore_patterns(".git", "CNAME", "old"))
-    world.write("repo/.temp/wiki-pages-rehearsed/index.html", "演练过的")
-    rehearsed = tree(world.rehearsed)
+    rehearsed = world.rehearse_by_hand()
 
-    again = world.publish(WIKI_PAGES_OUT_DIR=world.rehearsed, WIKI_LIBRARY_DIR=None)
-    result = world.publish(WIKI_PAGES_OUT_DIR=world.rehearsed, WIKI_LIBRARY_DIR=None, WIKI_PAGES_DRY_RUN="0")
+    again = world.push(WIKI_LIBRARY_DIR=None, WIKI_PAGES_DRY_RUN="1")
+    result = world.push(WIKI_LIBRARY_DIR=None)
 
     assert again.returncode == result.returncode == 0, again.stdout + result.stdout
     assert f"WIKI_PAGES_OUT_DIR='{world.rehearsed}'" in again.stdout
@@ -547,10 +590,10 @@ def test_out_dir_is_pushed_without_regenerating(world: World) -> None:
 def test_documented_rollback_restores_the_old_site(world: World) -> None:
     """照文档把备份分支推回去。这里没设 TMPDIR，Linux 上通常也没有。"""
     old = world.live_site()
-    assert world.publish(WIKI_PAGES_DRY_RUN="0").returncode == 0
+    world.rehearse_by_hand()
+    assert world.push().returncode == 0
     backup = next(name for name in world.refs() if name.startswith("master-archive-"))
-    added = [name for name in world.live_site().keys() - old.keys() if name.endswith("/index.html")]
-    world.write("removed-ok.txt", "\n".join(added).replace("/index.html", ""))
+    world.write("removed-ok.txt", "wiki/paper/new\n")
     pages = "github.com/ThreeFish-AI/threefish-ai.github.io.git"
     redirects = "".join(f"    insteadOf = https://{user}{pages}\n" for user in ("", "x-access-token@"))
     world.write("gitconfig", f'[url "file://{world.pages}"]\n{redirects}')
@@ -648,11 +691,12 @@ def github(world: World) -> Iterator[None]:
 def test_token_pushes_and_leaves_no_trace(world: World, url: str) -> None:
     """两种写法都凭 token 走 HTTPS；用完后日志、磁盘、git 子进程的参数、钥匙串里都没有它。"""
     trace = world.root / "trace.txt"
+    world.rehearse_by_hand()
 
-    result = world.publish(WIKI_PAGES_REPO=url, WIKI_PAGES_DRY_RUN="0", GIT_TRACE=trace)
+    result = world.push(WIKI_PAGES_REPO=url, GIT_TRACE=trace)
 
     assert result.returncode == 0, result.stdout
-    assert "wiki/paper/harness/index.html" in world.live_site()
+    assert "wiki/paper/new/index.html" in world.live_site()
     assert len(world.refs()) == 2
     assert "remote-http" in trace.read_text(encoding="utf-8")
     world.write("repo/.temp/output.txt", result.stdout)
@@ -700,6 +744,19 @@ def test_docs_always_come_from_this_checkout(world: World) -> None:
 
     assert result.returncode == 0, result.stdout
     assert "negentropy/research/010-a/index.html" in tree(world.out)
+
+
+def test_site_is_built_from_the_content_that_was_checked(world: World) -> None:
+    """终端里设过 ``WIKI_CONTENT_DIR`` 也不管用：前端优先读它，检查的是 ``content/``，上线的会是另一份。"""
+    pages = {"wiki": ["paper/loop", "paper/harness", "paper/draft"], "negentropy": ["readme"]}
+    index = {"pubs": {pub: {"entry_slug_to_id": dict.fromkeys(slugs, "x")} for pub, slugs in pages.items()}}
+    world.write("elsewhere/index.json", json.dumps(index))
+    world.write("elsewhere/assets/a.png", "x")
+
+    result = world.publish(WIKI_CONTENT_DIR=world.root / "elsewhere")
+
+    assert result.returncode == 0, result.stdout
+    assert "wiki/paper/draft/index.html" not in tree(world.rehearsed)
 
 
 def test_second_publish_steps_aside(world: World) -> None:

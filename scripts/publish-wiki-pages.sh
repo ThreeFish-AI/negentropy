@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# publish-wiki-pages.sh — 本地一键把 Wiki 发布到独立 GitHub Pages 仓库
+# publish-wiki-pages.sh — 把 Wiki 发布到独立的 GitHub Pages 仓库
 #
-# 链路：文章目录 + docs/ → content/ → next build → 推 out/ 到 Pages 仓库分支。
+# 分两次跑。先演练：文章目录 + docs/ → content/ → next build → 跟线上比对，站点另存一份；
+# 看过之后再推另存的那一份。没演练过的推不了。
 # 只读文件，不连数据库；可以在一份临时克隆里跑完，除了克隆和临时目录哪里都不写。
 # 六种会停的情况、演练和回滚见 docs/reference/wiki/deployment.md §3。
 #
-# 手动执行。主站的「发布」按钮也会 spawn 本脚本；cli.sh 起的后端没有 WIKI_LIBRARY_DIR，会停在 Step 1。
+# 手动执行。主站的「发布」按钮也会 spawn 本脚本，它没演练过，一上来就停。
 #
 # 前置：
 #   - 文章目录（WIKI_LIBRARY_DIR）；docs/ 的改动都已提交并推送到 GitHub
@@ -14,8 +15,8 @@
 #   - 目标仓库 Settings → Pages 已选 source = 目标分支 / root
 #
 # 配置（环境变量）：
-#   WIKI_LIBRARY_DIR   文章目录。必填，除非给了 WIKI_PAGES_OUT_DIR。
-#   WIKI_PAGES_OUT_DIR 可选；一份构建好的站点。给了就跳过生成和构建，直接推这一份。
+#   WIKI_LIBRARY_DIR   文章目录。演练时必填，除非给了 WIKI_PAGES_OUT_DIR。
+#   WIKI_PAGES_OUT_DIR 一份构建好的站点。推送时必填：跳过生成和构建，直接推这一份。
 #                      演练过的那一份在 .temp/wiki-pages-rehearsed；不能给 out/，本地预览也写那里。
 #   WIKI_PAGES_REMOVED_OK
 #                      可选；确认过可以从线上消失的网址清单，一行一个（如 negentropy/foo）。
@@ -27,7 +28,8 @@
 #                      无需 SSH key。缺省时回退 `gh auth token`（若装了 gh CLI），再缺则用
 #                      WIKI_PAGES_REPO 原样（SSH 凭证由本机 ssh-agent 提供）。
 #   WIKI_PAGES_BACKUP  覆盖前是否在目标仓库备份当前分支为 <branch>-archive-<ts>（默认 1=备份）。
-#   WIKI_PAGES_DRY_RUN 设为 1 是演练：构建、比对都做，不备份、不 commit、不 push，站点留在 .temp/wiki-pages-rehearsed。
+#   WIKI_PAGES_DRY_RUN 1 是演练：构建、比对都做，不备份、不 commit、不 push，站点留在 .temp/wiki-pages-rehearsed。
+#                      0 是推送（默认），要跟 WIKI_PAGES_OUT_DIR 一起用。写成别的会停。
 #
 # 用法：
 #   WIKI_LIBRARY_DIR=<文章目录> WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh   # 演练
@@ -47,6 +49,7 @@ CONTENT_DIR="$REPO_ROOT/apps/negentropy-wiki/content"
 OUT_DIR="$REPO_ROOT/apps/negentropy-wiki/out"
 REHEARSED_DIR="$REPO_ROOT/.temp/wiki-pages-rehearsed"   # 演练过的站点。out/ 本地预览也会写，所以另存一份
 WORK_DIR="$REPO_ROOT/.temp/wiki-pages-repo"   # 目标仓库的本地工作副本（gitignored .temp/）
+BUILD_MARK="$OUT_DIR/.built-by-publish"   # 构建完放进 out/ 的标记。next build 会先整个删掉 out/，别人再构建一次它就没了
 LOG_FILE="$REPO_ROOT/.temp/wiki-pages-publish.log"   # 全流程日志（后端 spawn / 手动运行统一入口）
 LOCK_DIR="$REPO_ROOT/.temp/wiki-pages-publish.lock"  # 并发锁目录（mkdir 原子操作）
 mkdir -p "$(dirname "$LOG_FILE")"
@@ -75,7 +78,7 @@ if ! mkdir "$LOCK_DIR" 2>/dev/null; then
   mkdir "$LOCK_DIR"
 fi
 echo "$$" > "$LOCK_DIR/pid"
-trap 'rm -rf "$LOCK_DIR" 2>/dev/null || true' EXIT
+trap 'rm -rf "$LOCK_DIR" "$BUILD_MARK" 2>/dev/null || true' EXIT
 log "已获取发布锁（pid $$）→ $LOCK_DIR"
 
 # 目标在 GitHub 上时用 WIKI_PAGES_TOKEN（或 gh auth token）走 HTTPS；都没有就按 WIKI_PAGES_REPO 原样推（SSH）。
@@ -180,6 +183,16 @@ if [ -n "${WIKI_PAGES_REMOVED_OK:-}" ] && [ ! -f "$WIKI_PAGES_REMOVED_OK" ]; the
   exit 1
 fi
 
+case "$WIKI_PAGES_DRY_RUN" in
+  0 | 1) ;;
+  *) err "WIKI_PAGES_DRY_RUN 只能是 0 或 1，现在是：$WIKI_PAGES_DRY_RUN"; exit 1 ;;
+esac
+# 「发布」按钮也停在这里：它带着后端的环境，就算拿到了文章目录，也没有演练过的站点可推。
+if [ "$WIKI_PAGES_DRY_RUN" = "0" ] && [ -z "${WIKI_PAGES_OUT_DIR:-}" ]; then
+  err "没演练过的不能推，停止。先加上 WIKI_PAGES_DRY_RUN=1 演练，看过之后再推演练过的那一份：WIKI_PAGES_OUT_DIR='$REHEARSED_DIR'"
+  exit 1
+fi
+
 if [ -n "${WIKI_PAGES_OUT_DIR:-}" ]; then
   # 演练时看过哪一份，推的就是哪一份：不重新生成，也不重新构建。
   [ ! "$WIKI_PAGES_OUT_DIR" -ef "$OUT_DIR" ] \
@@ -202,8 +215,10 @@ else
   # ── Step 2: 构建静态产物 ──────────────────────────────────────────────────────
   log "Step 2/3 next build → out/（含 assets/ + pagefind/）"
   # 关掉遥测：Next.js 会为它在 HOME 里建一份配置文件。
-  (cd "$REPO_ROOT" && NEXT_TELEMETRY_DISABLED=1 pnpm --filter negentropy-wiki build) \
+  # 固定 WIKI_CONTENT_DIR：前端优先读它，终端里设过的话，构建出来的就不是刚检查过的 content/。
+  (cd "$REPO_ROOT" && NEXT_TELEMETRY_DISABLED=1 WIKI_CONTENT_DIR="$CONTENT_DIR" pnpm --filter negentropy-wiki build) \
     || { err "wiki 构建失败"; exit 1; }
+  touch "$BUILD_MARK"
 fi
 [ -f "$OUT_DIR/index.html" ] || { err "站点目录里没有 index.html：$OUT_DIR"; exit 1; }
 
@@ -224,11 +239,13 @@ _check_removed_pages
 rsync -a --delete \
   --exclude='.git/' \
   --exclude='CNAME' \
+  --exclude="/${BUILD_MARK##*/}" \
   "$OUT_DIR/" "$WORK_DIR/"
 
-# 本地预览也写 content/ 和 out/，先写 content/。所以拷完再看它变没变：没变，拷走的就是这次构建的。
-if [ -z "${WIKI_PAGES_OUT_DIR:-}" ] && [ "$(_content_stamp)" != "$content_stamp" ]; then
-  err "发布途中 content/ 被重新生成过（在跑本地预览？），这一份可能混进了草稿，停止。等它跑完再来一次"
+# 拷走的得是这次构建的，所以拷完再查。本地预览先重写 content/，再重建 out/；
+# cli.sh 的 build 和 restart 没带文章目录时只重建 out/，content/ 看不出变化，要看标记还在不在。
+if [ -z "${WIKI_PAGES_OUT_DIR:-}" ] && { [ "$(_content_stamp)" != "$content_stamp" ] || [ ! -f "$BUILD_MARK" ]; }; then
+  err "演练途中有别的构建重写了 content/ 或 out/（本地预览、cli.sh build 或 restart？），拷走的可能不是检查过的那一份，停止。等它跑完再来一次"
   exit 1
 fi
 

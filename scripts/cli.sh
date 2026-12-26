@@ -231,7 +231,7 @@ start_service() {
   _log_sink "$name" "$add_ts" < "$fifo" &
   # $! = `uv run`/node 进程；uv run 为同步包装器（随子进程退出并以子进程码退出），
   # 故服务崩溃 → 该 PID 退出 → is_running 即假，进程级活性检测有效。
-  # unset：后端会把自己的环境传给发布脚本。带着这两个变量起来，界面上点「发布」就会没演练直接推上线。
+  # unset：这两个只给手动发布用。后端会把自己的环境传给发布脚本，带着站点目录起来，界面上点「发布」就会把它推上线。
   (cd "$REPO_ROOT/$dir" && unset WIKI_LIBRARY_DIR WIKI_PAGES_OUT_DIR && exec $cmd) >> "$fifo" 2>&1 &
   echo $! > "$(pid_file "$name")"
   rm -f "$fifo"
