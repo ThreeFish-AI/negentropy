@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/publishing--user-flow/publishing--user-flow.json",
-    "sha256": "81ff95af6f605020570465a4c68e2150776fea932b3ab047a598ece85e8cbeba",
-    "bytes": 4247
+    "sha256": "3965d052e50ee61f92aad80e4cd08a37af8dcef49f360ac3dc34b4c4094e55e5",
+    "bytes": 4454
   },
   "artifact": {
     "path": "docs/assets/architecture/wiki/publishing--user-flow.html",
-    "sha256": "3aa9cf6e6c212e9fce6b47cae2b7c676d391aff7ecfe2c151e6403e528974d49",
-    "bytes": 1217575
+    "sha256": "641ced9e6ce22dc209a2e13385c02cc2748087c790642115cadaeee0f4943c9a",
+    "bytes": 1218168
   },
   "gates": {
     "validate": "pass",
@@ -28,7 +28,7 @@
     "truncated": false
   },
   "visualReview": "not-requested",
-  "durationMs": 6190,
+  "durationMs": 5880,
   "browserCheck": {
     "requested": true,
     "ran": true

@@ -78,8 +78,8 @@
       "lane": "dry",
       "icon": "eye",
       "type": "messagebus",
-      "label": "停下等人看",
-      "sublabel": "看效果，确认该删的"
+      "label": "另存一份，等人看",
+      "sublabel": ".temp/wiki-pages-rehearsed"
     },
     {
       "id": "again",
@@ -182,16 +182,16 @@
   "cards": [
     {
       "dot": "violet",
-      "title": "推的就是演练过的那一份",
+      "title": "推的就是另存的那一份",
       "items": [
-        "第二次给 WIKI_PAGES_OUT_DIR，跳过生成和构建，只再比一遍网址。"
+        "第二次用 WIKI_PAGES_OUT_DIR 指过去，跳过生成和构建，只再比一遍网址。不推 out/：本地预览也写那里。"
       ]
     },
     {
       "dot": "rose",
       "title": "网址要逐条对上",
       "items": [
-        "从线上消失的网址跟 WIKI_PAGES_REMOVED_OK 比，多一条少一条都停。"
+        "从线上消失的网址跟 WIKI_PAGES_REMOVED_OK 比，多一条少一条都停。该删的存成清单，再演练一次。"
       ]
     },
     {

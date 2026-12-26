@@ -136,7 +136,7 @@
       "id": "review-push",
       "from": "review",
       "to": "push",
-      "label": "确认清单",
+      "label": "都对得上",
       "variant": "emphasis"
     },
     {
@@ -170,6 +170,14 @@
       "role": "return"
     },
     {
+      "id": "review-rehearse",
+      "from": "review",
+      "to": "rehearse",
+      "label": "该删，带上清单",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
       "id": "site-rollback",
       "from": "site",
       "to": "rollback",
@@ -183,7 +191,8 @@
       "to": "push",
       "label": "当成站点再推",
       "variant": "dashed",
-      "role": "return"
+      "role": "return",
+      "labelSegment": 1
     }
   ],
   "cards": [

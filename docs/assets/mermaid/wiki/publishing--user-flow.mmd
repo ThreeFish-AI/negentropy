@@ -19,10 +19,11 @@ flowchart LR
     end
     edit -->|"docs/ 先提交推送"| rehearse
     rehearse -->|"列出网址"| review
-    review -->|"确认清单"| push
+    review -->|"都对得上"| push
     push -->|"自动备份旧站"| site
     site -->|"打开"| reader
     edit -->|"边写边看"| preview
     review -.->|"不对，回去改"| edit
+    review -.->|"该删，带上清单"| rehearse
     site -.->|"发错了"| rollback
     rollback -.->|"当成站点再推"| push
