@@ -1,0 +1,209 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Wiki 发布链路：文件这条能上线，数据库那条到不了站点",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/wiki/ops--publish-flows.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "database": {
+          "label": "内容存放处"
+        },
+        "backend": {
+          "label": "脚本与构建"
+        },
+        "cloud": {
+          "label": "线上"
+        },
+        "frontend": {
+          "label": "界面"
+        },
+        "security": {
+          "label": "到此为止"
+        },
+        "messagebus": {
+          "label": "CI 工作流"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "files",
+      "label": "从文件发布：能上线"
+    },
+    {
+      "id": "ui",
+      "label": "主站「发布」按钮：推不上线"
+    },
+    {
+      "id": "cloud",
+      "label": "CI 导出：到不了站点"
+    }
+  ],
+  "mainPath": [
+    "src",
+    "sync",
+    "build",
+    "pub",
+    "pages"
+  ],
+  "nodes": [
+    {
+      "id": "src",
+      "lane": "files",
+      "icon": "doc",
+      "type": "database",
+      "label": "文章目录 + docs/",
+      "sublabel": "都是文件"
+    },
+    {
+      "id": "sync",
+      "lane": "files",
+      "type": "backend",
+      "label": "生成 content/",
+      "sublabel": "sync-wiki-content.sh"
+    },
+    {
+      "id": "build",
+      "lane": "files",
+      "type": "backend",
+      "label": "构建 out/",
+      "sublabel": "next build · pagefind"
+    },
+    {
+      "id": "pub",
+      "lane": "files",
+      "type": "backend",
+      "label": "演练后推送",
+      "sublabel": "publish-wiki-pages.sh"
+    },
+    {
+      "id": "pages",
+      "lane": "files",
+      "type": "cloud",
+      "label": "GitHub Pages",
+      "sublabel": "threefish-ai.github.io"
+    },
+    {
+      "id": "btn",
+      "lane": "ui",
+      "type": "frontend",
+      "label": "「发布」按钮",
+      "sublabel": "/knowledge/wiki"
+    },
+    {
+      "id": "halt",
+      "lane": "ui",
+      "icon": "stop",
+      "type": "security",
+      "label": "脚本一上来就停",
+      "sublabel": "没有演练过的站点"
+    },
+    {
+      "id": "db",
+      "lane": "cloud",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "只改 Catalog 与版本"
+    },
+    {
+      "id": "ci",
+      "lane": "cloud",
+      "type": "messagebus",
+      "label": "CI 导出",
+      "sublabel": "wiki-content-export.yml"
+    },
+    {
+      "id": "lost",
+      "lane": "cloud",
+      "icon": "stop",
+      "type": "security",
+      "label": "不进仓库",
+      "sublabel": "content/ 被 gitignore"
+    }
+  ],
+  "edges": [
+    {
+      "id": "src-sync",
+      "from": "src",
+      "to": "sync",
+      "label": "检查后写入",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sync-build",
+      "from": "sync",
+      "to": "build",
+      "label": "只读 content/",
+      "variant": "emphasis"
+    },
+    {
+      "id": "build-pub",
+      "from": "build",
+      "to": "pub",
+      "label": "整份站点",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pub-pages",
+      "from": "pub",
+      "to": "pages",
+      "label": "备份后推送",
+      "variant": "emphasis"
+    },
+    {
+      "id": "btn-halt",
+      "from": "btn",
+      "to": "halt",
+      "label": "后台拉起脚本",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "btn-db",
+      "from": "btn",
+      "to": "db",
+      "label": "写库",
+      "variant": "default"
+    },
+    {
+      "id": "db-ci",
+      "from": "db",
+      "to": "ci",
+      "label": "读库",
+      "variant": "dashed",
+      "role": "async"
+    },
+    {
+      "id": "ci-lost",
+      "from": "ci",
+      "to": "lost",
+      "label": "提交为空",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "界面说成功，不代表上线了",
+      "items": [
+        "后端不等脚本的结果。真实结果在 .temp/wiki-pages-publish.log。"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "运行时零依赖",
+      "items": [
+        "访客打开的是静态文件，主站和数据库停了也不受影响。"
+      ]
+    }
+  ]
+}

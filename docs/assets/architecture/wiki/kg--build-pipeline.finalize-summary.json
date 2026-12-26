@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/kg--build-pipeline/kg--build-pipeline.json",
+    "sha256": "decd0435699af7ae191f8750b471a8540fe3fdfb510dbea5bc53aa6857bcbb3d",
+    "bytes": 4658
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/wiki/kg--build-pipeline.html",
+    "sha256": "91018053929f819638e9dc546868848bb2c26bbd6ac85f1d7576c8cbb5b90a6d",
+    "bytes": 1220883
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6437,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

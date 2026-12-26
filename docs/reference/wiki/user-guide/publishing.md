@@ -4,7 +4,7 @@ title: "Wiki 知识发布"
 ---
 # Wiki 知识发布
 
-Negentropy Wiki 是知识库的**对外发布窗口**，将知识库中整理好的内容以静态站点形式发布，供公众浏览。
+Negentropy Wiki 是**对外发布窗口**，把整理好的文章和本仓库的 `docs/` 以静态站点形式发布，供公众浏览。
 
 ### 8.1 站点概览
 
@@ -14,84 +14,71 @@ Negentropy Wiki 是知识库的**对外发布窗口**，将知识库中整理好
 
 ### 8.2 内容发布流程
 
-> 📦 **下游刷新机制**：wiki 纯静态化（`output: export`）后无运行时 ISR，内容上线需经
-> 「**导出 `content/` → `next build` 重建**」。发布入口已一体化为顶部粘性工具栏的单一
-> **「发布」** 按钮，并支持**双目标**：
->
-> - **测试环境**：重建本地 `negentropy-wiki`（`http://localhost:3092`）。
-> - **生产环境**：推送到 [`threefish-ai.github.io`](https://github.com/ThreeFish-AI/threefish-ai.github.io) `master` 分支，直接更新 [https://threefish-ai.github.io/](https://threefish-ai.github.io/)。
->
-> 重建 / 推送由后端在「发布」后 **fire-and-forget spawn** 承担；本地 `cli.sh restart` 亦内置相同闭环。
-> 完整部署拓扑见 [`deployment.md`](../deployment.md)。
+内容改在文件里，发布是在仓库根目录跑一条命令：先演练，看过效果，再把演练过的那一份推上线。站点内容有两个来源：
 
-![Wiki 发布用户流程：知识库（Corpus/Documents）经控制台「发布」选节点与目标后，由后端 fire-and-forget spawn 完成「导出 content/ → next build 重建 out/」，按目标分叉为测试环境（本地 :3092）与生产环境（threefish-ai.github.io master），两个站点最终均供用户浏览。](../../../assets/architecture/wiki/publishing--user-flow-dark.png)
+| 来源 | 线上位置 | 在哪里改 |
+| --- | --- | --- |
+| 文章目录（`WIKI_LIBRARY_DIR` 指向的目录，不在本仓库里） | `/<slug>/…`，`slug` 写在目录的 `_publication_.json` 里 | 直接改目录里的 `.md` 和 `assets/` |
+| 本仓库的 `docs/` | `/negentropy/…` | 照常改，提交并推送 |
+
+![Wiki 发布用户流程：在文章目录或 docs/ 里改内容，在本地 :3092 边写边看；docs/ 提交并推送后演练一次，核对新增和会消失的网址，不对就回去改，该删的存成清单、带上再演练一次；都对得上就推演练过的那一份，旧站自动备份，threefish-ai.github.io 数十秒后更新；发错了就把备份分支推回去。](../../../assets/architecture/wiki/publishing--user-flow-dark.png)
 
 > 图源（可 diff 文本）：[`publishing--user-flow.mmd`](../../../assets/mermaid/wiki/publishing--user-flow.mmd) · 交互版（下载到本地打开）：[`publishing--user-flow.html`](../../../assets/architecture/wiki/publishing--user-flow.html)
 
-#### 8.2.1 在控制台一步步发布（实操指南）
+命令、环境变量和会停下来的情况以 [`deployment.md` §3.5b](../deployment.md#35b-发布到-github-pages) 为准，这里只讲编辑要做的事。
 
-> 适用于已经在 `/knowledge/wiki` 编排好 Catalog 树，希望把已编排内容发布到 wiki 站点的运营/编辑同学。
-> UI 入口为「顶部粘性发布工具栏」——单一 **「发布」** 按钮承担「选节点同步 → 选目标发布」全流程，
-> 并支持在「测试环境 / 生产环境」间切换。
+#### 8.2.1 改内容
 
-##### 前置条件
+- **新增文章**：在文章目录里加一个 `.md`，front matter 至少写 `title`。文件名就是网址，用英文；全是中文的文件名会变成 `untitled`。完整格式见 [`deployment.md` §3.3](../deployment.md#33-文章目录的格式)。
+- **放图**：文章目录的图放进 `assets/`，正文里的图片地址写成 `/assets/a/b.png`。`docs/` 里的图照常用相对路径。说明和地址要写在一起，不支持把地址单列在文末的引用式写法。缺一张图发布就会停。
+- **排顺序**：文章写 `sidebar_position`，目录写 `_category_.json` 的 `position`，数字小的在前，没写的排最后。
+- **改文件名**等于旧网址消失、新网址出现，没有自动跳转，外面指向旧网址的链接会 404。只想换标题就改 `title`。
+- **知识图谱页**的数据是文章目录里的 `graph.json`，跟文章一起准备，发布时原样上线。
 
-| 项                       | 说明                                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Catalog 树               | 已在左栏完成层级编排，叶子节点已挂载文档（含已提取的 Markdown，否则同步会跳过未提取条目）                                                  |
-| 后端服务                 | `pnpm dev:negentropy`（默认 `:3292`，与 `WIKI_API_BASE` 一致）                                                                             |
-| 测试环境 wiki 站点       | `pnpm dev:wiki`（默认 `:3092`，与 `NEXT_PUBLIC_WIKI_SSG_BASE_URL` 一致）；发布后由后端 spawn 重建                                          |
-| 生产环境推送凭证（生产目标） | `gh auth token` 可用（对 `threefish-ai.github.io` 有写权限）即可零配置；或配置 `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__TOKEN=<PAT>`（详见 [deployment.md](../deployment.md)） |
+#### 8.2.2 发布步骤
 
-##### 第一次发布：从 0 到 1
+1. **本地看效果**（可跳过）：不拦没提交的草稿，适合边写边看。
 
-1. **进入页面**：浏览器打开 `/knowledge/wiki`（默认端口 `http://localhost:3091/knowledge/wiki`）。页面顶部出现 **「Wiki 发布」工具栏**，左栏是 Catalog 树，右栏是节点详情。
-2. **新建发布对象**：工具栏点 **「+ 新建」** → 在弹出的对话框填写：
-   - **名称**：例如 `工程 Wiki`
-   - **Slug**：站点 URL 前缀，例如 `engineering`（会自动从名称推导，可手动覆盖）
-   - **描述**（可选）：发布的目标受众与内容范围
-   - **主题**：`default` / `book` / `docs`
-3. **选择发布目标**：工具栏右侧的目标选择器默认 **「测试环境」**（本地 `:3092`）。需要上线公开站点时切到 **「生产环境」**。
-4. **触发发布**：工具栏点 **「发布」**（蓝色 primary 按钮）→ 在节点选择器勾选要发布的子树（可选多个，含子节点）→ 点 **「发布」** 确认。
-   - 同步阶段：toast 提示「同步成功：新增/保留 N 条」（⚠️ 全量覆盖：未选子树内的既有条目将被删除）。
-   - **生产目标**会额外弹出 **destructive 二次确认**（提示推送 `threefish-ai.github.io` master 不可逆），确认后才执行。
-   - 发布阶段：后端 fire-and-forget spawn 重建 / 推送；toast 提示「发布成功：vN（测试/生产环境，站点 …）」。
-5. **访问站点验证**：
-   - 测试环境：打开 `http://localhost:3092/${slug}`（重建完成片刻后见新内容）。
-   - 生产环境：等待 GitHub Pages 部署后打开 `https://threefish-ai.github.io/${slug}`。
+   ```bash
+   WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
+   pnpm --filter negentropy-wiki start      # http://localhost:3092
+   ```
 
-##### 日常增量发布（已有发布对象）
+2. **演练**：生成、构建、跟线上比对网址，但不推送。核对输出里「新增的网址」是不是你要发的那些。通过之后，这一份站点另存在 `.temp/wiki-pages-rehearsed/`，再去本地预览也不会动它。
 
-1. 在 Catalog 树修改节点内容（编辑文档、调整层级、增删节点）。
-2. 顶部工具栏从下拉中选中目标发布对象，选择「测试环境」或「生产环境」。
-3. 直接点 **「发布」** → 勾选子树 → 确认 —— 一键完成「同步 + 重建/推送」。
+   ```bash
+   WIKI_LIBRARY_DIR=<文章目录> WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh
+   ```
 
-> 重建 / 推送为 fire-and-forget：失败仅入后端日志，不回传前端。若发布后站点未见更新，查
-> `./scripts/cli.sh logs`（测试环境 wiki 日志）或 GitHub Actions（生产环境 pages 部署）。
+3. **核对会消失的网址**：删过文章或改过文件名时，演练会停下来逐条列出。确认都该删，就把这些行存成一个文件，加上 `WIKI_PAGES_REMOVED_OK=<清单文件>` 再演练一次；不该删的先把文章放回去再演练。
+4. **推上线**：推的就是演练时看过的那一份，不会重新构建。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。
 
-##### 取消发布与回滚
+   ```bash
+   WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文件> ./scripts/publish-wiki-pages.sh
+   ```
 
-| 场景                             | 操作                                                                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 临时下线 Publication（保留草稿） | 工具栏点 **「取消发布」**（仅 published 态出现）→ 确认后版本回退为草稿，访客 404                                                               |
-| 删除整个 Publication（不可逆）   | 工具栏点 **「删除」** → 二次确认后，发布对象及历史版本一并清除                                                                                  |
-| 误发布想回到上一版本             | 当前不提供「版本回滚」UI；按 [运维指引 §12.3 WikiPublication 多版本与回退](../ops.md#123-wikipublication-多版本与回退) 手动恢复 `ARCHIVED` 版本 |
+5. **上线后看一眼**：数十秒后打开 <https://threefish-ai.github.io/>，点开这次改过的文章。
 
-##### 配置说明（环境变量）
+#### 8.2.3 下线与回滚
 
-| 变量                                              | 作用范围        | 默认值                          | 说明                                                                 |
-| ------------------------------------------------- | --------------- | ------------------------------- | -------------------------------------------------------------------- |
-| `NEXT_PUBLIC_WIKI_SSG_BASE_URL`                   | 前端 ui         | `http://localhost:3092`         | 工具栏 Pipeline 轮询 `/api/content-status` 做新鲜度验证（测试环境）  |
-| `WIKI_API_BASE`                                   | 站点 wiki       | `http://localhost:3292`         | SSG 端的后端 API 反向代理目标                                        |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__TOKEN`          | 后端 negentropy | （未配置时回退 `gh auth token`）| 生产目标 HTTPS 推送 GitHub PAT；透传 `publish-wiki-pages.sh`         |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__REPO`           | 后端 negentropy | `threefish-ai.github.io.git`    | 生产目标 Pages 仓库（可覆盖）                                        |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__BRANCH`         | 后端 negentropy | `master`                        | 生产目标 Pages 分支                                                  |
+| 场景 | 操作 |
+| --- | --- |
+| 下线一篇文章 | 从文章目录删掉，按 8.2.2 发布，把它的网址写进确认清单 |
+| 某篇 `docs/` 文章先不发 | 把文件名加进 `NE_KNOWLEDGE_WIKI_DOCS_SYNC__EXCLUDE_SUFFIXES`，默认排除的几项要一起写上，见 [`deployment.md` §4.2](../deployment.md#42-docs-收录哪些文章) |
+| 发错了，想回到上一版 | 每次推送前旧站都会备份到 `master-archive-<时间戳>` 分支，推回去的命令见 [`deployment.md` §3.6](../deployment.md#36-内容刷新语义) |
 
-##### 常见问题（FAQ）
+#### 8.2.4 主站的「发布」按钮推不上线
 
-- **「发布」后首页持续显示「暂无已发布的 Wiki」** → 多为重建 / 推送未完成或失败。测试环境查 `cli.sh logs`；生产环境查 GitHub Actions。详见 [运维指引 §8 故障排除](../ops.md#8-故障排除)。
-- **生产目标发布未生效** → 确认 `gh auth token` 对 `threefish-ai.github.io` 有写权限；或配置 `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__TOKEN`。
-- **看不到「+ 新建」按钮** → 检查 Catalog 是否已加载（`catalogId` 非空）；后端 `/knowledge/catalogs/singleton` 是否返回正常。
+`/knowledge/wiki` 里的 Catalog 编排、「发布」「取消发布」「删除」都只改主站数据库，线上站点和本地站点都不变：
+
+- 点「发布」后，界面会提示「发布成功：vN」和「已触发生产发布（GitHub Pages），内容通常在数分钟内上线」。实际上后台脚本要指明推哪一份站点才肯推，按钮没有指明，脚本一上来就停了（见 [`deployment.md` §3.7](../deployment.md#37-主站发布按钮和-ci-工作流推不上线)）。要看它停在哪，生产环境查 `.temp/wiki-pages-publish.log`，测试环境查 `.temp/wiki-local-rebuild.log`。
+- 点「取消发布」时，弹窗说「访客将无法继续访问」。线上的文章其实还在，要下线按 8.2.3 操作。
+
+#### 8.2.5 常见问题
+
+- **发布停下来了**：报错会写明是哪个文件、哪张图或哪个网址，处理办法见 [`deployment.md` §3.5b](../deployment.md#35b-发布到-github-pages) 的六种情况。
+- **提示没有推送权限**：跑一次 `gh auth login`，确认账号对 `threefish-ai.github.io` 有写权限。
+- **推送成功但页面没变**：先等一分钟，再看目标仓库的 Pages 部署记录。其余现象见 [`deployment.md` §5](../deployment.md#5-验证与故障排除)。
 
 ### 8.3 主题与深色模式
 
@@ -103,7 +90,6 @@ Wiki 已采用**纯静态导出**（`output: export`）模式：
 
 - 构建期预渲染所有页面（`next build` → `out/`，含 Pagefind 搜索索引）
 - 运行时**无 Node 服务端、无后端、无数据库依赖**
-- 内容更新 = **重建**（ISR 已退役）；支持 Docker 独立部署或任意静态托管
+- 内容更新 = **重建**；支持 Docker 独立部署或任意静态托管
 
-> 独立部署与「本地主站内容 → 远程 wiki」同步的完整 step-by-step，请参阅
-> [Wiki 独立部署与内容同步指引](../deployment.md)；综合运维见 [Wiki 运维指引](../ops.md)。
+> 部署、内容生成与发布的完整步骤见 [Wiki 独立部署与内容同步指引](../deployment.md)，综合运维见 [Wiki 运维指引](../ops.md)。

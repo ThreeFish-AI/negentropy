@@ -3,10 +3,9 @@
 # =============================================================================
 # 构建 Next.js `output: export` 产物（out/），用 static-web-server 托管。
 # 运行时**无 Node 进程、无后端、无数据库依赖** —— 纯静态站点，可由任意静态托管
-# 替换。镜像仅含 `content.fixture/` 构建兜底；真实内容由主站 publish 经
-# `scripts/publish-wiki-pages.sh` 推 GitHub Pages / 本地预览（见
-# docs/reference/wiki/deployment.md §3.5b），**不进镜像**。构建期只读本地文件，
-# 运行期产物为静态 HTML。
+# 替换。CI 构建的镜像仅含 `content.fixture/` 样例内容（`content/` 不入 git）；要带
+# 真实内容，先在本地跑 `scripts/sync-wiki-content.sh` 再构建（见
+# docs/reference/wiki/deployment.md §3.4）。构建期只读本地文件，运行期产物为静态 HTML。
 #
 # 与 docker/frontend/Dockerfile（ui 专用，standalone + node 运行时）解耦。
 # =============================================================================
@@ -38,7 +37,7 @@ FROM deps AS builder
 
 WORKDIR /app
 
-# 复制 wiki 源码（含 content.fixture/ 兜底；若 content/ 真实导出物存在则一并带入，
+# 复制 wiki 源码（含 content.fixture/ 兜底；若本地已生成 content/ 则一并带入，
 # 由 content-source.ts 三级解析优先选用 content/，否则回退 content.fixture/）
 COPY apps/negentropy-wiki/ ./apps/negentropy-wiki/
 

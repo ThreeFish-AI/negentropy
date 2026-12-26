@@ -4,31 +4,29 @@ title: "Negentropy Wiki 独立部署与内容同步指引"
 ---
 # Negentropy Wiki 独立部署与内容同步指引
 
-> **适用对象**：负责把 `negentropy-wiki` 部署到远程环境、并把主站 Catalog 内容发布上去的工程师 / 运营。
+> **适用对象**：部署 `negentropy-wiki`、把内容发到线上的工程师与运营。
 >
-> **一句话**：wiki 是**纯静态站点**（`output: export`），运行时无 Node/后端/数据库；内容来自仓库内 [`content/`](https://github.com/ThreeFish-AI/negentropy/tree/master/apps/negentropy-wiki) 静态内容包，**任何已发布内容都必须先「导出」到 `content/`、再「重建」才能上线**。
+> **一句话**：站点是纯静态的（`output: export`），内容全部来自文件，也就是一个文章目录加本仓库的 `docs/`。改完文件要重新生成 [`content/`](https://github.com/ThreeFish-AI/negentropy/tree/master/apps/negentropy-wiki)、重新构建、再推送才会上线。整条链路不连数据库，也不需要装后端。
 >
-> **相关文档**：[Wiki 运维指引](./ops.md) · [Wiki 知识发布（UI 操作）](./user-guide/publishing.md) · [Docker 发布流水线](../../concepts/design/docker-release-pipeline.md) · [Wiki README](../../../apps/negentropy-wiki/README.md)
+> **相关文档**：[Wiki 运维指引](./ops.md) · [Wiki 知识发布](./user-guide/publishing.md) · [Docker 发布流水线](../../concepts/design/docker-release-pipeline.md) · [Wiki README](../../../apps/negentropy-wiki/README.md)
 
 ---
 
 ## 1. 架构前提
 
-`negentropy-wiki` 在 [#931](https://github.com/ThreeFish-AI/negentropy/pull/931) 完成纯静态解耦：
-
 - **运行时零依赖**：无 Node 服务端、无后端 API 调用、无数据库访问。产物是纯静态 HTML/CSS/JS（`apps/negentropy-wiki/out/`），可由任意静态托管（nginx / static-web-server / CDN / GitHub Pages）提供服务。
-- **内容来自「内容根」**：构建期 `next build` 读取内容根的静态内容包烘焙为静态 HTML；运行时不再回源任何后端。内容根三级解析（`content-source.ts` 的 `resolveContentDir`）：
-  - `WIKI_CONTENT_DIR`（显式覆盖）> `content/`（真实导出落点，**整体 gitignored**，存在 `index.json` 时采用）> [`content.fixture/`](../../../apps/negentropy-wiki/content.fixture/)（仓库内开发种子 fixture，**入 git**，构建兜底）。
-  - 真实导出内容**环境相关、不入 git**；fixture 与真实物理隔离——导出工具覆盖式 `_reset` 只动 `content/`，不波及 `content.fixture/`。schema 见 [`content.fixture/README.md`](../../../apps/negentropy-wiki/content.fixture/README.md)。
-- **关键不变量**：**内容更新 = 重建**。ISR 已退役——不存在「运行时 5 分钟自动刷新」。要让新发布的内容上线，必须重新导出 `content/` 并重建站点（Docker 镜像或静态产物）。
+- **构建时只读「内容根」**：`next build` 读取内容根里的静态内容包，烘焙成静态 HTML。内容根按三级顺序解析（`content-source.ts` 的 `resolveContentDir`）：
+  - `WIKI_CONTENT_DIR`（显式指定）> `content/`（生成脚本写到这里，**整体 gitignored**，存在 `index.json` 时采用）> [`content.fixture/`](../../../apps/negentropy-wiki/content.fixture/)（仓库内的样例内容，**入 git**，兜底用）。
+  - 生成脚本只覆盖 `content/`，不碰 `content.fixture/`。发布脚本构建时也固定读 `content/`，不认终端里设过的 `WIKI_CONTENT_DIR`。内容包的 schema 见 [`content.fixture/README.md`](../../../apps/negentropy-wiki/content.fixture/README.md)。
+- **内容更新 = 重建**：没有运行时刷新。改了文章或 `docs/`，要重新生成 `content/` 并重新构建才会上线。
 
-### 1.1 数据流（发布 → 上线）
+### 1.1 数据流（文件 → 上线）
 
-![Wiki 生产拓扑：主站「同步并发布」经 wiki_service.publish(target) 入库 PostgreSQL，导出 export_wiki_content.py 烘焙图片写入 content/ 内容包，next build（output:export）产出纯静态 out/，再由 publish-wiki-pages.sh rsync+push 到 GitHub Pages 仓库 threefish-ai.github.io 服务公网访客，本地则经 build-wiki-local.sh 以 serve out :3092 提供测试出口——运行时零后端依赖。](../../assets/architecture/wiki/deployment--production-topology-dark.png)
+![Wiki 生产拓扑：文章目录（WIKI_LIBRARY_DIR）和本仓库 docs/ 由 sync-wiki-content.sh 检查后生成 content/ 内容包，next build 加 pagefind 构建出纯静态的 out/，再从三个出口上线：publish-wiki-pages.sh 推到 GitHub Pages 供公网访客访问，本地 serve 在 :3092 预览，或打进 Docker 镜像、传到自己的静态托管。整条链路不连数据库、不装后端。](../../assets/architecture/wiki/deployment--production-topology-dark.png)
 
 > 图源（可 diff 文本）：[`deployment--production-topology.mmd`](../../assets/mermaid/wiki/deployment--production-topology.mmd) · 交互版（下载到本地打开）：[`deployment--production-topology.html`](../../assets/architecture/wiki/deployment--production-topology.html)
 
-> **边界**：导出动作由主站职责承担（合法持有 DB 访问），产出静态文件；wiki 端构建/运行时**不直接或间接依赖主站数据库**。内容包即「发布边界」。
+> **边界**：`content/` 是发布边界。前面的生成脚本只读文件，后面的 wiki 构建和运行只认 `content/`，两边都不知道数据库的存在。
 
 ---
 
@@ -40,12 +38,8 @@ title: "Negentropy Wiki 独立部署与内容同步指引"
 | --- | --- | --- |
 | 静态产物 | `apps/negentropy-wiki/out/` | `next build`（`output: export`）输出，含全部预渲染 HTML |
 | 搜索索引 | `out/pagefind/` | `postbuild`（`pagefind --site out`）生成，**必须随 `out/` 一起部署**，否则全文搜索失效 |
-| 真实内容（构建输入） | `apps/negentropy-wiki/content/` | 真实导出落点，**整体 gitignored**；由 `sync-wiki-content.sh` / CI 写入 |
+| 真实内容（构建输入） | `apps/negentropy-wiki/content/` | 由 `sync-wiki-content.sh` 生成，**整体 gitignored** |
 | fixture（构建兜底） | `apps/negentropy-wiki/content.fixture/` | 开发种子，**入 git**；`content/` 缺失时构建自动回退（见 [§1 内容根解析](#1-架构前提)） |
-
-> **内容根三级解析**（`content-source.ts` 的 `resolveContentDir`）：`WIKI_CONTENT_DIR` >
-> `content/`（存在 `index.json` 时）> `content.fixture/`。即有真实导出用真实、否则回退 fixture，
-> 二者物理隔离——导出工具覆盖式 `_reset` 只动 `content/`，不波及 fixture。
 
 构建命令（仓库根目录）：
 
@@ -58,7 +52,7 @@ pnpm --filter negentropy-wiki build      # next build（export）+ postbuild pag
 
 独立 Dockerfile：[`docker/wiki/Dockerfile`](../../../docker/wiki/Dockerfile)（多阶段：deps → builder 产出 `out/` → runtime 用 `static-web-server` 托管，**无 Node 运行时**）。
 
-**① 本地构建镜像**
+**① 本地构建镜像**（要带真实内容，先按 [§3.4](#34-手动快照部署镜像或自己的静态托管) 生成 `content/`）
 
 ```bash
 # 仓库根目录；<tag> 例如 latest / 日期 / commit
@@ -92,7 +86,7 @@ docker compose -f docker/docker-compose.wiki.yml up -d --build
 | 健康检查 | HTTP `GET /` 返回 200 |
 | 重启策略 | `unless-stopped` |
 
-**镜像发布通道（CI）**：`reusable-negentropy-docker.yml` 在 release 流水线构建并推送多架构镜像到 `docker.io/threefishai/negentropy-wiki`。详见 [Docker 发布流水线](../../concepts/design/docker-release-pipeline.md)。发布后任意远程主机可直接 `docker pull threefishai/negentropy-wiki:<tag>`。
+**镜像发布通道（CI）**：`reusable-negentropy-docker.yml` 在 release 流水线构建并推送多架构镜像到 `docker.io/threefishai/negentropy-wiki`。详见 [Docker 发布流水线](../../concepts/design/docker-release-pipeline.md)。CI 从仓库检出构建，而 `content/` 不入 git，所以这个镜像里只有 `content.fixture/` 的样例内容。
 
 ### 2.3 方式 B：通用静态托管（直接托管 `out/`）
 
@@ -133,7 +127,7 @@ server {
 
 **③ CDN / 对象存储**（Cloudflare / CloudFront / OSS）：上传 `out/` **全量**（务必包含 `out/pagefind/`）。设置默认根对象为 `index.html`。
 
-**④ GitHub Pages**：把 `out/` 推到 `gh-pages` 分支（或用 [peaceiris/actions-gh-pages](https://github.com/peaceiris/actions-gh-pages)）。**注意 base path**：若部署在子路径（`user.github.io/repo/`），需在 `next.config.ts` 配 `basePath` 后重新构建。
+**④ GitHub Pages**（本项目的线上站点走 [§3.5b](#35b-发布到-github-pages)，这里说的是部署到别的仓库）：把 `out/` 推到 `gh-pages` 分支（或用 [peaceiris/actions-gh-pages](https://github.com/peaceiris/actions-gh-pages)）。**注意 base path**：若部署在子路径（`user.github.io/repo/`），需在 `next.config.ts` 配 `basePath` 后重新构建。
 
 ### 2.4 反向代理 / HTTPS（可选）
 
@@ -154,233 +148,231 @@ server {
 
 ### 3.1 原理
 
-wiki 只读 `content/`。**任何已发布内容必须经两步才能上线**：
+wiki 构建时只读 `content/`，内容上线要两步：
 
-1. **导出**：从主站 DB 把已发布 publication 序列化为 `content/` 静态内容包（`WikiExportService` + `export_wiki_content.py`）。
-2. **重建**：`next build` 把 `content/` 烘焙进 `out/`（并据此构建 Docker 镜像或上传静态产物）。
+1. **生成**：[`sync-wiki-content.sh`](../../../scripts/sync-wiki-content.sh) 调 [`export_wiki_files.py`](../../../apps/negentropy/scripts/export_wiki_files.py)，把文章目录和 `docs/` 写成 `content/`。文章目录发到 `/<slug>/…`（`slug` 写在目录里），`docs/` 发到 `/negentropy/…`。
+2. **构建**：`next build` 把 `content/` 烘焙进 `out/`，`pagefind` 建搜索索引。之后推到 GitHub Pages，或者打进镜像。
 
-> 这两步分别由 [`sync-wiki-content.sh`](../../../scripts/sync-wiki-content.sh)（本地）/ [`wiki-content-export.yml`](../../../.github/workflows/wiki-content-export.yml)（CI）+ 构建/部署流水线承担。
+生成脚本自己的几个小依赖写在脚本头里，版本锁在 `export_wiki_files.py.lock`，由 `uv` 在第一次跑时下载，不需要后端的 `.venv`。检查没通过时直接停，上一次生成的 `content/` 原样不动。
 
 ### 3.2 路径选型矩阵
 
-| 场景 | 推荐路径 | 触发 | 详见 |
-| --- | --- | --- | --- |
-| **本地主站 → 远程 wiki**（一次性/快照） | **手动快照部署** | 人工 | [§3.3](#33-路径-a重点手动快照部署--本地主站--远程-wiki) |
-| 主站 DB 在 CI 可达 + publish 自动化 | CI 自动 | publish webhook | [§3.4](#34-路径-bci-自动publish-触发) |
-| 本地开发联调（本地 wiki） | 本地刷新 | `cli.sh restart` | [§3.5](#35-路径-c本地开发同步) / [README](../../../apps/negentropy-wiki/README.md) |
+| 要做的事 | 走哪条 | 详见 |
+| --- | --- | --- |
+| 发布到线上 `threefish-ai.github.io` | `publish-wiki-pages.sh`：先演练，再推演练过的那一份 | [§3.5b](#35b-发布到-github-pages) |
+| 在本机看效果 | `build-wiki-local.sh` | [§3.5](#35-本地预览) |
+| 打成镜像，或传到自己的静态托管 | `sync-wiki-content.sh` + 自己构建 | [§3.4](#34-手动快照部署镜像或自己的静态托管) |
 
-### 3.3 路径 A（重点）：手动快照部署 —— 本地主站 → 远程 wiki
+### 3.3 文章目录的格式
 
-> 最适合「我在本地主站编排好 Catalog 并发布，想把这份内容部署到一台远程 wiki」的场景。本质：**把本地 DB 的已发布内容烘焙进 Docker 镜像，推到 registry，远程拉取运行**。
+`WIKI_LIBRARY_DIR` 指向的目录在仓库之外，仓库只认下面这个格式：
 
-**前置**：本地已能跑通主站（postgres + backend），且至少有一个 `status=published` 的 Wiki publication。
-
-**Step 1 — 本地发布**：浏览器打开主站 `/knowledge/wiki`，编排 Catalog 树后点「**同步并发布**」（UI 操作详见 [Wiki 知识发布](./user-guide/publishing.md)）。发布成功后内容写入本地 DB。
-
-**Step 2 — 导出本地 DB → `content/`**：
-
-```bash
-# 仓库根目录；自动连本地 DB（NE_DB_URL 或默认 localhost:5432/negentropy），
-# 把已发布内容导出到 apps/negentropy-wiki/content/
-./scripts/sync-wiki-content.sh
+```text
+<文章目录>/
+├── _publication_.json      必须有：名称、网址前缀、版本
+├── graph.json              必须有：知识图谱页的数据
+├── assets/                 图片，原样上线到 /assets/…
+└── paper/
+    ├── _category_.json     可选：目录的显示名和序号
+    └── attention.md        上线后是 /<slug>/paper/attention/
 ```
 
-等价手动命令（便于排错）：
+**`_publication_.json`** 必填 `id`（UUID）、`name`、`slug`、`version`，可选 `description`、`published_at`、`theme`（前端目前不读）。`slug` 是网址前缀，只能用小写字母、数字、点和连字符。
+
+**`graph.json`** 的结构见 [`wiki-graph-types.ts`](../../../apps/negentropy-wiki/src/lib/wiki-graph-types.ts) 的 `WikiGraphResponse`。缺了它会停，因为前端遇到缺文件只会显示「暂未构建知识图谱」，不报错。确实没有图谱时放一行 `{"status": "no_kg"}`。
+
+**`_category_.json`** 的 `label`、`position`、`description` 都可选，不写 `label` 就显示目录名；`description` 同样只有第一级目录用得到。
+
+**文章**是带 front matter 的 `.md`，正文不能是空的：
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `title` | 是 | 页面标题。含冒号时要加引号，否则整段 front matter 解析失败，会按「没有 title」停下 |
+| `sidebar_position` | 否 | 数字，可以是小数 |
+| `id` | 否 | UUID；不写就按路径算，文件改名后会变 |
+| `document_id` | 否 | 来源文档的 id；不写就按路径算 |
+| `description` | 否 | 首页卡片上的描述，只有根下第一级的文章用得到 |
+| `author_name`、`author_url`、`source_url`、`published_at` | 否 | 文章页上方的作者、来源和日期 |
+| `source_file` | 否 | 原始文件名；不写就用 `.md` 的文件名 |
+
+- **网址**由目录名和文件名决定：转小写，空格和下划线变连字符，剩下的只保留 `a-z`、`0-9`、点和连字符。整个名字都是中文会变成 `untitled`，所以文件名用英文；中文标题写在 `title` 里。
+- **排序**：同一级的文章和目录按 `sidebar_position` / `position` 从小到大，没写的排最后，一样大的按文件名自然序（`2-` 在 `10-` 前面）。
+- **图片**放在根下的 `assets/`，正文里的图片地址写成站内地址 `/assets/a/b.png`，不支持相对路径。地址里有空格或括号时用尖括号包起来，写成 `</assets/a/图 1.png>`。只支持行内写法（说明和地址写在一起）和 `<img>` 标签。引用式写法（正文写 `![说明][图1]`，地址单列在文末）查不了缺图，见到就停，`docs/` 里的文章也一样。
+- **忽略**点开头的文件和目录（`assets/` 里的也一样）、不是 `.md` 的文件；没有文章的目录不进导航。
+
+### 3.4 手动快照部署（镜像或自己的静态托管）
 
 ```bash
-cd apps/negentropy
-NE_SVC_ARTIFACT_BACKEND=inmemory uv run python scripts/export_wiki_content.py \
-  --out ../negentropy-wiki/content
-```
-
-校验导出结果：
-
-```bash
-cat apps/negentropy-wiki/content/publications.json | python3 -m json.tool
-# 期望：items 含你刚发布的 publication，entries_count > 0
-```
-
-> `sync-wiki-content.sh` 自动把 `NE_SVC_ARTIFACT_BACKEND` 置 `inmemory`，以容忍用户级 `~/.negentropy/config.yaml` 中可能与本分支枚举（`inmemory|gcs`）不符的取值。本地生成的 `content/` 是环境相关数据，**请勿提交**（仓库保留 fixture 种子）。
-
-**Step 3 — 构建含内容的镜像**（`content/` 在构建期烘焙进 `out/`）：
-
-```bash
+# 仓库根目录：先生成 content/，再构建镜像
+WIKI_LIBRARY_DIR=<文章目录> ./scripts/sync-wiki-content.sh
 docker build -f docker/wiki/Dockerfile -t threefishai/negentropy-wiki:<tag> .
-```
+docker push threefishai/negentropy-wiki:<tag>      # 首次要先 docker login
 
-**Step 4 — 推送 registry**：
-
-```bash
-docker login                           # 首次需登录 Docker Hub（或私有 registry）
-docker push threefishai/negentropy-wiki:<tag>
-```
-
-**Step 5 — 远程拉取运行**（在远程主机）：
-
-```bash
-docker pull threefishai/negentropy-wiki:<tag>
+# 远程主机：拉取运行，再确认能打开
 docker run -d --name negentropy-wiki -p 80:80 --restart unless-stopped \
   threefishai/negentropy-wiki:<tag>
-# 或：docker compose -f docker/docker-compose.wiki.yml up -d   （需把 NEGENTROPY_IMAGE_TAG 设为 <tag>）
+curl -s -o /dev/null -w "%{http_code}\n" http://<远程主机>/<slug>/   # 期望 200
 ```
 
-**Step 6 — 验证**：
+先后顺序不能反。Dockerfile 里没有生成这一步：构建时仓库里有 `content/` 就带进去，没有就退回 `content.fixture/`，出来的镜像只有样例内容。
+
+不用 Docker 时，把 `docker build` 换成 `pnpm --filter negentropy-wiki build`，再把 `apps/negentropy-wiki/out/` 整个传上去（见 [§2.3](#23-方式-b通用静态托管直接托管-out)）。
+
+`sync-wiki-content.sh` 单独跑时只做内容本身的检查（图片、必填字段、空正文、`id` 和网址撞车），不查 `docs/` 和图有没有提交，也不跟线上比对网址。
+
+### 3.5 本地预览
 
 ```bash
-curl -s https://<remote>/ | grep -o "<publication 名称>"
-curl -s -o /dev/null -w "%{http_code}\n" https://<remote>/<pubSlug>/   # 期望 200
+WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
+pnpm --filter negentropy-wiki start      # http://localhost:3092
 ```
 
-**变体：静态托管**（不走 Docker）：Step 3 换成 `pnpm --filter negentropy-wiki build`，把 `apps/negentropy-wiki/out/` 上传到远程 nginx/CDN（见 [§2.3](#23-方式-b通用静态托管直接托管-out)）。
+[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。演练也用这两个目录：演练还没跑完时，别预览，也别跑 `cli.sh` 的 `build` 和 `restart`。它们会重写 `out/`，那次演练会停下来，要重跑。
 
-### 3.4 路径 B：CI 自动（publish 触发）
+`./scripts/cli.sh restart` 也会生成并重建 wiki，再把主站一起重启。没设 `WIKI_LIBRARY_DIR` 时它只打一条 WARN，沿用上一次的 `content/`。这个变量只用来生成内容，不会传给它启动的后端。
 
-主站 DB 在 CI 可达时，可配置「publish 自动导出 + 提交 + 重建」闭环。
+### 3.5b 发布到 GitHub Pages
 
-**① 配置后端**（[`WikiRedeploySettings`](../../../apps/negentropy/src/negentropy/config/knowledge.py) env）：
+[`publish-wiki-pages.sh`](../../../scripts/publish-wiki-pages.sh) 把站点推到 [`threefish-ai.github.io`](https://github.com/ThreeFish-AI/threefish-ai.github.io) 的 `master`，数十秒后 <https://threefish-ai.github.io/> 更新。
 
-| 环境变量 | 值 |
-| --- | --- |
-| `NE_KNOWLEDGE_WIKI_REDEPLOY__URL` | `https://api.github.com/repos/<owner>/<repo>/dispatches` |
-| `NE_KNOWLEDGE_WIKI_REDEPLOY__TOKEN` | PAT（需 `repo` + `workflow` 权限） |
-| `NE_KNOWLEDGE_WIKI_REDEPLOY__EVENT_TYPE` | `wiki_content_export` |
-
-**② 配置仓库 Secrets**（GitHub Settings → Secrets）：`NE_DB_URL`（主站 DB 只读连接串）、`WIKI_CONTENT_BOT_TOKEN`（有 push 权限的 PAT）。
-
-**③ 流程**：主站 publish → 后端 `trigger_wiki_redeploy`（WARN-only，不阻塞发布）→ GitHub `repository_dispatch` → [`wiki-content-export.yml`](../../../.github/workflows/wiki-content-export.yml) 导出 `content/` 并提交 → push 触发 wiki 重建校验。
-
-> ⚠️ **重要限制（如实说明）**：`content/` 提交后，**wiki 镜像的重建当前并非全自动**——需要 release 流水线发版，或手动 dispatch `reusable-negentropy-docker.yml` 重建 `negentropy-wiki` 镜像（workflow 注释已标注「按需扩展」）。即：自动闭环目前覆盖到「内容进仓库」，镜像重发布仍需一次手动/发版动作。
-
-### 3.5 路径 C：本地开发同步
-
-本地开发联调（本地 wiki + 本地主站），`cli.sh restart` 已内置「导出 → 重建」：
-
-```bash
-./scripts/cli.sh restart   # 自动 sync-wiki-content.sh + pnpm build
-```
-
-> 在 `/knowledge/wiki` 选择**「测试环境」**目标「发布」时，后端会 fire-and-forget spawn
-> [`scripts/build-wiki-local.sh`](../../../scripts/build-wiki-local.sh)（复用
-> [`sync-wiki-content.sh`](../../../scripts/sync-wiki-content.sh) + `next build`），
-> 等价于上述本地刷新的「导出 + 重建」步骤——无需手动 `cli.sh restart` 即可在 `:3092` 看到新内容。
-
-> 本路径（`sync-wiki-content.sh`）默认 `bake_assets=true`：图片烘焙为 `content/assets/` 自包含静态文件（与 §3.5b Pages 路径一致），经 wiki `prebuild`/`predev` 钩子（[`sync-assets.mjs`](../../../apps/negentropy-wiki/scripts/sync-assets.mjs)）同步进 `public/assets/` → `out/assets/`，`pnpm dev` / `serve out` 均可直接显示，无需主站运行时供图。
-
-详见 [Wiki README · 本地刷新](../../../apps/negentropy-wiki/README.md)。
-
-### 3.5b 路径 D：发布到 GitHub Pages（本地主站 → threefish-ai.github.io）
-
-**适用**：主站**纯本地**（DB 不公网暴露），希望在 `/knowledge/wiki` 选择**「生产环境」**目标「发布」后**自动**把站点上线到独立的 GitHub Pages 仓库（如 `threefish-ai.github.io`）。
-
-**为什么不是云端 CI**：`wiki-content-export.yml`（§3.4）在 GitHub 云端 runner 跑，需 `NE_DB_URL` 连主站 DB——本地 DB 云端连不上。故由**后端在 publish 后后台 spawn 本地脚本**完成「导出 → 构建 → 推 Pages」，全程在本地。
-
-> 入口：`publish(target=production)` → spawn `publish-wiki-pages.sh`（与「测试环境」目标的
-> `build-wiki-local.sh` 共享「导出 + 构建」前两步，生产目标额外 rsync + git push）。
-> 显式目标即授权——不再依赖 `ENABLED` 开关（该开关保留为遗留自动发布兼容）。
-
-**图片自包含**：本路径用 `bake_assets=true` 把图片字节烘焙进 `content/assets/`，经 wiki `prebuild` 钩子（[`sync-assets.mjs`](../../../apps/negentropy-wiki/scripts/sync-assets.mjs)）同步到 `public/assets/`、`next build` 复制进 `out/assets/`（见 [§4.4](#44-图片烘焙-bake_assets)），站点**零主站运行时依赖**——即使主站不公网可达，公网 Pages 上图片照常显示。
-
-![本地主站在 UI 选「生产环境」发布后，wiki_service.publish 以 fire-and-forget spawn publish-wiki-pages.sh，本地完成导出（烘焙图片）与 next build，再 rsync --delete + push 推到 threefish-ai.github.io master 分支，由 GitHub Pages 上线供访客访问。](../../assets/architecture/wiki/deployment--local-build-dark.png)
+![发布到 GitHub Pages 分两次跑。第一次是演练：检查文章目录、docs/ 和每一张图，生成 content/，构建 out/，跟线上仓库逐条比对网址，都对得上就另存一份到 .temp/wiki-pages-rehearsed，停下等人看。第二次用 WIKI_PAGES_OUT_DIR 指过去，推另存的那一份：不重新生成和构建，再比一遍网址，备份旧站后 rsync 覆盖并推送 master，由 GitHub Pages 上线。内容不对或网址对不上，都停在推送之前。](../../assets/architecture/wiki/deployment--local-build-dark.png)
 
 > 图源（可 diff 文本）：[`deployment--local-build.mmd`](../../assets/mermaid/wiki/deployment--local-build.mmd) · 交互版（下载到本地打开）：[`deployment--local-build.html`](../../assets/architecture/wiki/deployment--local-build.html)
 
-**一次性配置**：
+#### 前置
 
-1. **目标仓库 Pages**：`threefish-ai.github.io` → Settings → Pages → Source 选 `Deploy from a branch`，分支 `master` / root（user/org pages 根域默认分支即 `master`，无需 `basePath`）。
-2. **推送凭证**：本地对该仓库有 push 权限。脚本支持三种凭证（优先级从高到低）：① `WIKI_PAGES_TOKEN` 环境变量（GitHub PAT）；② `gh auth token`（装了 gh CLI 且已登录则自动取）；③ SSH key（`WIKI_PAGES_REPO` 用 `git@` URL 时）。**零配置最快**：`gh auth login` 后直接选「生产环境」发布即可。
+- 装了 `uv`、`pnpm`、`git`、`rsync`，仓库里跑过 `pnpm install`。
+- 对目标仓库有 push 权限。凭证依次取 `WIKI_PAGES_TOKEN`、`gh auth token`，都没有就按 `WIKI_PAGES_REPO` 原样推（写成 `git@github.com:…` 时走 SSH key）。跑过 `gh auth login` 就不用再配。
+- 目标仓库 Settings → Pages 的 Source 选 `Deploy from a branch`，分支 `master` / root。
 
-   > 仅当需覆盖默认仓库/分支或禁用 `gh auth` 回退时，才需下列 env：
-   >
-   > ```bash
-   > NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__REPO=https://github.com/ThreeFish-AI/threefish-ai.github.io.git
-   > NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__BRANCH=master
-   > # 可选：HTTPS 推送 token（缺省则脚本回退 gh auth token / SSH）
-   > NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__TOKEN=ghp_xxx
-   > # 遗留：True 时任意 publish 即推 Pages（新流程已由显式 target 触发，通常无需开启）
-   > # NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__ENABLED=true
-   > ```
-
-**之后**：在主站点选择**「生产环境」**目标 → 点 **「发布」**（destructive 二次确认）→ 后端后台跑 `scripts/publish-wiki-pages.sh` →（导出含图片 → 构建 → 备份目标分支 → rsync `out/` + push）→ 数十秒后 `https://threefish-ai.github.io/` 更新。spawn 为 fire-and-forget，**不阻塞 publish 接口**（失败仅后端 WARN 日志）。
-
-**手动 fallback / 首次验证**：
+#### 第一步：演练
 
 ```bash
-# 手动跑（用 gh CLI 的 token 推送 master）
-WIKI_PAGES_TOKEN=$(gh auth token) ./scripts/publish-wiki-pages.sh
-
-# 演练（导出+构建+同步到 .temp 工作副本，不 commit/push）
-WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh
+WIKI_LIBRARY_DIR=<文章目录> WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh
 ```
 
-**目标仓库已被占用时（重要实操）**：若 Pages 目标分支原本是**另一个站点**（如 Docusaurus），全量覆盖会清掉它。脚本默认 `WIKI_PAGES_BACKUP=1`，**覆盖前自动把目标分支当前内容推到 `<branch>-archive-<时间戳>`** 分支兜底（可随时恢复）。确认无需保留旧站后再发布；如需保留双站，改用 §2.3 的子路径/独立仓库方案。
+演练会生成、构建、克隆线上仓库、比对网址，停在提交和推送之前，整次一到两分钟。通过之后，这一份站点另存到 `.temp/wiki-pages-rehearsed/`，下一步推的就是它。不用 `apps/negentropy-wiki/out/`，是因为本地预览也写那里，里面可能有草稿。推之前打开看一遍：
 
-**关键细节**：
-- 脚本自动写 `.nojekyll`（GitHub Pages 即使 `build_type: legacy`（Jekyll）也读它；否则 `_next/` 等下划线目录被忽略，致 JS/CSS 404）。
-- `out/` 用 `rsync --delete` 全量覆盖目标分支（保留 `.git` 与 `CNAME`），旧站点文件一并清理。
-- **幂等**：buildId 绑定内容版本（见 [§4.5](#45-发布幂等buildid)），内容未变则跳过 commit，避免 noise 历史。
-- **并发安全**：多次「同步并发布」触发的 spawn 经 `.temp/wiki-pages-publish.lock`（mkdir 原子锁 + PID 陈旧检测，portable，macOS/Linux 通用）串行化，避免目标 Pages 仓库 push 竞争（后写覆盖 / 分支冲突 / 备份分支污染）；锁被持有时跳过本次，下次 publish 会带上最新内容。
-- **全流程日志**：导出 / build / push 各步与失败原因落盘 `.temp/wiki-pages-publish.log`（后端 spawn 与手动运行同一入口；手动运行同时输出终端）。发布未生效时**首选查此日志**。
-- **token 安全**：token 仅注入 git remote URL（工作副本在 gitignored `.temp/`），上述日志不记录 token。
+```bash
+pnpm --filter negentropy-wiki exec serve "$PWD/.temp/wiki-pages-rehearsed" -l 3092      # http://localhost:3092
+```
+
+有网址会从线上消失时，演练会停下来逐条列出，这一份也不会另存。确认该删的，原样存成一个文件，一行一个（比如 `negentropy/research/foo`），加上 `WIKI_PAGES_REMOVED_OK=<清单文件>` 再演练一次。
+
+#### 第二步：推演练过的那一份
+
+```bash
+WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文件> \
+  ./scripts/publish-wiki-pages.sh
+```
+
+推送只认 `WIKI_PAGES_OUT_DIR` 指的那一份，不给就停。给了就跳过生成和构建，推上去的跟演练时看的是同一批文件，`docs/` 和图的检查也随之跳过。它指到本仓库的 `apps/negentropy-wiki/out/` 会停；指到 `.temp/wiki-pages-rehearsed` 以外的别处，脚本不查那一份演练过没有，只打一行 WARN，因为回滚要靠它推旧站的备份。网址还会再比一遍，因为两次之间线上可能变了。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。推送成功后这份清单作废：里面的网址已经不在线上，下次还带着它会停。
+
+#### 会停的六种情况
+
+都停在推送之前，前四种停在构建之前。脚本以非零退出码结束，并列出具体是哪个文件、哪张图、哪个网址。
+
+| 情况 | 报错里的关键一句 | 怎么办 |
+| --- | --- | --- |
+| 没给文章目录 | `环境变量 WIKI_LIBRARY_DIR 要指向文章目录` | 设好再跑。它没有默认值，因为少了这个目录，里面的文章会整批从线上消失 |
+| `docs/` 里有没提交的草稿 | `docs/ 里有没提交的文件，发布会把它们一起公开` | 提交，或者挪出 `docs/`。`docs/` 是直接扫磁盘收的，没进 git 的、被 `.gitignore` 挡住的 `.md` 都会被发上公网 |
+| `docs/` 有没推送的提交 | `docs/ 有没推送的提交` | 先推送。页面上指向源码的链接钉在最后一个改 `docs/` 的提交上，没推送就是一批 404 |
+| 文章里的图打不开 | `N 处图片上线后打不开`，每行是 `文章 → 图片地址` | 补图或改地址。文件名大小写也要一致；站外的图不查，但指回本仓库 GitHub 地址的算打不开 |
+| 少了一篇文章 | `没确认过、这次会消失的` | 不该删就把文章放回去；该删就写进清单 |
+| 消失的网址跟清单对不上 | 同上，另有 `清单里有、这次没消失的` | 逐条核对。只有数量相同不算对上 |
+
+生成时遇到下面这些也会停：`_publication_.json` 或 `graph.json` 缺失、文章没有 `title` 或正文是空的、图用了引用式写法、`id` 不是 UUID、两篇的 `id` 或网址相同、一篇文章都没有。演练时还多查两样：`docs/` 的文章用到的图，在 git 里没有、或者改过没提交，会逐张列出；跑到一半 `content/` 或 `out/` 被别的构建重写过，这一份作废，重跑一次。
+
+#### 在临时克隆里发布
+
+整条流程可以在一份临时克隆里跑完，不往 HOME 写任何文件：
+
+```bash
+T=$(mktemp -d)
+export XDG_CACHE_HOME="$T/cache" XDG_STATE_HOME="$T/state"   # pnpm 的缓存和状态文件
+git clone --single-branch --branch <分支> https://github.com/ThreeFish-AI/negentropy.git "$T/negentropy"
+cd "$T/negentropy"
+pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnpm-store"
+# 接着跑上面的两步；全部做完再 rm -rf "$T"
+```
+
+- 要从 GitHub 克隆，别图快去克隆本机已有的那一份：那样「没推送」只能对着本机那份查，提交在不在 GitHub 上看不出来。脚本会打一行 WARN，但不停。
+- 依赖约 1.6 GB，第一次下载要几分钟。
+- 不要用 `--depth 1`：浅克隆里「最后一个改 `docs/` 的提交」永远是最新那个提交，仓库里改任何东西都会让全站的源码链接跟着变，内容没动也会推一次。
+- 脚本自己要写的都在克隆的 `.temp/` 里：`uv` 的缓存和它按需下载的 Python、`gh` 的状态、线上仓库的工作副本。推送用的 token 只留在环境变量里，不写进这个工作副本的 `.git/config`，不出现在日志和命令行参数里，也不会被本机的凭证助手存下来。
+
+#### 关键细节
+
+- **`.nojekyll`**：脚本自动写。没有它，GitHub Pages 会忽略 `_next/` 等下划线开头的目录，JS/CSS 全部 404。
+- **全量覆盖**：`rsync --delete` 用要推的那份站点覆盖目标分支，只保留 `.git` 和 `CNAME`。
+- **备份**：推送前把目标分支当前内容推到 `<branch>-archive-<时间戳>`，回滚就靠它（见 [§3.6](#36-内容刷新语义)）。这一步失败只记一行日志、不拦发布，推完看一眼日志里有没有「已备份」。
+- **幂等**：内容没变时不提交，但备份分支照样会建一个。
+- **并发**：用 `.temp/wiki-pages-publish.lock` 串行。已经有一个在跑时，后来的直接跳过并以 0 退出，所以看结果要看日志，不能只看退出码。
+- **日志**：在终端里跑时同时写进 `.temp/wiki-pages-publish.log`，里面不含 token。
 
 ### 3.6 内容刷新语义
 
-- **纯静态 = 必须重建才更新**：不存在运行时 ISR。主站 publish 后，内容要上线必须走 §3.3 / §3.4 的「导出 + 重建」。
-- **延迟**：手动快照 = 人工触发（即时）；CI 自动 = 一次 CI 构建（数分钟）。
-- **回退**：重新部署旧 tag 镜像 / 旧 `out/` 快照即可（静态产物天然可回滚）。
+- **改了文件不会自己上线**：没有运行时 ISR，也没有定时任务，每次都要走 [§3.5b](#35b-发布到-github-pages) 或 [§3.4](#34-手动快照部署镜像或自己的静态托管)。
+- **回滚 Pages**：把备份分支当成构建好的站点推回去，脚本会打一行 WARN，说没查过这一份是不是演练出来的，这里不用管。上次新增的网址会从线上消失，所以同样要先确认清单：
+
+  ```bash
+  T=$(mktemp -d)
+  git clone --depth 1 --branch master-archive-<时间戳> \
+    https://github.com/ThreeFish-AI/threefish-ai.github.io.git "$T/old-site"
+  WIKI_PAGES_OUT_DIR="$T/old-site" WIKI_PAGES_REMOVED_OK=<清单文件> ./scripts/publish-wiki-pages.sh
+  ```
+
+- **回滚镜像**：重新部署旧 tag。
+
+### 3.7 主站「发布」按钮和 CI 工作流推不上线
+
+- **「发布」按钮**：主站 `/knowledge/wiki` 的按钮会在后台拉起脚本，生产环境是 `publish-wiki-pages.sh`，测试环境是 `build-wiki-local.sh`。前一个要 `WIKI_PAGES_OUT_DIR` 指明推哪一份站点，后一个要 `WIKI_LIBRARY_DIR`，按钮都不给，`cli.sh` 启动后端时也会去掉这两个变量。所以前一个一上来就停，后一个停在 Step 1，线上和本地站点都不变。后端不等脚本的结果，所以界面仍会提示「发布成功」；真实结果在 `.temp/wiki-pages-publish.log` 和 `.temp/wiki-local-rebuild.log`。按钮里勾选的 Catalog 节点只写进数据库，不会进站点。
+- **CI**：[`wiki-content-export.yml`](../../../.github/workflows/wiki-content-export.yml) 走的是 [`export_wiki_content.py`](../../../apps/negentropy/scripts/export_wiki_content.py)，要连主站数据库，导出的 `content/` 又被 gitignore，提交不进仓库。不要给后端配 `NE_KNOWLEDGE_WIKI_REDEPLOY__URL` 去触发它。
 
 ---
 
 ## 4. 配置参考
 
-### 4.1 后端 `WikiRedeploySettings`（仅 CI 自动路径需要）
+### 4.1 发布脚本的环境变量
 
-| Env | 默认 | 说明 |
+| 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `NE_KNOWLEDGE_WIKI_REDEPLOY__URL` | `None` | 触发端点；未配置则跳过（等价被动，等下一次手动/定时重建） |
-| `NE_KNOWLEDGE_WIKI_REDEPLOY__TOKEN` | `None` | GitHub dispatch 鉴权 PAT（Bearer） |
-| `NE_KNOWLEDGE_WIKI_REDEPLOY__EVENT_TYPE` | `wiki_content_export` | dispatch 事件类型 |
-| `NE_KNOWLEDGE_WIKI_REDEPLOY__SECRET` | `None` | 可选 HMAC 签名（自建 webhook 鉴权） |
+| `WIKI_LIBRARY_DIR` | 无，演练时必填 | 文章目录，格式见 [§3.3](#33-文章目录的格式)。给了 `WIKI_PAGES_OUT_DIR` 时不用 |
+| `WIKI_PAGES_DRY_RUN` | `0` | `1` 是演练，停在提交和推送之前；`0` 是推送，要同时给 `WIKI_PAGES_OUT_DIR`。写成别的值会停 |
+| `WIKI_PAGES_OUT_DIR` | 无，推送时必填 | 一份构建好的站点；给了就跳过生成和构建，直接推它。演练过的那一份在 `.temp/wiki-pages-rehearsed`，不能指到 `apps/negentropy-wiki/out`，指到别处会打一行 WARN |
+| `WIKI_PAGES_REMOVED_OK` | 空，一个网址都不许消失 | 确认过可以消失的网址清单，一行一个，跟实际消失的逐条对上才放行 |
+| `WIKI_PAGES_REPO` | `https://github.com/ThreeFish-AI/threefish-ai.github.io.git` | 目标仓库，SSH 或 HTTPS 地址 |
+| `WIKI_PAGES_BRANCH` | `master` | 目标分支 |
+| `WIKI_PAGES_TOKEN` | 空，取 `gh auth token` | HTTPS 推送用的 GitHub token |
+| `WIKI_PAGES_BACKUP` | `1` | 推送前备份目标分支 |
+| `UV_CACHE_DIR` | 仓库的 `.temp/uv-cache` | 生成脚本的依赖缓存 |
 
-### 4.2 CI Secrets（仅 CI 自动路径需要）
+`sync-wiki-content.sh` 和 `build-wiki-local.sh` 只用到 `WIKI_LIBRARY_DIR` 和 `UV_CACHE_DIR`。
 
-| Secret | 用途 |
+### 4.2 `docs/` 收录哪些文章
+
+由 [`WikiDocsSyncSettings`](../../../apps/negentropy/src/negentropy/config/knowledge.py) 决定，跑脚本时用环境变量覆盖，前缀都是 `NE_KNOWLEDGE_WIKI_DOCS_SYNC__`。列表写成 JSON 数组，会整个替换默认值。有两项跟别的不一样：`EXCLUDE_SUFFIXES` 只认环境变量，写在 `~/.negentropy/config.yaml` 里的会被脚本的默认值盖掉，那里排除过的文章会发出去；`docs/` 固定取脚本所在的这份仓库，设 `DOCS_ROOT` 不管用。
+
+| 后缀 | 默认 | 说明 |
+| --- | --- | --- |
+| `INCLUDE_DIRS` | `["concepts","reference","research"]` | 收录的一级子目录；`docs/README.md` 作首页 |
+| `EXCLUDE_DIR_NAMES` | `["zh-CN"]` | 任意层级按目录名排除 |
+| `EXCLUDE_SUFFIXES` | `[".zh.md","230-customer-domain-long-memory-2027-planning.md"]` | 按文件名结尾排除。默认不发的是 `.zh.md` 结尾的译本，和一篇还没定稿的规划草案。临时不发某一篇，就把它的文件名加进来，默认的两项要一起写上，漏写就会被发出去 |
+| `GITHUB_REF` | 最后一个改 `docs/` 的提交 | 页面上指向源码的链接用哪个版本 |
+
+### 4.3 图片去了哪里
+
+| 图在哪里 | 线上地址 |
 | --- | --- |
-| `NE_DB_URL` | 导出时只读访问主站 DB |
-| `WIKI_CONTENT_BOT_TOKEN` | 提交 `content/` 的 push 权限 PAT |
-| `NE_KNOWLEDGE_WIKI_EXPORT_ASSET_BASE_URL` | 可选；主站可达前缀，把图片重写为 `{base}/knowledge/wiki/documents/{doc}/assets/{file}` 绝对 URL（wiki 与主站分域部署时配置；同源反代可省略） |
+| 文章目录的 `assets/a/b.png` | `/assets/a/b.png` |
+| `docs/` 用相对路径引用的仓库内图片，要提交过 | `/assets/repo/<仓库内路径>` |
+| 站外的图 | 原样保留，不检查 |
 
-### 4.3 通用注意
+前两种都打包进站点，线上不从 GitHub raw 取图，仓库转私有或文件挪了地方都不影响已经发布的页面。图片先写进 `content/assets/`，再由 `prebuild` / `predev` 钩子 [`sync-assets.mjs`](../../../apps/negentropy-wiki/scripts/sync-assets.mjs) 同步到 `public/assets/`；用 `pnpm dev` 预览时，重新生成后要重启才看得到新图。
 
-- **`artifact_backend`**：#932（GCS 退役）后枚举仅 `inmemory|postgres`，默认 `postgres`（制品持久化到 `adk_artifacts` 表）。若 `~/.negentropy/config.yaml` 仍保留 `services.artifact_backend: gcs` 等失效值，请改为合法值，否则主站启动校验报错。
-- **资产/图片**：#932 起 GCS 全量退役、资产转 PostgreSQL bytea。两种处理见 §4.4。
+### 4.4 发布幂等（buildId）
 
-### 4.4 图片烘焙（`bake_assets`）
-
-markdown 内的图片（`/api/documents/{doc}/assets/{file}`）有两条互斥处理路径，由 `NE_KNOWLEDGE_WIKI_EXPORT__BAKE_ASSETS` 控制：
-
-| 模式 | 配置 | 行为 | 适用 |
-| --- | --- | --- | --- |
-| **烘焙（自包含）** | `BAKE_ASSETS=true` | 导出期下载图片字节写入 `content/assets/{doc}/{file}`，markdown 改相对路径 `/assets/{doc}/{file}`；由 wiki prebuild 钩子 [`sync-assets.mjs`](../../../apps/negentropy-wiki/scripts/sync-assets.mjs) 同步到 `public/assets/`，`next build` 再复制进 `out/assets/` | **公网 Pages / 本地主站**——零主站运行时依赖，主站不可达也能显示图片 |
-| **URL 重写** | `BAKE_ASSETS=false`（默认）+ `ASSET_BASE_URL` | 重写为 `{base}/knowledge/wiki/documents/{doc}/assets/{file}`，运行期由主站 bytea 端点供图 | 分域反代部署——要求主站对访客可达 |
-
-> `publish-wiki-pages.sh`（§3.5b）与 `sync-wiki-content.sh`（§3.5 路径 C）均默认置 `BAKE_ASSETS=true`（本地自包含烘焙；可显式置 `false` 走 URL 重写）。烘焙图片进静态产物由 wiki 端 `prebuild`/`predev` 钩子（`sync-assets.mjs`）统一完成，无需改动 publish/sync 脚本。烘焙失败的单张图仅 WARN 并保留原引用，不阻断正文导出。
-
-### 4.5 发布幂等（buildId）
-
-`next.config.ts` 的 `generateBuildId` 把 Next buildId 绑定到内容包各 publication 的 `(slug,id,version)` 哈希（剔除导出时间戳）。**内容未变（version 不递增）则 buildId 不变** → `publish-wiki-pages.sh` 的 rsync 无差异 → 跳过 commit，避免每次构建因随机 buildId 产生 noise 历史。
-
-### 4.6 本地 Pages 自动发布（`WikiPagesPublishSettings`）
-
-| Env | 默认 | 说明 |
-| --- | --- | --- |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__ENABLED` | `false` | True 时 publish 后后台 spawn 脚本自动发布到 Pages |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__SCRIPT` | `scripts/publish-wiki-pages.sh` | 发布脚本（相对仓库根） |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__REPO` | `None` | 目标 Pages 仓库（透传脚本 `WIKI_PAGES_REPO`），SSH 或 HTTPS URL |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__BRANCH` | `master` | 目标分支（透传脚本 `WIKI_PAGES_BRANCH`；user/org pages 默认 master） |
-| `NE_KNOWLEDGE_WIKI_PAGES_PUBLISH__TOKEN` | `None` | 可选 GitHub PAT（透传脚本 `WIKI_PAGES_TOKEN`）；HTTPS 推送免 SSH key，缺省回退 `gh auth token`/SSH |
-
-> 与 `WikiRedeploySettings`（webhook → 云端 CI）正交：本地纯本地主站用本块、分域/云端用 webhook。默认关闭，不影响现有流程。
-> 脚本另支持 `WIKI_PAGES_BACKUP=1`（默认）——覆盖前把目标分支备份为 `<branch>-archive-<ts>`。
+`next.config.ts` 的 `generateBuildId` 用内容包里各 publication 的 `(slug, id, version)` 算出 buildId，不掺时间戳。同一份内容换个目录重新克隆、重新构建，`out/` 一个字节都不差，推送时就会跳过提交。改了文章却忘了加 `version` 也照样会发：buildId 不变，页面内容变了。
 
 ---
 
@@ -394,19 +386,20 @@ docker run --rm -p 8080:80 --network none threefishai/negentropy-wiki:<tag> &
 curl -s http://localhost:8080/            # 200 + 含真实文章
 ```
 
-### 5.2 内容为空排查
+### 5.2 内容不对时查哪里
 
 | 现象 | 排查 |
 | --- | --- |
-| 首页「暂无已发布的 Wiki」 | `content/publications.json` 是否有 `status=published` 项；未导出则跑 §3.3 Step 2 |
-| 详情页 404 | 镜像内是否烘焙：`docker run --rm <img> ls /public/<pubSlug>/` 应有 `index.html` |
+| 线上没更新 | 看 `.temp/wiki-pages-publish.log` 停在哪一步，对照 [§3.5b](#35b-发布到-github-pages) 的六种情况；日志显示推送成功而页面没变，看目标仓库的 Pages 部署记录 |
+| 从界面点了「发布」却没变化 | 按钮推不上线，见 [§3.7](#37-主站发布按钮和-ci-工作流推不上线) |
+| 首页只有样例内容 | 构建时没有 `content/index.json`，用了 `content.fixture/`。先跑 `sync-wiki-content.sh` 再构建 |
+| 某篇文章 404 | 网址由目录名和文件名决定（[§3.3](#33-文章目录的格式)），在 `content/publications/<slug>/entries-index.json` 里查它实际的 `entry_slug` |
+| 图片不显示 | 站内的图在生成时全部查过，线上缺图先看 `out/assets/` 有没有一起上传；`pnpm dev` 预览要重启 |
 | 搜索框无效 | `out/pagefind/` 是否一起部署（Docker 镜像已含；静态托管需手动上传） |
 
 ### 5.3 其他
 
 - **端口/反代 404**：`trailingSlash:true` 生成目录式 HTML（`/pub/entry/`），静态层 `try_files $uri $uri/ =404` + `index index.html` 即可，无尾斜杠请求亦能命中目录 index，无需 SPA fallback。
-- **图片不显示**：markdown 图片重写为主站资产端点 `/knowledge/wiki/documents/{doc}/assets/{file}`（PostgreSQL bytea 流式提供，#935）。wiki 与主站**分域部署**时须配置 `NE_KNOWLEDGE_WIKI_EXPORT__ASSET_BASE_URL` 为主站可达前缀并确保网络可达；同源反代可省略。
-- **导出报 `artifact_backend` 校验错**：用 `sync-wiki-content.sh`（已置 inmemory）或手动 `NE_SVC_ARTIFACT_BACKEND=inmemory`。
 
 ---
 

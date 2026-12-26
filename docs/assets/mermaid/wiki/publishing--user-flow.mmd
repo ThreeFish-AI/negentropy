@@ -1,19 +1,29 @@
-%% source: docs/reference/wiki/user-guide/publishing.md §8.2 内容发布流程（块#0，L27-L43）
+%% source: docs/reference/wiki/user-guide/publishing.md §8.2
 %% slug: wiki/publishing--user-flow
 %% type: workflow
-%% derived: byte-exact extraction of mermaid block #0
+%% derived: docs/assets/architecture/wiki/publishing--user-flow.html
 flowchart LR
-    KB["📚 知识库<br/>Corpus / Documents"] --> Publish["📤 发布<br/>选节点 + 选目标"]
-    Publish --> Build["🔨 导出 + 重建<br/>content/ → out/"]
-    Build --> Local["🏠 测试环境<br/>本地 :3092"]
-    Build --> Prod["🌐 生产环境<br/>threefish-ai.github.io"]
-    Local --> User["👤 用户浏览"]
-    Prod --> User
-
-    classDef proc fill:#DBEAFE,stroke:#1E3A8A,color:#000
-    classDef wiki fill:#D1FAE5,stroke:#065F46,color:#000
-    classDef prod fill:#FEE2E2,stroke:#991B1B,color:#000
-
-    class Publish,Build proc
-    class Local wiki
-    class Prod prod
+    subgraph g0["改内容"]
+        edit["改文件<br/>文章目录 · docs/"]
+        preview["本地预览<br/>:3092 · 草稿也能看"]
+    end
+    subgraph g1["演练与核对"]
+        rehearse["演练<br/>生成、构建、比对，不推送"]
+        review["核对网址<br/>新增的 · 会消失的"]
+    end
+    subgraph g2["上线"]
+        push["推演练过的那一份<br/>不重新构建"]
+        site["线上站点<br/>threefish-ai.github.io"]
+        reader["读者<br/>数十秒后看到"]
+        rollback["回滚<br/>推回备份分支"]
+    end
+    edit -->|"docs/ 先提交推送"| rehearse
+    rehearse -->|"列出网址"| review
+    review -->|"都对得上"| push
+    push -->|"自动备份旧站"| site
+    site -->|"打开"| reader
+    edit -->|"边写边看"| preview
+    review -.->|"不对，回去改"| edit
+    review -.->|"该删，带上清单"| rehearse
+    site -.->|"发错了"| rollback
+    rollback -.->|"当成站点再推"| push

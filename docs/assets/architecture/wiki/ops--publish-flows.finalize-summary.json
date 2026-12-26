@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/ops--publish-flows/ops--publish-flows.json",
+    "sha256": "a7db69886bf2cac444e4a3461022244e7ecd1a3136c29039ec535cce9a80ca80",
+    "bytes": 4352
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/wiki/ops--publish-flows.html",
+    "sha256": "dccde7b1c369a8e0c68e4310e78ec8dfc1e368732c83f4c0391a02f4ce968702",
+    "bytes": 1220417
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7280,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

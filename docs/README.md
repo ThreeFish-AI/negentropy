@@ -63,4 +63,4 @@
 
 | 文档                                                       | 说明                           |
 | :--------------------------------------------------------- | :----------------------------- |
-| [Wiki 知识发布](./reference/wiki/user-guide/publishing.md) | Publication 创建、SSG/ISR 部署 |
+| [Wiki 知识发布](./reference/wiki/user-guide/publishing.md) | 改内容、演练、上线与回滚 |

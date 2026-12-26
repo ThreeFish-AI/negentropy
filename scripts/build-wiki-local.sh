@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 # build-wiki-local.sh — 本地一键重建 negentropy-wiki 测试站点（:3092）
 #
-# 链路：主站 DB 导出已发布内容 → content/ → next build 重建 out/。
-# wiki 纯静态化（output: export）后无运行时刷新：内容更新必须「导出 + 重建」，
+# 链路：文章目录 + docs/ → content/ → next build 重建 out/。
+# wiki 纯静态化（output: export）后无运行时刷新：内容更新必须「生成 + 重建」，
 # 重建后由本地 wiki（serve out -l 3092）提供新产物。
 #
-# 由后端 publish(target=local) 后 fire-and-forget spawn，或手动执行。
-# 与 publish-wiki-pages.sh 共享「导出 + 重建」前两步，但**不**推送任何远端仓库
-# —— 仅作用于本机 out/（测试环境）。
+# 手动执行。主站「发布」到本地（target=local）也会 spawn 本脚本；cli.sh 起的后端没有
+# WIKI_LIBRARY_DIR，会停在 Step 1。
+# 与 publish-wiki-pages.sh 共享「生成 + 重建」前两步，但**不**推送任何远端仓库
+# —— 仅作用于本机 out/（测试环境），所以也不拦 docs/ 里没提交的草稿。
 #
 # 前置：
-#   - postgres 运行中（NE_DB_URL 未设时用默认 localhost:5432/negentropy）
-#   - 至少有一个 status=published 的 Wiki publication（主站「发布」后即满足）
+#   - 文章目录（WIKI_LIBRARY_DIR），格式见 docs/reference/wiki/deployment.md §3
+#   - 装了 uv、pnpm，且跑过 pnpm install
 #
 # 用法：
-#   ./scripts/build-wiki-local.sh
+#   WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
 
 set -euo pipefail
 
@@ -39,7 +40,7 @@ err() { printf '\033[31m[build-wiki-local] ERROR:\033[0m %s\n' "$*" >&2; }
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
   LOCK_PID="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
   if [ -n "$LOCK_PID" ] && kill -0 "$LOCK_PID" 2>/dev/null; then
-    err "另一本地重建进程正在运行（pid $LOCK_PID），跳过本次（下次 publish 会带上最新内容）。"
+    err "另一本地重建进程正在运行（pid ${LOCK_PID}），跳过本次（下次 publish 会带上最新内容）。"
     exit 0
   fi
   err "检测到陈旧锁（pid ${LOCK_PID:-unknown} 已不在），清理后重试。"
@@ -50,11 +51,9 @@ echo "$$" > "$LOCK_DIR/pid"
 trap 'rm -rf "$LOCK_DIR" 2>/dev/null || true' EXIT
 log "已获取本地重建锁（pid $$）→ $LOCK_DIR"
 
-# Step 1: 导出已发布 Wiki 内容 → content/（复用既有导出脚本，其内部已处理
-# NE_SVC_ARTIFACT_BACKEND=inmemory 容错与 DB 连接）。
-log "Step 1/2 导出 Wiki 内容 → content/"
-bash "$REPO_ROOT/scripts/sync-wiki-content.sh" \
-  || { err "内容导出失败（postgres 未就绪 / 无已发布内容？）"; exit 1; }
+# Step 1: 从文件生成内容包 → content/。
+log "Step 1/2 文章目录 + docs/ → content/"
+bash "$REPO_ROOT/scripts/sync-wiki-content.sh" || { err "内容生成失败，原因见上"; exit 1; }
 
 # Step 2: next build → out/（content/ 在构建期烘焙进静态产物）。
 log "Step 2/2 next build → out/"
