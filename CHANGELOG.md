@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### 高危以上安全告警一轮升完（I-269，2026-12-26）
+
+- 后端：authlib 1.9.12、certifi 2026.11.20、joserfc 1.7.7、litellm 1.101.6、pyasn1 0.6.5、soupsieve 4.1.6；microsandbox 0.1.8 已从 PyPI 索引下架，改用官方文件服务器的 wheel 直链留住原版本，[pyproject.toml](apps/negentropy/pyproject.toml) 地板写成闭区间。
+- 转换程序：pypdf 6.21.2 升到 7.4.2（文本提取的空格与符号更准，提取结果跟旧版不完全相同），另升 dnspython、docutils、joserfc、litellm、mail-parser、pyasn1、soupsieve，见 [pyproject.toml](apps/negentropy-perceives/pyproject.toml)。
+- 前端：根 [pnpm-workspace.yaml](pnpm-workspace.yaml) 的 `overrides` 抬 brace-expansion（1.x 与 5.x 两条线）、browserslist、compression、cross-spawn、dompurify、es-toolkit、postcss、undici、vite。
+- 30 个视频子工程：各自的 `video/pnpm-workspace.yaml` 用 override 抬 cross-spawn 7.1.2、ws 8.23.4、zod 4.6.7 并重锁；Remotion 会提示 zod 版本不符，出图不受影响。
+- 没升的 6 条、卡在哪里和踩过的坑见 [I-269](docs/.agents/issue.md#I-269)。
+
 ### Pi 精读入库（262，I-266，2026-12-06）
 
 - 新增 [Pi 精读与通俗拆解](./docs/research/agent-harness/262-pi.md)：Earendil 的终端编码 agent Pi v1.8.0（commit `867444a`，MIT，2026-12-06 取证；补读作者 2025-11-30 设计博客、Anthropic 提示缓存与 Claude Code 权限两份官方文档）首读：同一回合的工具并行执行、结果按调用顺序交回、同一文件的改动按路径串行，用户插话分 steering 与 follow-up 两条队列；会话是只增不改的 JSONL 树，模型看的那一段每次从叶沿父 id 现算；压缩按固定默认值（预留 16,384、保留 20,000）找切点，不落在工具结果上，切开回合出两份摘要；缓存预热先算账（期望节省不低于 0.05 美元才重放，空闲时用户回来的概率取 0.15，时限从最近一次真实请求算起）；扩展的门出错按拒绝算、变换出错放过，项目信任不是沙箱；五条底层规律与一个真实分歧（逐次确认还是隔离，补读 Claude Code 权限文档作另一派一手表述）；边界：仓库带评测框架 packages/evals 却没有任何成绩，0.15 没有数据，压缩摘要是否丢信息与字符数除以 4 的估算都没有评测。
