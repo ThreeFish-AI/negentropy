@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 点名 mineru 转 PDF：只转要的那几页，正文引用的图都交出来（I-280，2026-12-27）
+
+- `parse-pdf -m mineru --page-start 3 --page-end 4` 以前会把第 5 页也转出来，整篇按段转时每个接缝重复一页；现在传给 MinerU 的结束页减一，空范围不再启动 MinerU。`auto` 的公式阶段也用 mineru，一并受益。
+- 正文引用的图以前一张都存不下来，现在都落在正文旁边的 `images/`，包括图表、印章、没认出内容的表格与公式截图，以及表格格子里嵌的图。文件名沿用 MinerU 的哈希名，分段转进同一个目录不会互相盖掉。
+- 主应用经 MCP 点名 mineru 时还拿不到图，这次没有改，详见 [I-280](docs/.agents/issue.md#I-280)。
+
 ### 配音提速只留 vibe-video 一份实现（I-268，2026-12-26）
 
 - `apps/negentropy-influence/scripts/tempo_audio.py` 由 322 行实现换成 54 行转发，干活的是 vibe-video 的 `scripts/tempo_audio.py`；`claude-code-harness` 二十集 README 的命令一条不改，已经提速过的音频不会重做。
