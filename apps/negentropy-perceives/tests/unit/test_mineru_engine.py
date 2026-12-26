@@ -915,10 +915,14 @@ class TestMinerUConvertWithFakeCommand:
         joined = "\n".join(part.markdown for part in parts if part is not None)
         assert [int(n) for n in re.findall(r"第 (\d) 页", joined)] == [1, 2, 3, 4, 5, 6]
 
-    def test_empty_range_converts_nothing(self, six_pages: str, tmp_path: Path) -> None:
+    def test_empty_range_never_launches_mineru(
+        self, six_pages: str, tmp_path: Path
+    ) -> None:
+        """(0, 0) 减一后是 -1，Python API 会当成转到最后一页，得在启动前拦下。"""
         engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
         assert engine.convert(six_pages, page_range=(3, 3)) is None
         assert engine.convert(six_pages, page_range=(0, 0)) is None
+        assert not (tmp_path / "out").exists()
 
     @staticmethod
     def _save_like_cli(result: MinerUConversionResult, dest: Path) -> list[Path]:
