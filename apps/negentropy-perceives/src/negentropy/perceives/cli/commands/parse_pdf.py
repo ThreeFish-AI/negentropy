@@ -149,16 +149,18 @@ def run(
         False, "--embed-images", help="Embed images as base64"
     ),
     page_start: Optional[int] = typer.Option(
-        None, "--page-start", help="Start page (0-indexed)"
+        None, "--page-start", help="Start page (0-indexed); needs --page-end"
     ),
     page_end: Optional[int] = typer.Option(
-        None, "--page-end", help="End page (0-indexed)"
+        None, "--page-end", help="End page (0-indexed); needs --page-start"
     ),
     remote: Optional[str] = typer.Option(
         None, "--remote", help="MCP server URL (remote mode)"
     ),
 ) -> None:
     """Parse a PDF document into structured Markdown."""
+    if (page_start is None) != (page_end is None):
+        raise typer.BadParameter("--page-start 和 --page-end 要一起给，结束页不算在内")
     page_range = None
     if page_start is not None and page_end is not None:
         page_range = [page_start, page_end]
