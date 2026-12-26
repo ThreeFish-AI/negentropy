@@ -272,7 +272,7 @@
 | I-264 | 精读笔记 259（原 146，RSI Control）目录偏离固定九节模板：按 guided-learn 模板重组、校准字数门口径并改编号 | ✅ 已完成 | 2026-12-02 | [详情](#I-264) |
 | I-265 | TradingAgents 精读入库（261）：源码数字写法、参考号 URL 前缀互串、否定性断言拆实测行、拆行顺延 K 号，与四测三项已知局限 | ✅ 已完成 | 2026-12-05 | [详情](#I-265) |
 | I-266 | Pi 精读入库（262）：源稿对账返工四轮、编号标签与计数类论断、漏登的新鲜度句、答案键与压缩后主线失配，与四测一项已知局限 | ✅ 已完成 | 2026-12-06 | [详情](#I-266) |
-| I-267 | Wiki 发布改成只靠文件、不连数据库：「不写 HOME」要量才知道、推送用的 token 会进钥匙串、被忽略的草稿也会公开、bash 3.2 吞变量名 | ✅ 已完成 | 2026-12-26 | [详情](#I-267) |
+| I-267 | Wiki 发布改成只靠文件、不连数据库：演练和本地预览共用 `out/` 会把草稿推上线、token 会留在磁盘和钥匙串里、「不写 HOME」要量才知道、bash 3.2 吞变量名 | ✅ 已完成 | 2026-12-26 | [详情](#I-267) |
 
 ---
 
@@ -6080,19 +6080,22 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 
 <a id="I-267"></a>
 
-## I-267：Wiki 发布改成只靠文件、不连数据库：「不写 HOME」要量才知道、推送用的 token 会进钥匙串、被忽略的草稿也会公开、bash 3.2 吞变量名
+## I-267：Wiki 发布改成只靠文件、不连数据库：演练和本地预览共用 `out/` 会把草稿推上线、token 会留在磁盘和钥匙串里、「不写 HOME」要量才知道、bash 3.2 吞变量名
 
 - **问题描述**：发布 Wiki 的第一步要连主站的 PostgreSQL，库停用后整站都发不出去。改成从一个文章目录加 `docs/` 直接生成内容包（[`export_wiki_files.py`](../../apps/negentropy/scripts/export_wiki_files.py)、[`publish-wiki-pages.sh`](../../scripts/publish-wiki-pages.sh)），并要求能在一份临时克隆里跑完，克隆和临时目录之外什么都不写。下面这些坑，正常跑一遍发布都看不出来。
 - **表因 / 根因**：
   1. **「不写 HOME」读代码读不出来**。第一版看着只写仓库，把 HOME 指到空目录、逐步数文件才查全：`next build` 会建遥测配置，`gh auth token` 会记设备号，`uv python find --script` 找不到解释器就当场下载一份，`pnpm install` 除了 store 还写缓存（只认 `XDG_CACHE_HOME`）和状态文件（只认 `XDG_STATE_HOME`，pnpm 12 也不收 `--cache-dir`）。其中遥测那处还被验收环境预设的 `NEXT_TELEMETRY_DISABLED` 盖住过。
-  2. **推送用的 token 会被 git 存起来**。脚本把 token 拼进 HTTPS 地址，认证成功后 git 会把它交给 `credential.helper`，macOS 上就是钥匙串。演练推的是本地裸仓库，不走认证，查不出来；要在本机起一个要密码的 git HTTP 服务、配一个假的凭证助手才看得到。
-  3. **没提交的草稿有两种**。导出直接扫磁盘，跟 git 无关：没跟踪的文件 `git diff` 看不到，被 `.gitignore` 挡住的连 `git status --untracked-files=all` 也看不到，两种都会被发上公网。
+  2. **token 拼进地址就会到处留**。`git clone` 把带 token 的地址写进工作副本的 `.git/config`，认证成功后又交给 `credential.helper`，macOS 上就是钥匙串。换成 `url.<带 token 的地址>.insteadOf` 也只清掉前一处：重写后的地址会出现在 `git remote-https` 的命令行参数里，同一台机器上 `ps` 就能看到。演练推的是本地裸仓库，不走认证，这些都查不出来；要在本机起一个要密码的 git HTTP 服务、配一个假的凭证助手才看得到。
+  3. **没提交的东西有好几种**。导出直接扫磁盘，跟 git 无关：没跟踪的文件 `git diff` 看不到，被 `.gitignore` 挡住的连 `git status --untracked-files=all` 也看不到，两种都会被发上公网。图也一样：文章提交了，它引用的图可能被忽略，或者放在 `docs/` 外面没提交。
   4. **bash 3.2 会把全角标点并进变量名**。`$LOCK_PID），` 在 macOS 自带的 bash 里报 `unbound variable`，shellcheck 不提示。`publish-wiki-pages.sh` 和 `build-wiki-local.sh` 各有一处：已经有一个在跑时本该提示「跳过」并以 0 退出，实际是报错退出。
   5. **走包导入会带出整个后端**。`wiki_docs_ingest.py` 自己很轻，但导入它会先执行 `negentropy/knowledge/__init__.py`，把 SQLAlchemy、LiteLLM 都带进来。给后端单加一个依赖组也不行，重新 `uv lock` 会顺手把无关的 `microsandbox` 从 0.1.8 升到 0.8.7。
   6. **浅克隆里「最后改 `docs/` 的提交」永远是 HEAD**。页面上的源码链接钉在这个提交上，用 `--depth 1` 克隆来发布，仓库里改任何东西都会让全站链接跟着变。
   7. **脚本日志接管 stderr 后，`print` 的报错会消失**。它被记成 INFO，`NE_LOG_LEVEL=WARNING` 时失败一声不吭。
   8. **改写链接的正则不避开代码**。`wiki_docs_ingest.py` 把行内代码里的链接和图片也当真的改：文档里拿 `![说明](/assets/a/b.png)` 当示例，上线后成了 GitHub raw 的长地址，照着抄就错。看源码看不出来，构建出来看成品页才发现。
-- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；推送前用 `GIT_CONFIG_COUNT` 清空 `credential.helper`；草稿检查加上 `git ls-files --others --ignored`；两处变量补花括号；按路径加载模块，依赖写进脚本头并单独上锁，后端的 `uv.lock` 不动；失败改走 `logger.error`；文档里的图片示例只写地址，不写整段图片语法。不该发的六种情况都停在推送之前，62 条测试不连库、不联网，逐条把要防的那处改坏确认会红。
+  9. **演练过的和要推的不是同一份**。演练和本地预览都写 `out/`：演练完再预览一次带草稿的，照文档推上去的就是带草稿的那份。只防住「不重新构建」不够，两次运行之间隔着人，中间那份得放在别人不写的地方。
+  10. **「没推送」查的是远端引用，不是 GitHub**。`git log --not --remotes` 把任何远端都算上，克隆自本机目录时，本机那份也是远端，查了等于没查。
+  11. **后端会把自己的环境传给发布脚本**。文档教人带着 `WIKI_LIBRARY_DIR` 跑 `cli.sh restart`，后端就带着它起来，界面上点一下「发布」就没演练直接上线。这个按钮推不上线，靠的只是环境里碰巧没有这个变量。
+- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；token 只留在环境变量里，用 `GIT_CONFIG_COUNT` 清空本机的 `credential.helper`，再配一个读环境变量的，磁盘、参数、钥匙串里都不留；草稿检查加上 `git ls-files --others --ignored`，打包进站的图逐张对 `git ls-files`；演练通过后另存到 `.temp/wiki-pages-rehearsed/`，推送不收 `out/`；`origin` 是本机目录时打一行 WARN；`cli.sh` 启动后端前 `unset WIKI_LIBRARY_DIR`；两处变量补花括号；按路径加载模块，依赖写进脚本头并单独上锁，后端的 `uv.lock` 不动；失败改走 `logger.error`；文档里的图片示例只写地址，不写整段图片语法。不该发的六种情况都停在推送之前，80 条测试不连库、不联网，逐条把要防的那处改坏确认会红。
 - **后续防范**：
   - 说一个脚本「不写某处」之前，用空 HOME 或沙箱量一遍；同时看一眼验收环境预设了哪些变量，它们会把问题盖住。
   - 演练走不到的那段（认证、推送）要单独搭一个能走到的环境，不能拿演练通过当证据。
@@ -6100,4 +6103,6 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   - 扫磁盘收文件的导出，查「没进 git 的」要把未跟踪和被忽略两类都算上。
   - 测试写完先把要防的那处改坏再跑：这次有两处改坏后没红，说明用例没盖到，补了才算数。
   - 会上线的文档改完要构建一遍，看成品页，不能只看源码。
-- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](../../.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](../concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。
+  - 文档里的命令也是代码：测试把部署指引、用户指引里的命令块原样取出来跑。推送目录指错、回滚命令里的 `$TMPDIR` 在 Linux 上没设，都是照着文档走才会踩到。
+  - 分两次跑、中间隔着人的流程，前一次的产物要单独放，开跑先清掉旧的，没走完就不留。
+- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](../../.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)；手动启动后端时带着 `WIKI_LIBRARY_DIR`，按钮就又能推了。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](../concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。
