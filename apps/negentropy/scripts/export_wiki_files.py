@@ -7,7 +7,7 @@
 依赖写在文件头，版本锁在 ``export_wiki_files.py.lock``，由 ``scripts/sync-wiki-content.sh`` 用
 ``uv run --locked --script`` 调起。文章目录的格式与整条发布流程见 ``docs/reference/wiki/deployment.md``。
 
-检查全部做完才动 ``--out``：缺图、缺标题、网址撞车时直接停，上一份内容包原样留着。
+检查全部做完才动 ``--out``：缺图、缺标题、没有正文、网址撞车时直接停，上一份内容包原样留着。
 """
 
 from __future__ import annotations
@@ -276,15 +276,12 @@ def build_docs_pack() -> tuple[DocsPackFragment, dict[str, Path]]:
 
 
 def library_images(root: Path) -> dict[str, Path]:
-    """文章目录的 ``assets/`` 原样上线：站内地址 → 文件。
+    """文章目录的 ``assets/`` 原样上线：站内地址 → 文件。点开头的文件和目录不收，里面不是给人看的。
 
     按磁盘上的真名登记，不用 ``is_file()`` 现查：macOS 不分大小写，``Fig.png`` 查得到 ``fig.png``，上线后却是 404。
     """
-    return {
-        f"/{path.relative_to(root).as_posix()}": path
-        for path in (root / "assets").rglob("*")
-        if path.is_file() and not path.name.startswith(".")
-    }
+    files = (path.relative_to(root) for path in (root / "assets").rglob("*") if path.is_file())
+    return {f"/{rel.as_posix()}": root / rel for rel in files if not any(part.startswith(".") for part in rel.parts)}
 
 
 def _broken_images(pack: DocsPackFragment, images: dict[str, Path]) -> list[str]:
@@ -351,6 +348,14 @@ def export(library: Path, out: Path) -> dict[str, int]:
     articles = build_library_pack(library)
     docs, docs_images = build_docs_pack()
     packs = [articles, docs]
+    # 前端遇到空正文会显示一张占位页；网址还在，跟线上比对也看不出少了内容。
+    if empty := [
+        f"{pack.publication['slug']}/{payload['entry_slug']}"
+        for pack in packs
+        for payload in pack.entry_payloads.values()
+        if not payload["markdown_content"].strip()
+    ]:
+        raise PackError(f"{len(empty)} 篇文章没有正文：\n" + "\n".join(empty))
     images = library_images(library) | docs_images
     if broken := [line for pack in packs for line in _broken_images(pack, images)]:
         raise PackError(f"{len(broken)} 处图片上线后打不开：\n" + "\n".join(broken))

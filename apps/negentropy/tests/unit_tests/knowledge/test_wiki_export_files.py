@@ -174,6 +174,16 @@ def test_image_name_must_match_case(world: World) -> None:
     assert "/assets/Fig.png" in world.export_error()
 
 
+def test_hidden_files_in_assets_stay_home(world: World) -> None:
+    """``assets/`` 整个目录原样上线，编辑器和 git 留在里面的东西不能跟着公开。"""
+    for name in ("图/a.png", ".DS_Store", ".git/config", "图/.thumbs/a.png"):
+        world.write(f"library/assets/{name}")
+
+    world.export()
+
+    assert [name for name in world.files() if name.startswith("assets/")] == ["assets/图/a.png"]
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -242,6 +252,18 @@ def test_incomplete_library_is_rejected(world: World, name: str) -> None:
     (world.library / name).unlink()
 
     assert str(world.library) in world.export_error()
+
+
+def test_pages_without_body_are_named(world: World) -> None:
+    """前端会显示一张占位页，网址还在，跟线上比对看不出来；两个来源的都要点名。"""
+    world.article("paper/a.md", "\n \n", title="A")
+    world.doc("concepts/010-a.md", "---\ntitle: A\n---\n")
+
+    message = world.export_error()
+
+    assert "wiki/paper/a" in message
+    assert "negentropy/concepts/010-a" in message
+    assert "wiki/paper/base" not in message
 
 
 def test_publication_slug_cannot_escape_output(world: World) -> None:
