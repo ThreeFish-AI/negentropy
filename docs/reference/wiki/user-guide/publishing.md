@@ -71,7 +71,7 @@ Negentropy Wiki 是**对外发布窗口**，把整理好的文章和本仓库的
 
 `/knowledge/wiki` 里的 Catalog 编排、「发布」「取消发布」「删除」都只改主站数据库，线上站点和本地站点都不变：
 
-- 点「发布」后，界面会提示「发布成功：vN」和「已触发生产发布（GitHub Pages），内容通常在数分钟内上线」。实际上后台脚本只推演练过的站点，按钮没有演练这一步，脚本一上来就停了（见 [`deployment.md` §3.7](../deployment.md#37-主站发布按钮和-ci-工作流推不上线)）。要看它停在哪，生产环境查 `.temp/wiki-pages-publish.log`，测试环境查 `.temp/wiki-local-rebuild.log`。
+- 点「发布」后，界面会提示「发布成功：vN」和「已触发生产发布（GitHub Pages），内容通常在数分钟内上线」。实际上后台脚本要指明推哪一份站点才肯推，按钮没有指明，脚本一上来就停了（见 [`deployment.md` §3.7](../deployment.md#37-主站发布按钮和-ci-工作流推不上线)）。要看它停在哪，生产环境查 `.temp/wiki-pages-publish.log`，测试环境查 `.temp/wiki-local-rebuild.log`。
 - 点「取消发布」时，弹窗说「访客将无法继续访问」。线上的文章其实还在，要下线按 8.2.3 操作。
 
 #### 8.2.5 常见问题

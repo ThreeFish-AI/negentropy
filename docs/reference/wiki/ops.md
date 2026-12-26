@@ -193,7 +193,7 @@ async rewrites() {
 | --- | --- | --- |
 | 构建期告警 "Failed to fetch publications" | `content/` 里的 `publications.json` 缺失或读不出来（构建不访问后端，WARN 级，不阻断） | 重新跑 `sync-wiki-content.sh` 再构建，否则首页是空的 |
 | 首页没有内容卡片 | 构建时用的内容包里一个 Publication 都没有 | 看 `apps/negentropy-wiki/content/publications.json` 的 `items`，为空就重新生成 |
-| 在主站点了「发布」，站点没变化 | 按钮推不上线：脚本只推演练过的站点，按钮没有演练这一步，一上来就停，界面仍提示成功 | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 手动发布；停在哪看 `.temp/wiki-pages-publish.log` |
+| 在主站点了「发布」，站点没变化 | 按钮推不上线：脚本要指明推哪一份站点才肯推，按钮没有指明，一上来就停，界面仍提示成功 | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 手动发布；停在哪看 `.temp/wiki-pages-publish.log` |
 | 页面显示 "Wiki 未找到" | 网址里的 slug 写错，或内容包里没有这个 Publication | 对照 `content/publications.json` 里的 `slug` |
 | 页面内容不更新 | 改了文件但没有重新生成、构建、推送（纯静态站，没有运行时刷新） | 按 [`deployment.md` §3.5b](./deployment.md#35b-发布到-github-pages) 发布一次 |
 | 深色模式样式异常 | 浏览器未启用深色模式 | 检查系统深色模式设置 |

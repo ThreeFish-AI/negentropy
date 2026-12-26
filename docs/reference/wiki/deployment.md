@@ -266,7 +266,7 @@ WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文�
   ./scripts/publish-wiki-pages.sh
 ```
 
-推送只认 `WIKI_PAGES_OUT_DIR` 指的那一份，不给就停，所以没演练过的推不上去。给了就跳过生成和构建，推上去的跟演练时看的是同一批文件，`docs/` 和图的检查也随之跳过。它指到本仓库的 `apps/negentropy-wiki/out/` 会停。网址还会再比一遍，因为两次之间线上可能变了。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。推送成功后这份清单作废：里面的网址已经不在线上，下次还带着它会停。
+推送只认 `WIKI_PAGES_OUT_DIR` 指的那一份，不给就停。给了就跳过生成和构建，推上去的跟演练时看的是同一批文件，`docs/` 和图的检查也随之跳过。它指到本仓库的 `apps/negentropy-wiki/out/` 会停；指到 `.temp/wiki-pages-rehearsed` 以外的别处，脚本不查那一份演练过没有，只打一行 WARN，因为回滚要靠它推旧站的备份。网址还会再比一遍，因为两次之间线上可能变了。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。推送成功后这份清单作废：里面的网址已经不在线上，下次还带着它会停。
 
 #### 会停的六种情况
 
@@ -313,7 +313,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 ### 3.6 内容刷新语义
 
 - **改了文件不会自己上线**：没有运行时 ISR，也没有定时任务，每次都要走 [§3.5b](#35b-发布到-github-pages) 或 [§3.4](#34-手动快照部署镜像或自己的静态托管)。
-- **回滚 Pages**：把备份分支当成构建好的站点推回去。上次新增的网址会从线上消失，所以同样要先确认清单：
+- **回滚 Pages**：把备份分支当成构建好的站点推回去，脚本会打一行 WARN，说没查过这一份是不是演练出来的，这里不用管。上次新增的网址会从线上消失，所以同样要先确认清单：
 
   ```bash
   T=$(mktemp -d)
@@ -326,7 +326,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 
 ### 3.7 主站「发布」按钮和 CI 工作流推不上线
 
-- **「发布」按钮**：主站 `/knowledge/wiki` 的按钮会在后台拉起脚本，生产环境是 `publish-wiki-pages.sh`，测试环境是 `build-wiki-local.sh`。前一个只推演练过的站点，按钮没有演练这一步，所以一上来就停；后一个要文章目录，而 `cli.sh` 启动后端时会去掉 `WIKI_LIBRARY_DIR`，停在 Step 1。线上和本地站点都不变。后端不等脚本的结果，所以界面仍会提示「发布成功」；真实结果在 `.temp/wiki-pages-publish.log` 和 `.temp/wiki-local-rebuild.log`。按钮里勾选的 Catalog 节点只写进数据库，不会进站点。
+- **「发布」按钮**：主站 `/knowledge/wiki` 的按钮会在后台拉起脚本，生产环境是 `publish-wiki-pages.sh`，测试环境是 `build-wiki-local.sh`。前一个要 `WIKI_PAGES_OUT_DIR` 指明推哪一份站点，后一个要 `WIKI_LIBRARY_DIR`，按钮都不给，`cli.sh` 启动后端时也会去掉这两个变量。所以前一个一上来就停，后一个停在 Step 1，线上和本地站点都不变。后端不等脚本的结果，所以界面仍会提示「发布成功」；真实结果在 `.temp/wiki-pages-publish.log` 和 `.temp/wiki-local-rebuild.log`。按钮里勾选的 Catalog 节点只写进数据库，不会进站点。
 - **CI**：[`wiki-content-export.yml`](../../../.github/workflows/wiki-content-export.yml) 走的是 [`export_wiki_content.py`](../../../apps/negentropy/scripts/export_wiki_content.py)，要连主站数据库，导出的 `content/` 又被 gitignore，提交不进仓库。不要给后端配 `NE_KNOWLEDGE_WIKI_REDEPLOY__URL` 去触发它。
 
 ---
@@ -339,7 +339,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 | --- | --- | --- |
 | `WIKI_LIBRARY_DIR` | 无，演练时必填 | 文章目录，格式见 [§3.3](#33-文章目录的格式)。给了 `WIKI_PAGES_OUT_DIR` 时不用 |
 | `WIKI_PAGES_DRY_RUN` | `0` | `1` 是演练，停在提交和推送之前；`0` 是推送，要同时给 `WIKI_PAGES_OUT_DIR`。写成别的值会停 |
-| `WIKI_PAGES_OUT_DIR` | 无，推送时必填 | 一份构建好的站点；给了就跳过生成和构建，直接推它。演练过的那一份在 `.temp/wiki-pages-rehearsed`，不能指到 `apps/negentropy-wiki/out` |
+| `WIKI_PAGES_OUT_DIR` | 无，推送时必填 | 一份构建好的站点；给了就跳过生成和构建，直接推它。演练过的那一份在 `.temp/wiki-pages-rehearsed`，不能指到 `apps/negentropy-wiki/out`，指到别处会打一行 WARN |
 | `WIKI_PAGES_REMOVED_OK` | 空，一个网址都不许消失 | 确认过可以消失的网址清单，一行一个，跟实际消失的逐条对上才放行 |
 | `WIKI_PAGES_REPO` | `https://github.com/ThreeFish-AI/threefish-ai.github.io.git` | 目标仓库，SSH 或 HTTPS 地址 |
 | `WIKI_PAGES_BRANCH` | `master` | 目标分支 |
