@@ -8,7 +8,9 @@
 
 - `parse-pdf -m mineru --page-start 3 --page-end 4` 以前会把第 5 页也转出来，整篇按段转时每个接缝重复一页；现在传给 MinerU 的结束页减一，空范围不再启动 MinerU。`auto` 的公式阶段也用 mineru，一并受益。
 - 正文引用的图以前一张都存不下来，现在都落在正文旁边的 `images/`，包括图表、印章、没认出内容的表格与公式截图，以及表格格子里嵌的图。文件名沿用 MinerU 的哈希名，分段转进同一个目录不会互相盖掉。
-- 主应用经 MCP 点名 mineru 时还拿不到图，这次没有改，详见 [I-280](docs/.agents/issue.md#I-280)。
+- 经 MCP 点名引擎转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给。docling、marker 走同一段代码，一起受益。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
+- 命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会不声不响地转全本。
+- `page_range` 的结束页不算在内，两个工具的说明、命令行帮助和使用手册都写明了；`parse_pdf_to_markdown` 的示例从 `[1, 10]` 改成 `[0, 10]`，照原来的填会漏掉第 1 页。
 
 ### 配音提速只留 vibe-video 一份实现（I-268，2026-12-26）
 
