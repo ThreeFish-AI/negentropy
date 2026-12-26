@@ -78,3 +78,11 @@ overrides:
   cross-spawn: '>=7.1.1 <8.0.0'
   es-toolkit: '>=1.53.1 <2.0.0'           # 告警 #1467：1.53.1 修；mermaid、recharts 传递（运行时）
   vite: '>=6.4.6 <7.0.0'                  # 告警 #1448（critical，6.4.6 修）/#1213（6.4.4 修）；vitest 也会带 vite，限 <7 与 ui 声明的 ^6 一致
+  # zod 有 3 和 4 两条线，只抬能抬的 4，所以选择器写成「父包>包」，写全局会把 3 也拖过去。
+  # 3 那条还留着、告警也还开着：@ag-ui 0.0.47 与 @copilotkitnext 1.51.3 只认 3。
+  eslint-plugin-react-hooks>zod: '>=4.6.6 <5.0.0'   # 告警 #1221（GHSA-mrhx-c7xc-m3w5）：4.6.6 修；它声明 ^3.25.0 || ^4.0.0（dev）
+  # parse5 7.x 没有修复版。hast-util-from-html 2.1.0、hast-util-raw 9.2.0 起改认 8，先抬这两个父包，parse5 才能整条收到 8.x。
+  # 它俩由 rehype-katex、rehype-raw 带进来，ui 和 wiki 渲染 Markdown 都走这里（运行时）。
+  hast-util-from-html: '>=2.1.0 <3.0.0'
+  hast-util-raw: '>=9.2.2 <10.0.0'
+  parse5: '>=8.1.1 <9.0.0'                # 告警 #1449（GHSA-wp8c-jm64-5g84）：8.1.1 修；jsdom 也用它（dev）。连带 entities 6、8 → 9
