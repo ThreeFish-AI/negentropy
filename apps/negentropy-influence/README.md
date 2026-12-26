@@ -23,7 +23,7 @@ apps/negentropy-influence/
 ├── series-assets/      # 系列级资产种子（如 CC 系列片头 intro/；与各集副本逐字节孪生，check_twin_files 执法）
 ├── voices/             # 参考音色样本（gitignored 生物特征；refs.toml 只存指纹）= $V
 ├── vibe-video.toml     # 工作区机制配置（check_series 受检面与系列 id 集）
-├── scripts/            # 工作区级薄包装（check_series.py / pipeline.py → skill 解析器）
+├── scripts/            # 工作区级薄包装（check_series.py / pipeline.py / tempo_audio.py → skill 解析器）
 ├── episodes/           # 按系列归组，每集一个 <series>/<slug> 工程（无 -video 后缀）（research/ script/ scripts/ video/）
 └── live/               # 真人实拍项目（research/ script/ production/ out/；不登记 series.json）
 ```
