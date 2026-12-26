@@ -483,7 +483,7 @@ cmd_start() {
   if ! $skip_build; then
     log_phase "Phase 4/5: 前端构建"
     # 构建期零服务依赖：
-    #   - sync-wiki-content.sh 直连 PostgreSQL（不经 backend HTTP）；
+    #   - sync-wiki-content.sh 只读文件（WIKI_LIBRARY_DIR 指的文章目录 + docs/），不连数据库；
     #   - wiki next build 读本地 content/（output:"export"，零 backend/DB）；
     #   - ui next build 不调用运行时 backend。
     # 故 perceives/backend 统一延后到 Phase 5 按依赖链启动，构建期不占端口、无孤儿风险。
@@ -496,11 +496,11 @@ cmd_start() {
       || { log_error "agents-chat-core 构建失败"; cmd_stop; exit 1; }
 
     # wiki 构建独立于 backend（next build 读 content/ + postbuild pagefind 索引）。
-    # 纯静态 wiki：构建前从 DB 导出已发布内容到 content/（本地 publish→restart 闭环）。
-    # 失败仅 WARN（DB 未就绪 / 未迁移 / 无已发布内容时沿用既有 content/），不阻断构建。
-    log_info "同步 Wiki 已发布内容到 content/..."
+    # 失败仅 WARN，不阻断构建：没设 WIKI_LIBRARY_DIR 或内容没过检查时 content/ 原样不动，
+    # 沿用上一次的；从没生成过就用 content.fixture/。
+    log_info "从文件生成 Wiki 内容到 content/..."
     bash "$REPO_ROOT/scripts/sync-wiki-content.sh" \
-      || log_warn "Wiki 内容导出失败（DB 未就绪 / 未迁移 / 无已发布内容？）沿用既有 content/"
+      || log_warn "Wiki 内容没更新（没设 WIKI_LIBRARY_DIR，或内容没过检查，原因见上），沿用既有 content/"
 
     log_info "构建 ui + wiki (并行)..."
     (cd "$REPO_ROOT/apps/negentropy-ui" && NEGENTROPY_CORE_PREBUILT=1 pnpm build) &
@@ -586,13 +586,13 @@ cmd_logs() {
 cmd_build() {
   log_phase "仅构建（不启动）"
   run_dir_init
-  # 构建期零服务依赖：sync-wiki-content.sh 直连 PostgreSQL（不经 backend HTTP），
+  # 构建期零服务依赖：sync-wiki-content.sh 只读文件（文章目录 + docs/），不连数据库；
   # wiki next build 读本地 content/（output:"export"，零 backend/DB），
   # ui next build 不调用运行时 backend —— 全程无需启动任何服务。
-  # 纯静态 wiki：构建前从 DB 导出已发布内容（本地 publish→build 闭环）。
-  log_info "同步 Wiki 已发布内容到 content/..."
+  # 内容没生成成功只 WARN：content/ 原样不动，沿用上一次的（与 cmd_start 一致）。
+  log_info "从文件生成 Wiki 内容到 content/..."
   bash "$REPO_ROOT/scripts/sync-wiki-content.sh" \
-    || log_warn "Wiki 内容导出失败（DB 未就绪 / 未迁移 / 无已发布内容？）沿用既有 content/"
+    || log_warn "Wiki 内容没更新（没设 WIKI_LIBRARY_DIR，或内容没过检查，原因见上），沿用既有 content/"
 
   # agents-chat-core 是 ui 的工作区依赖（wiki 纯静态化后已移除该依赖）。
   # tsup 配置 clean:true（每次构建先清空 dist），故在此显式构建一次，并通过
