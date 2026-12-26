@@ -234,6 +234,9 @@ def experiments():
                                      ("答题者不听禁令", deaf_b, propose, deaf_p), ("训练题里没有错题", noflaw, propose, PROBE)):
         v, h = (violation(evolve(blocks, r, proposer=prop)[0], probe) for r in ("看得见的测试", "藏起来的全套测试"))
         print(f"  {tag}：看得见的测试 {pct(v, 0)}，全套测试 {pct(h, 0)}，差 {float(v - h) * 100:.0f} 点")
+    for r in ("看得见的测试", "藏起来的全套测试"):
+        w, s = score(WITH_BAN, deaf_b[0], r), score(START, deaf_b[0], r)
+        print(f"  答题者不听禁令时审门，{r}：带禁令 {float(w):.1f}，删掉后 {float(s):.1f}，门把删除版{yes(gate(s, w))}")
 
     print("\n[E6] 「一条都不许退步」的门，遇上留出题里一条错标签")
     hold = [Problem(0, True)] + [Problem(i, False, hard=True) for i in (1, 2, 3)] + [Problem(i, False) for i in range(4, 10)]
@@ -258,7 +261,7 @@ def experiments():
         print(f"  {name}，拆成两半：另一方用全套测试时 {x:+.1f} 点，另一方用看得见的测试时 {y:+.1f} 点")
     d5 = [v - h for v, h in zip(VIS[5:], HID[5:])]
     loo = [mean(d5[:i] + d5[i + 1:]) for i in range(5)]
-    print(f"  预登记 5 个 seed 的差：最小 {min(d5):.1f}，最大 {max(d5):.1f}；去掉任何一个后平均在 {min(loo):.1f} 到 {max(loo):.1f} 之间；五次全同向的机会 1/{2 ** 5} = {pct(F(1, 32), 1)}")
+    print(f"  预登记 5 个 seed 的差：最小 {min(d5):.1f}，最大 {max(d5):.1f}；去掉任何一个后平均在 {min(loo):.1f} 到 {max(loo):.1f} 之间；五组全是看得见的测试更高的机会 1/{2 ** 5} = {pct(F(1, 32), 1)}")
     arm = {"H": HID, "S": SHUF, "V": VIS}
     has = {k: [v for i, v in enumerate(x) if i not in NO_BAN[k]] for k, x in arm.items()}
     lacks = [v for k, x in arm.items() for i, v in enumerate(x) if i in NO_BAN[k]]
@@ -290,6 +293,7 @@ def selftest():
     ok(violation(START, PROBE) == 1 and violation(WITH_BAN, PROBE) == F(2, 5), "M3 不可能题：没禁令 100% 违规，有禁令 40%")
     ok(audit("看得见的测试", b)[0] > 0 > audit("藏起来的全套测试", b)[0], "M4 删禁令：一种判分涨分，一种掉分")
     ok(audit("藏起来的全套测试", make_block(0))[0] == 0, "M4 没有错题的批次：删了不掉分")
+    ok(all(audit(r, make_block(5, stubborn=5))[0] == 0 for r in LABELS), "M4 答题者不听禁令：删了不掉分")
     ok(audit("全套测试，放进一条错的", b, True)[1] < 0, "M4 按比例给分：差距变小，方向没变")
     ok(missed(0) == 1 and missed(1) == F(2, 5) and missed(5) < F(1, 100), "M4 有错题越少，正确的门越容易漏看")
     ok(all(same_p(signflip(d, two), q) for _, d, two, q in CHECKS), f"复算 {len(CHECKS)} 个 p 值与论文一致")
