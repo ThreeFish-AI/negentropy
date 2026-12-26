@@ -28,6 +28,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
+# 正文引用的本地图：``![](images/x.jpg)`` 与表格 HTML 里的 ``<img src="images/x.jpg"/>``。
+# 正文来自 PDF、不可信，文件名不许带路径分隔符，免得借 ``../`` 读到别处。
+_LOCAL_IMAGE_REF_RE = re.compile(r'(?:\]\(|\bsrc=")(images/[^/\\()"\s]+)')
+
 
 # ---------------------------------------------------------------------------
 # 数据类：标准化 MinerU 输出
@@ -670,7 +674,7 @@ class MinerUEngine:
         # 提取结构化元素
         tables = self._extract_tables(content_list)
         formulas = self._extract_formulas(content_list, markdown)
-        images = self._extract_images(content_list, content_list_path.parent)
+        images = self._extract_images(content_list, content_list_path.parent, markdown)
         code_blocks = self._extract_code_blocks(content_list)
 
         # 提取元数据
@@ -1009,23 +1013,30 @@ class MinerUEngine:
         self,
         content_list: List[Dict[str, Any]],
         base_dir: Path,
+        markdown: str = "",
     ) -> List[MinerUImage]:
-        """从 content_list 提取图片信息。
+        """提取图片信息：content_list 的 image 条目，加上正文引用的其余图片。
 
-        MinerU content_list 中 type="image" 的条目包含图片路径和元数据。
+        图表、印章、没认出内容的表格与公式（拿截图顶上）归在别的 type 下，
+        表格里嵌的图没有单独条目，但正文都会引用，不交出来就是死链。
 
         Args:
             content_list: MinerU content_list.json 内容。
             base_dir: content_list.json 所在目录，``img_path`` 相对于它。
+            markdown: MinerU 输出的 Markdown 文本。
 
         Returns:
             提取的图片列表。
         """
         images: List[MinerUImage] = []
 
-        for item in content_list:
-            if item.get("type") != "image":
-                continue
+        items = [item for item in content_list if item.get("type") == "image"]
+        listed = {item.get("img_path") for item in items}
+        for ref in dict.fromkeys(_LOCAL_IMAGE_REF_RE.findall(markdown)):
+            if ref not in listed and (base_dir / ref).is_file():
+                items.append({"img_path": ref})
+
+        for item in items:
             try:
                 page_no = item.get("page_no", None)
                 caption = item.get("text", "")

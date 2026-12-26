@@ -787,6 +787,7 @@ class TestPDFProcessorMinerUIntegration:
 # 照 MinerU 3.x 的规矩产出：页码从 0 数、--end 那一页算在内、范围为空就报错退出；
 # 产物在 <输出>/<文档名>/<后端目录>/ 下，page_idx 从这一段的首页重新数起，
 # 图在同级 images/ 里，名字由整页内容、段内页号和位置算出来。
+# 表格都有整表截图：认出内容的写成 HTML，正文只引用格子里嵌的图；没认出的拿截图顶上。
 # 「PDF」是一份 JSON：外层是页，内层是这一页的块。
 _FAKE_MINERU = """\
 import argparse
@@ -812,19 +813,30 @@ backend_dir = {"pipeline": "auto", "vlm": "vlm", "hybrid": "hybrid_auto"}
 out = args.o / args.p.stem / backend_dir[args.b.split("-")[0]]
 (out / "images").mkdir(parents=True)
 
+
+def save_image(key, pixels):
+    path = f"images/{hashlib.sha256(key.encode()).hexdigest()}.jpg"
+    (out / path).write_text(pixels, encoding="utf-8")
+    return path
+
+
 markdown, content_list = [], []
 for page_idx, blocks in enumerate(pages[args.start : last + 1]):
     page = json.dumps(blocks)
     for position, block in enumerate(blocks):
         item = {"type": block["type"], "page_idx": page_idx}
+        key = f"{block['type']}/{page}_{page_idx}_{position}"
         if block["type"] == "text":
             item["text"] = block["text"]
             markdown.append(block["text"])
         else:
-            key = f"{block['type']}/{page}_{page_idx}_{position}"
-            item["img_path"] = f"images/{hashlib.sha256(key.encode()).hexdigest()}.jpg"
-            (out / item["img_path"]).write_text(block["pixels"], encoding="utf-8")
-            markdown.append(f"![]({item['img_path']})")
+            item["img_path"] = save_image(key, block["pixels"])
+            if "cell" in block:
+                cell = save_image(f"cell/{key}", block["cell"])
+                item["table_body"] = f'<table><tr><td><img src="{cell}"/></td></tr></table>'
+                markdown.append(item["table_body"])
+            else:
+                markdown.append(f"![]({item['img_path']})")
         content_list.append(item)
 
 name = args.p.stem
@@ -918,7 +930,8 @@ class TestMinerUConvertWithFakeCommand:
             result, "mineru", "paper.pdf", False, "markdown"
         )
         _copy_image_assets(types.SimpleNamespace(**built), str(dest / "paper.md"))
-        return [dest / ref for ref in re.findall(r"!\[\]\((.+?)\)", built["markdown"])]
+        refs = re.findall(r'(?:!\[\]\(|<img src=")([^")]+)', built["markdown"])
+        return [dest / ref for ref in refs]
 
     @pytest.mark.parametrize(
         "backend", ["pipeline", "vlm-auto-engine", "hybrid-auto-engine"]
@@ -948,6 +961,44 @@ class TestMinerUConvertWithFakeCommand:
             saved += self._save_like_cli(result, tmp_path)
 
         assert [p.read_text(encoding="utf-8") for p in saved] == ["图 1", "图 2"]
+
+    def test_every_image_referenced_by_markdown_is_delivered(
+        self, tmp_path: Path
+    ) -> None:
+        """图表、没认出内容的表格、格子里嵌的图都不归 image 类型，正文照样引用。"""
+        pdf = self._write_pdf(
+            tmp_path,
+            [
+                [
+                    {"type": "image", "pixels": "照片"},
+                    {"type": "chart", "pixels": "柱状图"},
+                    {"type": "table", "pixels": "没认出内容的表格"},
+                    {"type": "table", "pixels": "整表截图", "cell": "格子里的图标"},
+                ]
+            ],
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        result = engine.convert(pdf)
+        assert result is not None
+        saved = self._save_like_cli(result, tmp_path)
+
+        expected = ["照片", "柱状图", "没认出内容的表格", "格子里的图标"]
+        assert [p.read_text(encoding="utf-8") for p in saved] == expected
+        # 正文没引用的整表截图不跟着交出来
+        assert sorted((tmp_path / "images").iterdir()) == sorted(saved)
+
+    def test_reference_outside_images_dir_is_ignored(self, tmp_path: Path) -> None:
+        """正文来自 PDF，不可信：借 ../ 指到别处的「图」不能读出来。"""
+        (tmp_path / "private.png").write_text("别处的文件", encoding="utf-8")
+        ref = f"images/{'../' * 5}private.png"
+        pdf = self._write_pdf(
+            tmp_path, [[{"type": "text", "text": f'![]({ref}) <img src="{ref}"/>'}]]
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        result = engine.convert(pdf)
+
+        assert result is not None
+        assert result.images == []
 
 
 class TestMinerUPageRangeArguments:
