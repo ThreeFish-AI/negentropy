@@ -8,7 +8,7 @@
 
 - `apps/negentropy-influence/scripts/tempo_audio.py` 由 322 行实现换成 54 行转发，干活的是 vibe-video 的 `scripts/tempo_audio.py`；`claude-code-harness` 二十集 README 的命令一条不改，已经提速过的音频不会重做。
 - 17 项旧单测换成 2 项转发测试：参数、退出码与解释器原样传，没装 vibe-video 时大声退出。
-- 两处行为跟着 vibe-video 变：raw mp3 损坏时报 traceback，不再是一行 `ERROR`（退出码仍是 1）；从 raw 重做时约两成句子的输出码率高一档，时长不变。
+- 三处跟着 vibe-video 变：这条命令现在还要装 vibe-tts，没装会退出并打印安装命令（前一步 `tts` 本来就要它）；raw mp3 损坏时报 traceback，不再是一行 `ERROR`（退出码仍是 1）；从 raw 重做时约两成句子的输出码率高一档，时长不变。
 
 ### Pi 精读入库（262，I-266，2026-12-06）
 
