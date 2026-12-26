@@ -63,9 +63,9 @@ overrides:
   # 限 <0.19 锁线。0.18.0 将 20 个内部 CSS 类名加 katex- 前缀（ui globals.css 暗色适配已同步）。
   # rehype-katex 8 发布后应移除此 override。
   katex: '>=0.18.11 <0.19.0'
-  # GHSA-hrr3-gc8f-f4qj (medium)：fast-uri < 3.1.8 decodeURIComponent 回溯。ajv 传递（无版本封顶），
-  # floor 3.1.8、限 <4 避免 major 跳跃，与各分集 video/pnpm-workspace.yaml 同口径。
-  fast-uri: '>=3.1.8 <4.0.0'
+  # GHSA-hrr3-gc8f-f4qj（中危，3.1.8 修）与 GHSA-w74x-v6f9-j3xg、GHSA-wjr9-j795-jxcr（中危，3.1.9 修）。ajv 传递（无版本封顶），
+  # floor 3.1.9、限 <4 避免 major 跳跃，与各分集 video/pnpm-workspace.yaml 同口径。
+  fast-uri: '>=3.1.9 <4.0.0'
   ts-deepmerge: '>=8.0.0'     # @copilotkitnext/react@1.51.3 传递 (negentropy-ui 运行时); 8.0.0 仅改 Object.prototype 同名键处理 (DoS 修复点), 常规 merge API 不变 — GHSA-87mf-gv2c-c62c CVE-2026-12644 (medium)
   # ── 2026-12 高危告警（I-269）：都是传递依赖，锁文件不会自己往上走，在这里落地板；上界一律封在父包认的大版本 ──
   # 选择器写 @^1 / @^5：两条大版本线各有修复版，父包 minimatch 3 只认 1.x、minimatch 10 只认 5.x，不能并成一条。
