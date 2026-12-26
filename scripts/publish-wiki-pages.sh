@@ -2,11 +2,12 @@
 # publish-wiki-pages.sh — 把 Wiki 发布到独立的 GitHub Pages 仓库
 #
 # 分两次跑。先演练：文章目录 + docs/ → content/ → next build → 跟线上比对，站点另存一份；
-# 看过之后再推另存的那一份。没演练过的推不了。
+# 看过之后再推另存的那一份。推送时要用 WIKI_PAGES_OUT_DIR 指明推哪一份，不给就停；
+# 指到别处时不查那一份演练过没有，只打一行 WARN：回滚要靠它推旧站的备份。
 # 只读文件，不连数据库；可以在一份临时克隆里跑完，除了克隆和临时目录哪里都不写。
 # 六种会停的情况、演练和回滚见 docs/reference/wiki/deployment.md §3。
 #
-# 手动执行。主站的「发布」按钮也会 spawn 本脚本，它没演练过，一上来就停。
+# 手动执行。主站的「发布」按钮也会 spawn 本脚本，它不给 WIKI_PAGES_OUT_DIR，一上来就停。
 #
 # 前置：
 #   - 文章目录（WIKI_LIBRARY_DIR）；docs/ 的改动都已提交并推送到 GitHub
@@ -187,9 +188,9 @@ case "$WIKI_PAGES_DRY_RUN" in
   0 | 1) ;;
   *) err "WIKI_PAGES_DRY_RUN 只能是 0 或 1，现在是：$WIKI_PAGES_DRY_RUN"; exit 1 ;;
 esac
-# 「发布」按钮也停在这里：它带着后端的环境，就算拿到了文章目录，也没有演练过的站点可推。
+# 「发布」按钮也停在这里：它带着后端的环境，就算里面有文章目录，也没说要推哪一份站点。
 if [ "$WIKI_PAGES_DRY_RUN" = "0" ] && [ -z "${WIKI_PAGES_OUT_DIR:-}" ]; then
-  err "没演练过的不能推，停止。先加上 WIKI_PAGES_DRY_RUN=1 演练，看过之后再推演练过的那一份：WIKI_PAGES_OUT_DIR='$REHEARSED_DIR'"
+  err "没给 WIKI_PAGES_OUT_DIR，不能推，停止。先加上 WIKI_PAGES_DRY_RUN=1 演练，看过之后再推演练过的那一份：WIKI_PAGES_OUT_DIR='$REHEARSED_DIR'"
   exit 1
 fi
 
@@ -214,13 +215,19 @@ else
 
   # ── Step 2: 构建静态产物 ──────────────────────────────────────────────────────
   log "Step 2/3 next build → out/（含 assets/ + pagefind/）"
+  # 终端里设过的变量不能改变构建结果，所以固定住两个。
+  # NODE_ENV：next.config.ts 只在 production 时导出静态站点，别的值也会构建成功，只是不写 out/。
+  # WIKI_CONTENT_DIR：前端优先读它，设过的话，构建出来的就不是刚检查过的 content/。
   # 关掉遥测：Next.js 会为它在 HOME 里建一份配置文件。
-  # 固定 WIKI_CONTENT_DIR：前端优先读它，终端里设过的话，构建出来的就不是刚检查过的 content/。
-  (cd "$REPO_ROOT" && NEXT_TELEMETRY_DISABLED=1 WIKI_CONTENT_DIR="$CONTENT_DIR" pnpm --filter negentropy-wiki build) \
-    || { err "wiki 构建失败"; exit 1; }
-  touch "$BUILD_MARK"
+  rm -rf "$OUT_DIR"   # 先清掉旧站点：万一构建成功却没写 out/，不能把上次预览的当成这次的
+  (cd "$REPO_ROOT" && NODE_ENV=production WIKI_CONTENT_DIR="$CONTENT_DIR" NEXT_TELEMETRY_DISABLED=1 \
+    pnpm --filter negentropy-wiki build) || { err "wiki 构建失败"; exit 1; }
+  [ ! -d "$OUT_DIR" ] || touch "$BUILD_MARK"
 fi
 [ -f "$OUT_DIR/index.html" ] || { err "站点目录里没有 index.html：$OUT_DIR"; exit 1; }
+if [ -n "${WIKI_PAGES_OUT_DIR:-}" ] && [ ! "$OUT_DIR" -ef "$REHEARSED_DIR" ]; then
+  warn "WIKI_PAGES_OUT_DIR 指的不是 ${REHEARSED_DIR}，没查过它是不是演练出来的：$OUT_DIR"
+fi
 
 # ── Step 3: 同步 out/ 到目标 Pages 仓库并推送 ───────────────────────────────────
 log "Step 3/3 同步到 $WIKI_PAGES_REPO ($WIKI_PAGES_BRANCH)"

@@ -95,6 +95,9 @@ def pnpm():
     assert args == ["--filter", "negentropy-wiki", "build"], args
     if os.environ.get("NEXT_TELEMETRY_DISABLED") != "1":
         write(home / "Library/Preferences/nextjs-nodejs")
+    # next.config.ts 只在 production 时导出静态站点；别的值一样构建成功，只是不写 out/
+    if os.environ.get("NODE_ENV", "production") != "production" or "NO_EXPORT" in os.environ:
+        return
     wiki = pathlib.Path("apps/negentropy-wiki")
     content, out = wiki / (os.environ.get("WIKI_CONTENT_DIR") or "content"), wiki / "out"
     shutil.rmtree(out, ignore_errors=True)
@@ -382,6 +385,12 @@ def test_stops_when_rebuilt_before_the_site_is_copied(world: World, step: str, c
     world.assert_stops("有别的构建重写了 content/ 或 out/", built=True)
 
 
+def test_stops_when_build_leaves_no_site(world: World) -> None:
+    """构建成功返回，却没写 out/：里面还是上次预览的，可能带草稿，不能当成这次演练出来的。"""
+    world.write("repo/apps/negentropy-wiki/out/index.html", "上次预览的")
+    world.assert_stops("站点目录里没有 index.html", built=True, NO_EXPORT="1")
+
+
 @pytest.mark.parametrize("dry_run", [None, "0"], ids=["没写", "写明不是演练"])
 def test_unrehearsed_site_cannot_be_pushed(world: World, dry_run: str | None) -> None:
     """一上来就停，并说出两步怎么走；上一次演练过的还在，照着提示就能推。手动启动的后端点「发布」也走到这里。"""
@@ -428,7 +437,7 @@ def test_backend_started_by_cli_cannot_push(world: World) -> None:
     )
 
     log = (world.repo / ".temp/run/backend.log").read_text(encoding="utf-8")
-    assert "没演练过的不能推" in log, result.stdout + log
+    assert "没给 WIKI_PAGES_OUT_DIR，不能推" in log, result.stdout + log
     assert "WIKI_LIBRARY_DIR 要指向文章目录" in log, log
     assert world.refs() == before
 
@@ -563,6 +572,7 @@ def test_documented_steps_push_the_rehearsed_site_not_the_preview(
         command = command.replace("<清单文件>", str(world.root / "removed-ok.txt"))
         result = world.run("-ec", command, WIKI_LIBRARY_DIR=None, WIKI_PAGES_DRY_RUN=None)
         assert result.returncode == 0, result.stdout
+        assert "没查过它是不是演练出来的" not in result.stdout
 
     follow(rehearse)
     rehearsed = tree(world.out)
@@ -588,7 +598,7 @@ def test_out_dir_is_pushed_without_regenerating(world: World) -> None:
 
 
 def test_documented_rollback_restores_the_old_site(world: World) -> None:
-    """照文档把备份分支推回去。这里没设 TMPDIR，Linux 上通常也没有。"""
+    """照文档把备份分支推回去：不是演练出来的也放行，但要说一声。这里没设 TMPDIR，Linux 上通常也没有。"""
     old = world.live_site()
     world.rehearse_by_hand()
     assert world.push().returncode == 0
@@ -605,6 +615,7 @@ def test_documented_rollback_restores_the_old_site(world: World) -> None:
     )
 
     assert result.returncode == 0, result.stdout
+    assert "没查过它是不是演练出来的" in result.stdout
     assert world.live_site() == old | {".nojekyll": b""}
 
 
@@ -747,13 +758,13 @@ def test_docs_always_come_from_this_checkout(world: World) -> None:
 
 
 def test_site_is_built_from_the_content_that_was_checked(world: World) -> None:
-    """终端里设过 ``WIKI_CONTENT_DIR`` 也不管用：前端优先读它，检查的是 ``content/``，上线的会是另一份。"""
+    """终端里设过 ``WIKI_CONTENT_DIR``、``NODE_ENV`` 也不管用：前者会构建另一份内容，后者会让构建不写 out/。"""
     pages = {"wiki": ["paper/loop", "paper/harness", "paper/draft"], "negentropy": ["readme"]}
     index = {"pubs": {pub: {"entry_slug_to_id": dict.fromkeys(slugs, "x")} for pub, slugs in pages.items()}}
     world.write("elsewhere/index.json", json.dumps(index))
     world.write("elsewhere/assets/a.png", "x")
 
-    result = world.publish(WIKI_CONTENT_DIR=world.root / "elsewhere")
+    result = world.publish(WIKI_CONTENT_DIR=world.root / "elsewhere", NODE_ENV="test")
 
     assert result.returncode == 0, result.stdout
     assert "wiki/paper/draft/index.html" not in tree(world.rehearsed)
