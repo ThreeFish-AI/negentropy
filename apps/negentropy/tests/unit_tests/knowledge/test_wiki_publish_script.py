@@ -596,7 +596,10 @@ def test_out_dir_rejects_the_working_copy(world: World) -> None:
 
 @pytest.fixture
 def github(world: World) -> Iterator[None]:
-    """在 127.0.0.1 上顶替 github.com：凭 token 才能读写。只有真走一遍 HTTP 认证，git 才会去叫凭证助手。"""
+    """在 127.0.0.1 上顶替 github.com：凭 token 才能读写。只有真走一遍 HTTP 认证，git 才会去叫凭证助手。
+
+    本机还配了「https://github.com/ 一律改走别处」：有人这样让 git 总是用 SSH。
+    """
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
@@ -638,8 +641,10 @@ def github(world: World) -> Iterator[None]:
     world.write(
         "gitconfig",
         f"""
-[url "http://127.0.0.1:{server.server_port}/"]
-    insteadOf = https://github.com/owner/
+[url "http://x-access-token@127.0.0.1:{server.server_port}/"]
+    insteadOf = https://x-access-token@github.com/owner/
+[url "{world.root}/ssh/"]
+    insteadOf = https://github.com/
 [credential]
     helper = "!f() {{ echo $1 >> {world.root}/keychain; }}; f"
 """,

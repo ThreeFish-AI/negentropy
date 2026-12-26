@@ -95,12 +95,13 @@ _use_github_token() {
     WIKI_PAGES_TOKEN="$(XDG_STATE_HOME="$REPO_ROOT/.temp/gh-state" gh auth token 2>/dev/null || true)"
   fi
   [ -n "${WIKI_PAGES_TOKEN:-}" ] || return 0
-  PUSH_URL="https://github.com/$path"
+  # 带上用户名：有人把 https://github.com/ 配成一律改走 SSH（insteadOf），不带就会被改写，token 用不上。
+  PUSH_URL="https://x-access-token@github.com/$path"
   # shellcheck disable=SC2016  # 变量名要原样交给 git，展开了就会出现在进程参数里
   export WIKI_PAGES_TOKEN GIT_CONFIG_COUNT=2 \
     GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='' \
     GIT_CONFIG_KEY_1=credential.helper \
-    GIT_CONFIG_VALUE_1='!f() { echo username=x-access-token; echo "password=$WIKI_PAGES_TOKEN"; }; f'
+    GIT_CONFIG_VALUE_1='!f() { echo "password=$WIKI_PAGES_TOKEN"; }; f'
 }
 
 # docs/ 是直接扫磁盘收的，跟提交没提交无关：草稿也会被发上公网。未跟踪的文件要逐个列
