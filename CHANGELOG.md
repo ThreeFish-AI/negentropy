@@ -8,7 +8,7 @@
 
 - 后端：authlib 1.9.12、certifi 2026.11.20、joserfc 1.7.7、litellm 1.101.6、pyasn1 0.6.5、soupsieve 4.1.6；microsandbox 0.1.8 已从 PyPI 索引下架，改用官方文件服务器的 wheel 直链留住原版本，[pyproject.toml](apps/negentropy/pyproject.toml) 除 certifi 外的地板写成闭区间。
 - 转换程序：pypdf 6.21.2 升到 7.4.2（文本提取的空格与符号更准，提取结果跟旧版不完全相同），另升 dnspython、docutils、filelock、joserfc、litellm、lxml、lxml-html-clean、mail-parser、opentelemetry-api、pyasn1、soupsieve，见 [pyproject.toml](apps/negentropy-perceives/pyproject.toml)；补一条不 mock 的 pypdf 提取测试。
-- 前端：根 [pnpm-workspace.yaml](pnpm-workspace.yaml) 的 `overrides` 抬 brace-expansion（1.x 与 5.x 两条线）、browserslist、compression、cross-spawn、dompurify、es-toolkit、postcss、undici、vite，以及 zod 的 4.x 那条线（4.6.7，3.x 没动）；parse5 连同 hast-util-from-html、hast-util-raw 一起升，整条收到 8.1.1，两个站渲染 Markdown 的输出只差表格前的空行。
+- 前端：根 [pnpm-workspace.yaml](pnpm-workspace.yaml) 的 `overrides` 抬 brace-expansion（1.x 与 5.x 两条线）、browserslist、compression、cross-spawn、dompurify、es-toolkit、postcss、undici、vite，以及 zod 的 4.x 那条线（4.6.7，3.x 没动）；parse5 连同 hast-util-from-html、hast-util-raw 一起升，整条收到 8.1.1，wiki 的渲染链（不含净化和高亮）对过 183 份文档，只差表格前的空行，ui 用的是同一份父包，没有逐份对，靠测试和本机冒烟。
 - 30 个视频子工程：各自的 `video/pnpm-workspace.yaml` 用 override 抬 cross-spawn 7.1.2、ws 8.23.4、zod 4.6.7 并重锁，`claude-code-harness` 的 20 集另补 source-map-js 1.3.0、fast-uri 3.1.9；30 份改用跟 vibe-video 模板共用的一份标准文本，`fast-uri` 的地板连同根清单抬到 3.1.9；Remotion 会提示 zod 版本不符，出图不受影响。
 - pnpm 从 12.2.1 升到 12.30.1（GHSA-jg5c-8mvg-5wph，严重），项目依赖的版本不变；升级顺序和新踩的坑见 [I-175](docs/.agents/issue.md#I-175)。
 - 转换程序 CI 的安全审计给 pillow、transformers 各一条暂时升不了的漏洞登记豁免，为什么碰不到、什么时候去掉写在 [CI 文件](.github/workflows/negentropy-perceives-ci.yml)里。
