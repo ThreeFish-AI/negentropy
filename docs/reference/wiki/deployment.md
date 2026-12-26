@@ -305,7 +305,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 
 - **`.nojekyll`**：脚本自动写。没有它，GitHub Pages 会忽略 `_next/` 等下划线开头的目录，JS/CSS 全部 404。
 - **全量覆盖**：`rsync --delete` 用 `out/` 覆盖目标分支，只保留 `.git` 和 `CNAME`。
-- **备份**：推送前把目标分支当前内容推到 `<branch>-archive-<时间戳>`，回滚就靠它（见 [§3.6](#36-内容刷新语义)）。
+- **备份**：推送前把目标分支当前内容推到 `<branch>-archive-<时间戳>`，回滚就靠它（见 [§3.6](#36-内容刷新语义)）。这一步失败只记一行日志、不拦发布，推完看一眼日志里有没有「已备份」。
 - **幂等**：内容没变时不提交，但备份分支照样会建一个。
 - **并发**：用 `.temp/wiki-pages-publish.lock` 串行。已经有一个在跑时，后来的直接跳过并以 0 退出，所以看结果要看日志，不能只看退出码。
 - **日志**：在终端里跑时同时写进 `.temp/wiki-pages-publish.log`，里面不含 token。

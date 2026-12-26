@@ -6091,11 +6091,13 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   5. **走包导入会带出整个后端**。`wiki_docs_ingest.py` 自己很轻，但导入它会先执行 `negentropy/knowledge/__init__.py`，把 SQLAlchemy、LiteLLM 都带进来。给后端单加一个依赖组也不行，重新 `uv lock` 会顺手把无关的 `microsandbox` 从 0.1.8 升到 0.8.7。
   6. **浅克隆里「最后改 `docs/` 的提交」永远是 HEAD**。页面上的源码链接钉在这个提交上，用 `--depth 1` 克隆来发布，仓库里改任何东西都会让全站链接跟着变。
   7. **脚本日志接管 stderr 后，`print` 的报错会消失**。它被记成 INFO，`NE_LOG_LEVEL=WARNING` 时失败一声不吭。
-- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；推送前用 `GIT_CONFIG_COUNT` 清空 `credential.helper`；草稿检查加上 `git ls-files --others --ignored`；两处变量补花括号；按路径加载模块，依赖写进脚本头并单独上锁，后端的 `uv.lock` 不动；失败改走 `logger.error`。不该发的六种情况都停在推送之前，62 条测试不连库、不联网，逐条把要防的那处改坏确认会红。
+  8. **改写链接的正则不避开代码**。`wiki_docs_ingest.py` 把行内代码里的链接和图片也当真的改：文档里拿 `![说明](/assets/a/b.png)` 当示例，上线后成了 GitHub raw 的长地址，照着抄就错。看源码看不出来，构建出来看成品页才发现。
+- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；推送前用 `GIT_CONFIG_COUNT` 清空 `credential.helper`；草稿检查加上 `git ls-files --others --ignored`；两处变量补花括号；按路径加载模块，依赖写进脚本头并单独上锁，后端的 `uv.lock` 不动；失败改走 `logger.error`；文档里的图片示例只写地址，不写整段图片语法。不该发的六种情况都停在推送之前，62 条测试不连库、不联网，逐条把要防的那处改坏确认会红。
 - **后续防范**：
   - 说一个脚本「不写某处」之前，用空 HOME 或沙箱量一遍；同时看一眼验收环境预设了哪些变量，它们会把问题盖住。
   - 演练走不到的那段（认证、推送）要单独搭一个能走到的环境，不能拿演练通过当证据。
   - Bash 脚本里变量后面紧跟中文标点时一律写 `${VAR}`，并在 macOS 的 `/bin/bash` 上实跑报错那条分支。
   - 扫磁盘收文件的导出，查「没进 git 的」要把未跟踪和被忽略两类都算上。
   - 测试写完先把要防的那处改坏再跑：这次有两处改坏后没红，说明用例没盖到，补了才算数。
-- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](../../.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。
+  - 会上线的文档改完要构建一遍，看成品页，不能只看源码。
+- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](../../.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](../concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。
