@@ -50,7 +50,7 @@ dependencies = [
     # --- PDF 处理 ---
     "markitdown>=0.1.5",
     "pymupdf>=1.27.2",
-    "pypdf>=6.21.1",  # 修复 CVE-2026-33699, GHSA-3crg-w4f6-42mx；>=6.13.3 修复 CVE-2026-48155/48156/48735/49460/49461/54530/54531, GHSA-jm82-fx9c-mx94（处理不可信 PDF，全部 DoS：内存耗尽/长运行时/死循环）；>=6.19.0 修复 PYSEC-2026-4153..4160（I-231 2026-10-17 增补，处理不可信 PDF）；>=6.21.1 修复 CVE-2026-113786（I-237 2026-10-23 增补）
+    "pypdf>=7.2.0,<8.0.0",  # 处理不可信 PDF，历次都是 DoS 类。告警 #1170..#1173（6.21.3 修）/#1175..#1177（6.21.4 修）/#1451（7.2.0 修）；6.x 没有 #1451 的修复版，故跨到 7；camelot-py、mineru 只写下限，不冲突
     # --- PDF 引擎 ---
     "docling>=2.132.0",  # PDF 处理引擎 (GPU 加速)；>=2.94.0 修复 CVE-2026-44016/44017/44018/47214；>=2.132.0 修复 PYSEC-2026-4189..4196/4208/4210..4216（I-231 2026-10-17 增补，处理不可信 PDF，必须升级；2.140.0 实测邻接钉 torch/torchvision/transformers 零牵动）
     "mineru>=3.0.9",  # PDF 处理引擎 (VLM 自动引擎)
@@ -62,7 +62,7 @@ dependencies = [
     # --- PDF 表格补充引擎 ---
     "camelot-py>=0.11.0",  # 表格提取补充引擎（需系统级 ghostscript）
     # --- LLM 编排（Smart 模式） ---
-    "litellm>=1.96.2",  # >=1.83.7 修复 GHSA-9566(SQLi/SSTI) / 9590(MCP-RCE) / 9588(hash exposure) / 9589(OIDC bypass)；>=1.96.2 修复 PYSEC-2026-4066（I-231，锁 1.96.2 最小修复线）
+    "litellm>=1.101.3,<1.102.0",  # 告警 #1417/#1110：1.101.0 修 GHSA-237m，但 1.101.0 到 1.101.2 又被 GHSA-7hp6 命中，故从 1.101.3 起；与 apps/negentropy 同一条线，封在 1.101
     # --- CLI ---
     "typer>=0.21.2",  # docling 2.140 要求 typer>=0.19.0,<0.27.0（0.21.2 为本项目自设地板）
     "rich>=15.0.0",
@@ -191,11 +191,11 @@ ignore_missing_imports = true
 # idna>=3.15：修复 CVE-2026-45409（间接依赖，requests/urllib3 传递依赖）
 # authlib>=1.7.1：修复 GHSA-r95x-qfjj-fjj2（OIDC Implicit/Hybrid Open Redirect，medium）；
 #   >=1.9.0 修复 CVE-2026-96760 + CVE-2026-114614..114618/114620（fastmcp 传递，fix 1.8.0/1.9.0/1.9.1）
-# joserfc>=1.6.7：修复 CVE-2026-48990（间接依赖 fastmcp → authlib → joserfc）
+# joserfc>=1.7.6,<1.8.0：告警 #1168（1.7.5 修）/#1169（1.7.6 修）；1.8 收紧了 JWT claim 校验，修漏洞用不着（间接依赖 fastmcp → authlib → joserfc）
 # openai>=2.20.0：litellm>=1.83.7 要求 openai>=2.20.0（覆盖 marker-pdf<2.0.0 约束）
 # transformers 锁定 4.x——根因已更新（2026-09-06）：marker-pdf 2.0.0 / surya-ocr 0.22.1 已适配 transformers>=5.12.1（旧「transformers.onnx 崩溃」不再成立），但二者同时要求 pillow<11，与本项目 pillow 系列抬地板（12.3.0 修 8 条、13.0.0 修 35 条图像解析 CVE，本项目直接解析不可信 PDF/图片、攻击面可达）直接冲突；transformers 零直接 import、仅加载第一方模型 artifact，攻击面不可达——升级为负收益交换。mineru 3.0.9 的 transformers<5.0.0 仅 vlm/pipeline extra 生效，不构成约束
 # CVE-2026-4372 (config.json _attn_implementation_internal 注入 RCE，绕 trust_remote_code=False) 4.x 无回溯补丁；威胁模型见 docs/.agents/issue.md I-092（仅加载第一方模型 artifact，无不可信模型/转换路径），dismiss 为 tolerable_risk
-# 解锁条件：待 marker-pdf/surya-ocr 放开 pillow<11 上界（与 transformers 5.x 适配与否已无关）
+# 解锁条件：marker-pdf 2.2.1 与 surya-ocr 0.24.1 已把 pillow 放宽到 <14（2026-12-26 查），剩下的是把 marker-pdf 从 1.10.2 跨到 2.x 并验证引擎；告警 #1423 要 transformers 5.25.0
 # pyjwt>=2.15.0：修复 PYSEC-2026-175/177/178/179 与 PYSEC-2026-4140..4152（间接依赖 mcp[crypto] → fastmcp；I-231 抬地板）
 # docling-core>=2.101.1：修复 CVE-2026-44019 / CVE-2026-44023；2.101.1 为 docling 2.140 运行时硬需求（FileSizeLimitExceededError 导入，欠紧上游约束的实测补钉——I-231）
 # starlette>=1.3.1：修复 CVE-2026-48817/48818/54282/54283（间接依赖 fastapi，MCP http-transport 攻击面）
@@ -213,9 +213,13 @@ ignore_missing_imports = true
 # fastmcp>=3.4.10：修复 GHSA-7xgj-8392-5q4r（直接依赖；3.2.4→3.4.x 公共 API 兼容，3.4 起拆出 fastmcp-slim 子包）
 # filelock>=4.2.1：修复 CVE-2026-112907/112913/112940（传递依赖，fix 仅 4.x；FileLock 公共 API 3→4 兼容）
 # setuptools>=84.1.0：修复 GHSA-xmj3-9gf7-h52w（传递依赖）
-# dnspython>=2.9.0：修复 CVE-2026-114605（email-validator 传递）
+# dnspython>=2.9.2,<3.0.0：告警 #1130（2.9.0 修）/#1234（2.9.2 修），取两条都修掉的 2.9.2（email-validator 传递）
+# docutils>=0.23.1,<0.24：告警 #1421/#1422，0.23.1 修；0.x 的次版本号就是大版本，封在 0.23（fastmcp → rich-rst 传递，上游无上界）
+# mail-parser>=4.6.3,<4.7.0：告警 #1237（4.6.1 修）/#1239（4.6.2 修）/#1241（4.6.3 修），取三条都修掉的 4.6.3；4.7 到 4.17 三个月发了 11 个次版本，修漏洞用不着（docling-slim 传递）
+# pyasn1>=0.6.5,<0.7.0：告警 #1154/#1156/#1158/#1160，0.6.5 一并修掉；pyasn1-modules 0.4.2 声明 <0.7.0（google-auth 传递）
+# soupsieve>=4.0.0,<5.0.0：告警 #1179（3.0.2 修）/#1165（4.0.0 修），2.x 没有修复版；4.0 起选择器不再匹配 <template> 里的元素，自定义选择器指到那里会取空（beautifulsoup4 传递，上游无上界）
 # opencv-python-headless>=5.0.0.93：非 CVE 驱动的版本对齐 override——surya-ocr 0.17.1 钉 ==4.11.0.86，而 headless 与 opencv-python 同装时 cv2 模块被 headless 侧文件遮蔽（低版本覆盖高版本），仅升 opencv-python 时运行时 cv2 仍为 4.11.0；两变体对齐 5.0.0.93 才能使 cv2 生效升级
-override-dependencies = ["pillow>=13.0.0", "lxml>=6.1.0", "urllib3>=2.8.0", "idna>=3.15", "authlib>=1.9.0", "joserfc>=1.6.7", "transformers>=4.56.1,<5.0.0", "openai>=2.20.0", "pyjwt>=2.15.0", "docling-core>=2.101.1", "starlette>=1.3.1", "python-multipart>=0.0.32", "cryptography>=48.0.1", "msgpack>=1.2.3", "click>=8.3.3", "json-repair>=0.60.1", "mcp>=1.30.0", "datasets>=5.0.1", "certifi>=2026.10.19", "opentelemetry-api>=1.45.1", "virtualenv>=21.14.9", "filelock>=4.2.1", "setuptools>=84.1.0", "dnspython>=2.9.0", "opencv-python-headless>=5.0.0.93"]
+override-dependencies = ["pillow>=13.0.0", "lxml>=6.1.0", "urllib3>=2.8.0", "idna>=3.15", "authlib>=1.9.0", "joserfc>=1.7.6,<1.8.0", "transformers>=4.56.1,<5.0.0", "openai>=2.20.0", "pyjwt>=2.15.0", "docling-core>=2.101.1", "starlette>=1.3.1", "python-multipart>=0.0.32", "cryptography>=48.0.1", "msgpack>=1.2.3", "click>=8.3.3", "json-repair>=0.60.1", "mcp>=1.30.0", "datasets>=5.0.1", "certifi>=2026.10.19", "opentelemetry-api>=1.45.1", "virtualenv>=21.14.9", "filelock>=4.2.1", "setuptools>=84.1.0", "dnspython>=2.9.2,<3.0.0", "docutils>=0.23.1,<0.24", "mail-parser>=4.6.3,<4.7.0", "pyasn1>=0.6.5,<0.7.0", "soupsieve>=4.0.0,<5.0.0", "opencv-python-headless>=5.0.0.93"]
 
 [dependency-groups]
 dev = [
