@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/reading-263/docs/diagrams/rewriting-rules--gate-loop/rewriting-rules--gate-loop.json",
+    "sha256": "7fccfd8a75bce9abfc21b4eafa5cf8ae995870b95057b207e0a2e1dd5c551994",
+    "bytes": 4355
+  },
+  "artifact": {
+    "path": "/Users/cm.huang/orca/workspaces/negentropy/reading-263/docs/assets/architecture/self-evolution/rewriting-rules--gate-loop.html",
+    "sha256": "e0b5561f01915b553b0f440646f4bf2362104d54a79c749fa48660702307435d",
+    "bytes": 1215495
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/cm.huang/orca/workspaces/negentropy/reading-263/docs/assets/architecture/self-evolution/rewriting-rules--gate-loop.finalize.json",
+    "summaryReceipt": "/Users/cm.huang/orca/workspaces/negentropy/reading-263/docs/assets/architecture/self-evolution/rewriting-rules--gate-loop.finalize-summary.json",
+    "browserCheckReceipt": "/Users/cm.huang/orca/workspaces/negentropy/reading-263/docs/assets/architecture/self-evolution/rewriting-rules--gate-loop.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-26T15:45:09.385Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 16767,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

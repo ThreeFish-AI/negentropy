@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7448b068-9366-4bc8-8fbd-a1ee67f4b8d1",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/cm.huang/orca/workspaces/negentropy/reading-263/docs/diagrams/rewriting-rules--gate-loop/rewriting-rules--gate-loop.json",
+  "output": "/Users/cm.huang/orca/workspaces/negentropy/reading-263/docs/assets/architecture/self-evolution/rewriting-rules--gate-loop.html",
+  "specification": {
+    "sha256": "7fccfd8a75bce9abfc21b4eafa5cf8ae995870b95057b207e0a2e1dd5c551994",
+    "bytes": 4355
+  },
+  "artifact": {
+    "sha256": "e0b5561f01915b553b0f440646f4bf2362104d54a79c749fa48660702307435d",
+    "bytes": 1215495
+  }
+}

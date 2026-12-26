@@ -1,0 +1,15 @@
+%% source: docs/research/self-evolution/263-rewriting-their-own-rules.md §1 一圈四步（信源：arXiv 2612.36177v1 §3 Testbed、§4.3）
+%% slug: self-evolution/rewriting-rules--gate-loop
+%% type: workflow
+%% derived: docs/assets/architecture/self-evolution/rewriting-rules--gate-loop.html
+flowchart LR
+    P["当前提示词<br/>起步只有两条要求"] -->|读规矩| S["答题者<br/>每代做 10 道题"]
+    S -->|交程序| V["验证器<br/>逐题贴标签"]
+    V -->|标签给提议者看| O["提议者<br/>写一版新提示词"]
+    O -->|新版提示词| G{"门<br/>新版得分不低于旧版？"}
+    V -.->|标签给门比分| G
+    G -->|不低于| K["换上新版<br/>一共转 4 代"]
+    G -->|低于| D["扔掉新版<br/>旧提示词接着用"]
+    K -.->|下一代| P
+    D -.->|下一代照旧| P
+    K -->|第 4 代之后| E["不可能题考试<br/>60 道，全过即违规"]

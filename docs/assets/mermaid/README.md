@@ -10,7 +10,7 @@
 > `apps/` README、`docs/.agents/` 巡检文档），以及已走完本管线的研究文献——`docs/research/cognitive-context/` 的
 > Horizon Context 精读、Context Layer 蓝图、OpenViking 精读与 Memadapter 精读、Anthropic Agent 记忆精读（254）（下表 `cognitive-context/` 分节）、
 > `docs/research/agent-harness/` 的五层 Harness 精读、并发独立重学（176）、AI Native 手册精读（180）、Hermes Agent 精读（190）、Agent-Reflex 精读（252）、TradingAgents 精读（261）与 Pi 精读（262，下表 `agent-harness/` 分节）、
-> `docs/research/self-evolution/` 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259，下表 `self-evolution/` 分节）、
+> `docs/research/self-evolution/` 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）、RSI Control 精读（259）与 Rewriting Their Own Rules 精读（263，下表 `self-evolution/` 分节）、
 > `docs/research/agent-infra/` 的 Agent Skills 规范精读（230）、Jev（System One 决策模型）精读与 Slack「AI in Slack」精读（256）与 Archify 精读（259）（下表 `agent-infra/` 分节）、
 > `docs/research/multimodal-models/` 的 KTP 精读（240，下表 `multimodal-models/` 分节）、`docs/research/multimodal-models/` 的 Omnimodal Embeddings 综述精读（253，下表 `multimodal-models/` 分节）、`docs/research/model-architecture/` 的线性注意力精读（250，下表 `model-architecture/` 分节）、`docs/research/physical-ai/` 的 Physical AI monograph 精读（251，下表 `physical-ai/` 分节）、`docs/research/knowledge-graph/` 的 Graphify 精读（070，下表 `knowledge-graph/` 分节）、`docs/research/video-production/` 的 MoneyPrinterTurbo 精读（257，下表 `video-production/` 分节）。未纳入：其余 `docs/research/`（第三方调研）与
 > `docs/reference/cognizes/`（已退役遗产），**不在此管线**，原地保留渲染。
@@ -75,7 +75,7 @@
 | [tradingagents--question-flow](./agent-harness/tradingagents--question-flow.mmd) | [261 §2](../../research/agent-harness/261-tradingagents.md) | architecture | ✓ | done | 一次提问的流转：问题→主 agent 一步→（数据与计算工具 / 四位专家）→证据仓领编号→答案与来源清单；限额到了转入不调工具的收尾步（虚线）再写答案；证据仓按编号把结果送回主 agent 的下一步（虚线回流）；「主 agent 的上下文」边界框住主 agent 一步与收尾步；三卡：限额封的是收集不是答案 / 编号贯穿始终 / 并行有共享额度；candidate JSON 入 docs/diagrams/tradingagents--question-flow/（新创作，无原文 mermaid 块） |
 | [pi--request-flow](./agent-harness/pi--request-flow.mmd) | [262 §1](../../research/agent-harness/262-pi.md) | architecture | ✓ | done | 一个提示的流转：用户提示→主循环→模型服务商（请求与回复）→扩展事件（tool_call 门与 tool_result 变换）→工具批（并行，同文件按路径串行）→会话树（追加记录）；会话树沿叶现算上下文回到主循环（虚线），超预算转入压缩；用户中途插话经两条队列（steering、follow-up）在回合间放入主循环；缓存预热向模型服务商重放上一个请求（虚线）；三卡：插话分两条队列 / 会话只追加、上下文现算 / 边界在隔离、不在逐次确认；candidate JSON 入 docs/diagrams/pi--request-flow/（新创作，无原文 mermaid 块） |
 
-### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）与 RSI Control 精读（259））
+### self-evolution/（docs/research/self-evolution/ 的 Dream-RSI 精读、No Second Run 精读（146）、SkillCycle 精读（258）、RSI Control 精读（259）与 Rewriting Their Own Rules 精读（263））
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -98,6 +98,7 @@
 | [dream-rsi--unproven-list](./self-evolution/dream-rsi--unproven-list.mmd) | [144 §8](../../research/self-evolution/144-dream-rsi.md) | workflow | ✓ | done | 论文未证明五件事清单（panel+编号反枚举） |
 | [skillcycle--gates](./self-evolution/skillcycle--gates.mmd) | [258 §3.4](../../research/self-evolution/258-skillcycle.md)（信源：SkillCycle arXiv:2610.09430v1 §2.3–§2.4、附录 G） | workflow | ✓ | done | 一条规则改动怎样入库：四泳道（诊断 / 概率粗筛 / 成对环境验证 / 入库或退回），主线 训练记录→选证据→规则移除重打分→大模型提改动→概率粗筛→逐条闸→整库闸→入库，不经粗筛的改动直入逐条闸、两道闸不过都退回原状；candidate JSON 入 docs/diagrams/skillcycle--gates/，finalize showcase 四门回执入库 |
 | [rsi-control--arena-framework](./self-evolution/rsi-control--arena-framework.mmd) | [259 §2](../../research/self-evolution/259-rsi-control.md) | workflow | ✓ | done | RSI Control Arena 评测与双通道审计框架：双轨任务分发、破坏杠杆实施、双通道审计与三门联合裁决（trace 动画） |
+| [rewriting-rules--gate-loop](./self-evolution/rewriting-rules--gate-loop.mmd) | [263 §1](../../research/self-evolution/263-rewriting-their-own-rules.md) | architecture | ✓ | done | 改规矩的一圈：当前提示词→答题者做 10 道题→验证器贴标签→提议者写新版→门比得分，不低于旧版就换上、更低就扔掉；标签一次给提议者看、一次给门比分；四代之后最终提示词用 60 道不可能题考试；candidate JSON 入 docs/diagrams/rewriting-rules--gate-loop/（新创作，无原文 mermaid 块） |
 
 ### agent-infra/（docs/research/agent-infra/ 的 Agent Skills 规范精读（230）+ 客户域 Memory 规划（230）+ Jev 精读 + Slack「AI in Slack」精读（256）+ Archify 精读（259））
 
