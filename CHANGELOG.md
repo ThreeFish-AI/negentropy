@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Rewriting Their Own Rules 精读入库（263，2026-12-27）
+
+- 新增 [Rewriting Their Own Rules 精读与通俗拆解](./docs/research/self-evolution/263-rewriting-their-own-rules.md)：arXiv 2612.36177v1 首读（CMU LTI 单作者，AAMAS 2027 Findings，CC BY 4.0；补读 ImpossibleBench、Misevolve、AIDE²、DarwinX、SEAL、Self-Harness 六篇论文与一个照做删句检查的开源 PR）：AI 自己改提示词时，禁令几乎每次都有人提，留不留看门用的测试对不对（全套正确测试 11 次全留，混着错测试的 25 次扔掉 20 次），四代后违规率 67.7% 对 90.5%；删句审门三步与它的两个盲区；门的标签比提议者的标签要紧，测试对不对比多不多要紧；和 141、181、259、Self-Harness 对照；用同一办法检查 rsi 的 G2 盲评，得出「看得见变好，不一定看得见少了一句」；边界：只在 gpt-5.6-luna 上站得住，rsi 一节是读规约推出来的，没有跑过。
+- 新增配套原型 `assets/rewriting_rules_lab.py`（纯标准库确定性，selftest 15/15；六种拆法实测：换成混着错测试的判分后四次提议四次被扔、按比例给分仍低 0.0375、错题从 5 道减到 1 道时正确的门漏看 0.4% 升到 40.0%、平局放不放行各漏一头、三个前提缺一个差距归零、零退步的门被一条错标签一票否决；另按论文附表复算 15 个 p 值与 11 个均值，全部一致；`--selftest`、`--experiments` 可复跑）。
+- 新增 archify 图 `rewriting-rules--gate-loop`（改规矩的一圈：答题、判分、提议、过门，四代之后用不可能题考试，candidate JSON 入 docs/diagrams/，finalize showcase 四门回执入库）并登记 [mermaid README](./docs/assets/mermaid/README.md)；论文图 2 入 [source-figures/self-evolution/](./docs/assets/source-figures/self-evolution/)（CC BY 4.0）并登记该目录 README。
+- [readme](./docs/research/readme.md) 与 [knowledge-map](./docs/.agents/knowledge-map.md) 同步登记。
+
 ### Pi 精读入库（262，I-266，2026-12-06）
 
 - 新增 [Pi 精读与通俗拆解](./docs/research/agent-harness/262-pi.md)：Earendil 的终端编码 agent Pi v1.8.0（commit `867444a`，MIT，2026-12-06 取证；补读作者 2025-11-30 设计博客、Anthropic 提示缓存与 Claude Code 权限两份官方文档）首读：同一回合的工具并行执行、结果按调用顺序交回、同一文件的改动按路径串行，用户插话分 steering 与 follow-up 两条队列；会话是只增不改的 JSONL 树，模型看的那一段每次从叶沿父 id 现算；压缩按固定默认值（预留 16,384、保留 20,000）找切点，不落在工具结果上，切开回合出两份摘要；缓存预热先算账（期望节省不低于 0.05 美元才重放，空闲时用户回来的概率取 0.15，时限从最近一次真实请求算起）；扩展的门出错按拒绝算、变换出错放过，项目信任不是沙箱；五条底层规律与一个真实分歧（逐次确认还是隔离，补读 Claude Code 权限文档作另一派一手表述）；边界：仓库带评测框架 packages/evals 却没有任何成绩，0.15 没有数据，压缩摘要是否丢信息与字符数除以 4 的估算都没有评测。
