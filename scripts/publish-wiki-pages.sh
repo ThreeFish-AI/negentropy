@@ -84,7 +84,8 @@ _resolve_push_url() {
     *) printf '%s' "$WIKI_PAGES_REPO"; return ;;   # 不在 GitHub 上（如演练用的本地裸仓库）：不给 token
   esac
   if [ -z "$token" ] && command -v gh >/dev/null 2>&1; then
-    token="$(gh auth token 2>/dev/null || true)"
+    # gh 会在状态目录里记一个设备号，改放进仓库，不写 HOME。
+    token="$(XDG_STATE_HOME="$REPO_ROOT/.temp/gh-state" gh auth token 2>/dev/null || true)"
   fi
   if [ -n "$token" ]; then
     printf 'https://x-access-token:%s@github.com/%s' "$token" "$path"
@@ -173,6 +174,10 @@ fi
 log "Step 3/3 同步到 $WIKI_PAGES_REPO ($WIKI_PAGES_BRANCH)"
 
 PUSH_URL="$(_resolve_push_url)"   # 含 token（若有）；仅存于 remote，不打印
+if [ "$PUSH_URL" != "$WIKI_PAGES_REPO" ]; then
+  # 地址里带了 token，git 用完会交给本机的凭证助手存起来（macOS 上就是进钥匙串），所以清空助手。
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
+fi
 
 # 每次重新浅克隆（避免复用副本残留旧 token；.temp 已 gitignored）。
 rm -rf "$WORK_DIR"; mkdir -p "$(dirname "$WORK_DIR")"

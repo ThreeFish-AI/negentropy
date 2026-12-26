@@ -13,6 +13,10 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+from base64 import b64encode
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -89,6 +93,7 @@ def pnpm():
 
 
 def gh():
+    write(pathlib.Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")) / "gh")
     print("fake-token")
 
 
@@ -362,20 +367,74 @@ def test_out_dir_rejects_the_working_copy(world: World) -> None:
     world.assert_stops("WIKI_PAGES_OUT_DIR", WIKI_PAGES_OUT_DIR=world.repo / ".temp/wiki-pages-repo")
 
 
-@pytest.mark.parametrize("url", ["git@github.com:owner/site.git", "https://github.com/owner/site.git"])
-def test_github_repo_is_pushed_with_token(world: World, url: str) -> None:
-    """两种写法都换成带 token 的 HTTPS 地址；token 不进日志。git 把这个地址转到本地裸仓库，不联网。"""
+@pytest.fixture
+def github(world: World) -> Iterator[None]:
+    """在 127.0.0.1 上顶替 github.com：凭 token 才能读写。只有真走一遍 HTTP 认证，git 才会去叫凭证助手。"""
+    authorized = "Basic " + b64encode(f"x-access-token:{TOKEN}".encode()).decode()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.reply(b"")
+
+        def do_POST(self) -> None:
+            self.reply(self.rfile.read(int(self.headers["Content-Length"])))
+
+        def reply(self, body: bytes) -> None:
+            if self.headers["Authorization"] != authorized:
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", "Basic")
+                self.end_headers()
+                return
+            path, _, query = self.path.partition("?")
+            env = {
+                "PATH": os.environ["PATH"],
+                "GIT_PROJECT_ROOT": str(world.root),
+                "GIT_HTTP_EXPORT_ALL": "1",
+                "REMOTE_USER": "bot",
+                "REQUEST_METHOD": self.command,
+                "PATH_INFO": path,
+                "QUERY_STRING": query,
+                "CONTENT_TYPE": self.headers.get("Content-Type", ""),
+            }
+            answer = subprocess.run(["git", "http-backend"], env=env, input=body, capture_output=True, check=True)
+            headers, _, content = answer.stdout.partition(b"\r\n\r\n")
+            self.send_response(200)
+            for line in headers.decode().splitlines():
+                self.send_header(*line.split(": ", 1))
+            self.end_headers()
+            self.wfile.write(content)
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     world.write(
         "gitconfig",
-        f'[url "file://{world.pages}"]\n\tinsteadOf = https://x-access-token:{TOKEN}@github.com/owner/site.git\n',
+        f"""
+[url "http://x-access-token:{TOKEN}@127.0.0.1:{server.server_port}/"]
+    insteadOf = https://x-access-token:{TOKEN}@github.com/owner/
+[credential]
+    helper = "!f() {{ echo $1 >> {world.root}/keychain; }}; f"
+""",
     )
+    yield
+    server.shutdown()
+    server.server_close()
 
+
+@pytest.mark.usefixtures("github")
+@pytest.mark.parametrize("url", ["git@github.com:owner/pages.git", "https://github.com/owner/pages.git"])
+def test_github_repo_is_pushed_with_token(world: World, url: str) -> None:
+    """两种写法都换成带 token 的 HTTPS 地址；token 不进日志，也不被凭证助手存进钥匙串。"""
     result = world.publish(WIKI_PAGES_REPO=url, WIKI_PAGES_DRY_RUN="0")
 
     assert result.returncode == 0, result.stdout
     assert "wiki/paper/harness/index.html" in world.live_site()
     assert len(world.refs()) == 2
     assert TOKEN not in result.stdout
+    assert not (world.root / "keychain").exists()
+    assert list(world.home.rglob("*")) == []
 
 
 # ---------------------------------------------------------------------------
