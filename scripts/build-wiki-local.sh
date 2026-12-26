@@ -5,8 +5,8 @@
 # wiki 纯静态化（output: export）后无运行时刷新：内容更新必须「生成 + 重建」，
 # 重建后由本地 wiki（serve out -l 3092）提供新产物。
 #
-# 手动执行。主站「发布」到本地（target=local）也会 spawn 本脚本，但后端没有 WIKI_LIBRARY_DIR，
-# 会停在 Step 1。
+# 手动执行。主站「发布」到本地（target=local）也会 spawn 本脚本；cli.sh 起的后端没有
+# WIKI_LIBRARY_DIR，会停在 Step 1。
 # 与 publish-wiki-pages.sh 共享「生成 + 重建」前两步，但**不**推送任何远端仓库
 # —— 仅作用于本机 out/（测试环境），所以也不拦 docs/ 里没提交的草稿。
 #

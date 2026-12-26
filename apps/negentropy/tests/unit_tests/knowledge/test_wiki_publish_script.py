@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 import threading
 from base64 import b64encode
 from collections.abc import Iterator
@@ -21,9 +22,13 @@ from pathlib import Path
 
 import pytest
 
+from negentropy.config.knowledge import WikiDocsSyncSettings
+
 REPO = Path(__file__).resolve().parents[5]
 SRC = "apps/negentropy/src/negentropy"
 COPIED = [
+    "scripts/build-wiki-local.sh",
+    "scripts/cli.sh",
     "scripts/publish-wiki-pages.sh",
     "scripts/sync-wiki-content.sh",
     "apps/negentropy/scripts/_logging.py",
@@ -38,9 +43,11 @@ COPIED = [
     f"{SRC}/knowledge/lifecycle/wiki_docs_ingest.py",
 ]
 TOKEN = "fake-token"
+BASIC_AUTH = b64encode(f"x-access-token:{TOKEN}".encode()).decode()
+PLAN = "230-customer-domain-long-memory-2027-planning.md"  # 默认不发的那篇规划草案
 
 FAKE_TOOLS = '''
-import json, os, pathlib, runpy, shutil, sys, tomllib
+import json, os, pathlib, runpy, shutil, subprocess, sys, tomllib
 
 tool, args = sys.argv[1], sys.argv[2:]
 home = pathlib.Path(os.environ["HOME"])
@@ -60,6 +67,8 @@ def uv():
         write(pathlib.Path(os.environ.get("UV_PYTHON_INSTALL_DIR", home / ".local/share/uv/python")))
     if args[:2] == ["python", "find"]:
         sys.exit("NO_PYTHON" in os.environ)
+    if args[:3] == ["run", "negentropy", "serve"]:  # 后端：界面上点「发布」，就带着自己的环境拉起发布脚本
+        sys.exit(subprocess.run(["bash", "scripts/publish-wiki-pages.sh"], cwd="../..").returncode)
     assert args[:3] == ["run", "--locked", "--script"], args
     script = args[3]
     renamed = {"python-dotenv": "dotenv", "pyyaml": "yaml"}
@@ -81,6 +90,9 @@ def pnpm():
     assert args == ["--filter", "negentropy-wiki", "build"], args
     if os.environ.get("NEXT_TELEMETRY_DISABLED") != "1":
         write(home / "Library/Preferences/nextjs-nodejs")
+    if "PREVIEW_MEANWHILE" in os.environ:  # 构建途中，有人在同一份克隆里预览草稿
+        pathlib.Path("docs/research/draft.md").write_text("# 草稿")
+        subprocess.run(["bash", "scripts/sync-wiki-content.sh"], check=True)
     content, out = (pathlib.Path("apps/negentropy-wiki") / name for name in ("content", "out"))
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(content / "assets", out / "assets")
@@ -103,10 +115,19 @@ def gh():
 
 def git(cwd: Path, *args: object) -> str:
     env = {"PATH": os.environ["PATH"], "HOME": str(cwd), "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    env["GIT_TEMPLATE_DIR"] = ""  # 不要自带的 hooks 样例，每条测试少抄几十个文件
     identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.quotePath=false"]
     return subprocess.run(
         ["git", *identity, *map(str, args)], cwd=cwd, env=env, capture_output=True, encoding="utf-8", check=True
     ).stdout
+
+
+def documented(doc: str, heading: str) -> str:
+    """文档里这个标题下面的第一个命令块，拿来原样跑。"""
+    text = (REPO / "docs/reference/wiki" / doc).read_text(encoding="utf-8")
+    block = re.search(re.escape(heading) + r".*?```bash\n(.*?)```", text, re.DOTALL)
+    assert block, f"{doc} 里找不到：{heading}"
+    return textwrap.dedent(block[1])
 
 
 def tree(root: Path) -> dict[str, bytes]:
@@ -124,7 +145,7 @@ class World:
         self.root, self.tools = root, tools
         self.repo, self.library, self.home = root / "repo", root / "library", root / "home"
         self.pages, self.calls = root / "pages.git", root / "calls.txt"
-        self.out, self.content = self.repo / "apps/negentropy-wiki/out", self.repo / "apps/negentropy-wiki/content"
+        self.out, self.rehearsed = self.repo / "apps/negentropy-wiki/out", self.repo / ".temp/wiki-pages-rehearsed"
 
     def write(self, rel: str, content: str | bytes) -> Path:
         path = self.root / rel
@@ -132,12 +153,18 @@ class World:
         path.write_bytes(content.encode() if isinstance(content, str) else content)
         return path
 
-    def commit(self, message: str) -> None:
+    def commit(self, message: str, *, push: bool = False) -> None:
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", message)
+        if push:
+            git(self.repo, "push", "-q", "origin", "master")
 
     def publish(self, **env: object) -> subprocess.CompletedProcess[str]:
-        """默认演练；传 ``None`` 表示不设这个变量。"""
+        """默认演练。"""
+        return self.run(self.repo / "scripts/publish-wiki-pages.sh", cwd=self.root, **env)
+
+    def run(self, *bash_args: object, cwd: Path | None = None, **env: object) -> subprocess.CompletedProcess[str]:
+        """默认在仓库根目录跑；变量传 ``None`` 表示不设。"""
         merged = {
             "HOME": self.home,
             "PATH": f"{self.tools}:{Path(shutil.which('git') or '').parent}:/usr/bin:/bin",
@@ -152,8 +179,8 @@ class World:
             "WIKI_PAGES_DRY_RUN": "1",
         } | env
         return subprocess.run(
-            ["bash", str(self.repo / "scripts/publish-wiki-pages.sh")],
-            cwd=self.root,
+            ["bash", *map(str, bash_args)],
+            cwd=cwd or self.repo,
             env={key: str(value) for key, value in merged.items() if value is not None},
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -246,6 +273,7 @@ def template(tmp_path_factory: pytest.TempPathFactory, tools: Path) -> Path:
 def world(template: Path, tools: Path, tmp_path: Path) -> World:
     w = World(tmp_path / "w", tools)
     shutil.copytree(template, w.root)
+    git(w.repo, "remote", "set-url", "origin", w.root / "origin.git")
     w.write("gitconfig", f"[core]\n\texcludesFile = {w.root / 'ignored-everywhere'}\n")
     return w
 
@@ -297,6 +325,54 @@ def test_stops_when_removed_pages_differ_from_list(world: World) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 另外几种该停的
+# ---------------------------------------------------------------------------
+
+
+def test_stops_on_image_git_does_not_have(world: World) -> None:
+    """文章提交了，图没有：被忽略的、放在 docs/ 外面的，查 docs/ 的那两道都看不到。"""
+    world.write("repo/docs/research/output/忽略.png", "x")
+    world.write("repo/images/改过.png", "提交的")
+    images = "".join(f"![]({url})" for url in ("./output/忽略.png", "../../images/改过.png", "../../images/新.png"))
+    world.write("repo/docs/research/020-b.md", f"# B\n\n{images}\n")
+    world.commit("新文章", push=True)
+    world.write("repo/images/改过.png", "后来改的")
+    world.write("repo/images/新.png", "x")
+
+    message = world.assert_stops("docs/research/output/忽略.png", "images/改过.png", "images/新.png")
+
+    assert "架构 图.svg" not in message  # 提交过的不报
+
+
+def test_stops_when_previewed_during_the_build(world: World) -> None:
+    """本地预览也写 content/ 和 out/：构建途中跑一次，草稿就混进这一份了。"""
+    world.assert_stops("content/ 被重新生成过", built=True, PREVIEW_MEANWHILE="1")
+
+
+def test_backend_started_by_cli_cannot_push(world: World) -> None:
+    """文档教人带着 ``WIKI_LIBRARY_DIR`` 跑 ``cli.sh restart``；后端要是接着它，点一下「发布」就没演练直接上线。"""
+    before = world.refs()
+
+    result = world.run(
+        "-c",
+        """
+        source scripts/cli.sh
+        port_in_use() { return 1; }
+        wait_for_health() { wait "$(cat "$(pid_file "$1")")"; }
+        run_dir_init
+        start_service backend || true
+        wait
+        """,
+        WIKI_PAGES_OUT_DIR=world.root / "site",
+        WIKI_PAGES_DRY_RUN=None,
+    )
+
+    log = (world.repo / ".temp/run/backend.log").read_text(encoding="utf-8")
+    assert "WIKI_LIBRARY_DIR 要指向文章目录" in log, result.stdout + log
+    assert world.refs() == before
+
+
+# ---------------------------------------------------------------------------
 # 放行
 # ---------------------------------------------------------------------------
 
@@ -316,8 +392,7 @@ def test_publishes_exactly_what_was_built(world: World) -> None:
 def test_source_links_are_pinned_to_last_docs_commit(world: World) -> None:
     """不等合并就能发，所以不能指向分支；没碰 docs/ 的提交不改链接，没推送也不拦。"""
     world.write("repo/docs/research/020-b.md", "# B\n\n[源码](../../scripts/sync-wiki-content.sh)\n")
-    world.commit("改 docs")
-    git(world.repo, "push", "-q", "origin", "master")
+    world.commit("改 docs", push=True)
     pinned = git(world.repo, "rev-parse", "HEAD").strip()
     world.write("repo/notes.txt", "跟 docs 无关\n")
     world.commit("改别的")
@@ -329,48 +404,162 @@ def test_source_links_are_pinned_to_last_docs_commit(world: World) -> None:
     assert f"/blob/{pinned}/scripts/sync-wiki-content.sh" in page
 
 
-def test_dry_run_pushes_nothing(world: World) -> None:
+@pytest.mark.parametrize(
+    ("origin", "warned"),
+    [
+        ("{root}/origin.git", True),
+        ("file://{root}/origin.git", True),
+        ("https://github.com/owner/repo.git", False),
+        ("git@github.com:owner/repo.git", False),
+    ],
+)
+def test_local_origin_is_warned_about_but_not_blocked(world: World, origin: str, warned: bool) -> None:
+    """克隆自本机目录时，「推送过」只说明在那个目录里有，不说明 GitHub 上有。"""
+    git(world.repo, "remote", "set-url", "origin", origin.format(root=world.root))
+
+    output = world.publish(WIKI_LIBRARY_DIR=None).stdout  # 停在下一道检查，省得真的构建
+
+    assert "WIKI_LIBRARY_DIR 要指向文章目录" in output
+    assert ("没法确认 docs/ 的提交是不是已经在 GitHub 上" in output) == warned
+
+
+@pytest.mark.parametrize(
+    ("suffixes", "expected"),
+    [(None, {"230-agent-skills"}), ('["-skills.md"]', {"230-agent-skills.zh", PLAN.removesuffix(".md")})],
+    ids=["默认", "外面设过"],
+)
+def test_plan_is_left_out_unless_overridden(world: World, suffixes: str | None, expected: set[str]) -> None:
+    """没定稿的规划草案默认不发，同编号的另一篇照发；外面设过的，整个以外面为准。"""
+    for name in (PLAN, "230-agent-skills.md", "230-agent-skills.zh.md"):
+        world.write(f"repo/docs/research/{name}", f"# {name}\n")
+    world.commit("三篇", push=True)
+
+    result = world.publish(NE_KNOWLEDGE_WIKI_DOCS_SYNC__EXCLUDE_SUFFIXES=suffixes)
+
+    assert result.returncode == 0, result.stdout
+    assert {page.name for page in (world.out / "negentropy/research").glob("230-*")} == expected
+
+
+def test_default_exclusions_still_match_something() -> None:
+    """默认排除哪些写死在脚本里：配置里的默认加了新的，或者那篇规划改了名，不回来改就会悄悄上线。"""
+    script = (REPO / "scripts/sync-wiki-content.sh").read_text(encoding="utf-8")
+    default = re.search(r"EXCLUDE_SUFFIXES='(.+)'", script)
+    assert default
+
+    assert json.loads(default[1]) == [*WikiDocsSyncSettings().exclude_suffixes, PLAN]
+    assert len([*(REPO / "docs").rglob(PLAN)]) == 1
+
+
+# ---------------------------------------------------------------------------
+# 演练，再推演练过的那一份
+# ---------------------------------------------------------------------------
+
+
+def test_dry_run_sets_the_site_aside_and_pushes_nothing(world: World) -> None:
     before = world.refs()
+    world.write("repo/.temp/wiki-pages-rehearsed/old/index.html", "上一次演练的")
 
     result = world.publish()
 
     assert result.returncode == 0, result.stdout
     assert world.refs() == before
-    assert f"WIKI_PAGES_OUT_DIR='{world.out}'" in result.stdout
+    assert tree(world.rehearsed) == tree(world.out)
+    assert f"WIKI_PAGES_OUT_DIR='{world.rehearsed}'" in result.stdout
 
 
-def test_out_dir_pushes_rehearsed_site_as_is(world: World) -> None:
-    """推演练过的那一份：不重新生成、不重新构建，docs/ 后来的改动和文章目录都不影响它。"""
-    assert world.publish().returncode == 0
-    rehearsed = world.root / "rehearsed"
-    world.out.rename(rehearsed)
-    world.calls.unlink()
+def test_failed_rehearsal_leaves_nothing_to_push(world: World) -> None:
+    """上一次演练的那份要是还在，照着文档接着推，上线的就是它。"""
+    world.write("repo/.temp/wiki-pages-rehearsed/index.html", "上一次演练的")
+    (world.library / "assets/封面 1.png").unlink()
+
+    assert world.publish().returncode != 0
+    assert not world.rehearsed.exists()
+
+
+@pytest.mark.parametrize(
+    ("doc", "rehearse", "push"),
+    [
+        ("deployment.md", "#### 第一步：演练", "#### 第二步：推演练过的那一份"),
+        ("user-guide/publishing.md", "2. **演练**", "4. **推上线**"),
+    ],
+)
+def test_documented_steps_push_the_rehearsed_site_not_the_preview(
+    world: World, doc: str, rehearse: str, push: str
+) -> None:
+    """照文档演练，中间在本地预览一次带草稿的，再照文档推送：上线的是演练过的那一份。"""
+
+    def follow(heading: str) -> None:
+        command = documented(doc, heading).replace("<文章目录>", str(world.library))
+        command = command.replace("<清单文件>", str(world.root / "removed-ok.txt"))
+        result = world.run("-ec", command, WIKI_LIBRARY_DIR=None, WIKI_PAGES_DRY_RUN=None)
+        assert result.returncode == 0, result.stdout
+
+    follow(rehearse)
+    rehearsed = tree(world.out)
     world.write("repo/docs/research/draft.md", "# 演练之后写的\n")
-    world.write("repo/docs/README.md", "# 演练之后改的\n")
+    assert world.run("scripts/build-wiki-local.sh").returncode == 0
+    assert "negentropy/research/draft/index.html" in tree(world.out)
+    follow(push)
 
-    result = world.publish(WIKI_PAGES_OUT_DIR=rehearsed, WIKI_LIBRARY_DIR=None, WIKI_PAGES_DRY_RUN="0")
+    assert world.live_site() == rehearsed | {".nojekyll": b"", "CNAME": b"wiki.example.com\n"}
+
+
+def test_out_dir_is_pushed_without_regenerating(world: World) -> None:
+    """同一份可以再演练一遍；不重新生成、不重新构建，也用不着文章目录。"""
+    shutil.copytree(world.root / "site", world.rehearsed, ignore=shutil.ignore_patterns(".git", "CNAME", "old"))
+    world.write("repo/.temp/wiki-pages-rehearsed/index.html", "演练过的")
+    rehearsed = tree(world.rehearsed)
+
+    again = world.publish(WIKI_PAGES_OUT_DIR=world.rehearsed, WIKI_LIBRARY_DIR=None)
+    result = world.publish(WIKI_PAGES_OUT_DIR=world.rehearsed, WIKI_LIBRARY_DIR=None, WIKI_PAGES_DRY_RUN="0")
+
+    assert again.returncode == result.returncode == 0, again.stdout + result.stdout
+    assert f"WIKI_PAGES_OUT_DIR='{world.rehearsed}'" in again.stdout
+    assert world.tools_called() == set()
+    assert world.live_site() == rehearsed | {".nojekyll": b"", "CNAME": b"wiki.example.com\n"}
+
+
+def test_documented_rollback_restores_the_old_site(world: World) -> None:
+    """照文档把备份分支推回去。这里没设 TMPDIR，Linux 上通常也没有。"""
+    old = world.live_site()
+    assert world.publish(WIKI_PAGES_DRY_RUN="0").returncode == 0
+    backup = next(name for name in world.refs() if name.startswith("master-archive-"))
+    added = [name for name in world.live_site().keys() - old.keys() if name.endswith("/index.html")]
+    world.write("removed-ok.txt", "\n".join(added).replace("/index.html", ""))
+    pages = "https://github.com/ThreeFish-AI/threefish-ai.github.io.git"
+    world.write("gitconfig", f'[url "file://{world.pages}"]\n    insteadOf = {pages}\n')
+
+    command = documented("deployment.md", "**回滚 Pages**").replace("master-archive-<时间戳>", backup)
+    command = command.replace("<清单文件>", str(world.root / "removed-ok.txt"))
+    result = world.run(
+        "-ec", command + 'rm -rf "$T"', WIKI_PAGES_REPO=None, WIKI_LIBRARY_DIR=None, WIKI_PAGES_DRY_RUN=None
+    )
 
     assert result.returncode == 0, result.stdout
-    assert world.tools_called() == set()
-    assert world.live_site() == tree(rehearsed) | {".nojekyll": b"", "CNAME": b"wiki.example.com\n"}
+    assert world.live_site() == old | {".nojekyll": b""}
 
 
 def test_out_dir_still_checks_removed_pages(world: World) -> None:
-    world.write("rehearsed/index.html", "只剩首页")
-    world.assert_stops("wiki/paper/loop", WIKI_PAGES_OUT_DIR=world.root / "rehearsed")
+    world.write("elsewhere/index.html", "只剩首页")
+    world.assert_stops("wiki/paper/loop", WIKI_PAGES_OUT_DIR=world.root / "elsewhere")
+
+
+def test_out_dir_rejects_own_build_output(world: World) -> None:
+    """本地预览也写 out/，里面可能有草稿。要说出该用哪个目录；绕道符号链接也不行。"""
+    world.write("repo/apps/negentropy-wiki/out/index.html", "预览的")
+    (world.root / "link").symlink_to(world.out)
+    world.assert_stops(str(world.rehearsed), WIKI_PAGES_OUT_DIR=world.root / "link")
 
 
 def test_out_dir_rejects_the_working_copy(world: World) -> None:
     """演练日志里也打印了工作副本的路径；它每次都先被删掉，拿它当站点会什么都没推还报成功。"""
-    assert world.publish().returncode == 0
-    world.calls.unlink()
+    world.write("repo/.temp/wiki-pages-repo/index.html", "上一次的工作副本")
     world.assert_stops("WIKI_PAGES_OUT_DIR", WIKI_PAGES_OUT_DIR=world.repo / ".temp/wiki-pages-repo")
 
 
 @pytest.fixture
 def github(world: World) -> Iterator[None]:
     """在 127.0.0.1 上顶替 github.com：凭 token 才能读写。只有真走一遍 HTTP 认证，git 才会去叫凭证助手。"""
-    authorized = "Basic " + b64encode(f"x-access-token:{TOKEN}".encode()).decode()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
@@ -380,7 +569,7 @@ def github(world: World) -> Iterator[None]:
             self.reply(self.rfile.read(int(self.headers["Content-Length"])))
 
         def reply(self, body: bytes) -> None:
-            if self.headers["Authorization"] != authorized:
+            if self.headers["Authorization"] != f"Basic {BASIC_AUTH}":
                 self.send_response(401)
                 self.send_header("WWW-Authenticate", "Basic")
                 self.end_headers()
@@ -412,8 +601,8 @@ def github(world: World) -> Iterator[None]:
     world.write(
         "gitconfig",
         f"""
-[url "http://x-access-token:{TOKEN}@127.0.0.1:{server.server_port}/"]
-    insteadOf = https://x-access-token:{TOKEN}@github.com/owner/
+[url "http://127.0.0.1:{server.server_port}/"]
+    insteadOf = https://github.com/owner/
 [credential]
     helper = "!f() {{ echo $1 >> {world.root}/keychain; }}; f"
 """,
@@ -425,14 +614,20 @@ def github(world: World) -> Iterator[None]:
 
 @pytest.mark.usefixtures("github")
 @pytest.mark.parametrize("url", ["git@github.com:owner/pages.git", "https://github.com/owner/pages.git"])
-def test_github_repo_is_pushed_with_token(world: World, url: str) -> None:
-    """两种写法都换成带 token 的 HTTPS 地址；token 不进日志，也不被凭证助手存进钥匙串。"""
-    result = world.publish(WIKI_PAGES_REPO=url, WIKI_PAGES_DRY_RUN="0")
+def test_token_pushes_and_leaves_no_trace(world: World, url: str) -> None:
+    """两种写法都凭 token 走 HTTPS；用完后日志、磁盘、git 子进程的参数、钥匙串里都没有它。"""
+    trace = world.root / "trace.txt"
+
+    result = world.publish(WIKI_PAGES_REPO=url, WIKI_PAGES_DRY_RUN="0", GIT_TRACE=trace)
 
     assert result.returncode == 0, result.stdout
     assert "wiki/paper/harness/index.html" in world.live_site()
     assert len(world.refs()) == 2
-    assert TOKEN not in result.stdout
+    assert "remote-http" in trace.read_text(encoding="utf-8")
+    world.write("repo/.temp/output.txt", result.stdout)
+    written = [trace, *(path for path in (world.repo / ".temp").rglob("*") if path.is_file())]
+    leaked = re.compile(f"{TOKEN}|{BASIC_AUTH}".encode())
+    assert [path for path in written if leaked.search(path.read_bytes())] == []
     assert not (world.root / "keychain").exists()
     assert list(world.home.rglob("*")) == []
 
@@ -463,6 +658,17 @@ def test_user_config_written_for_the_backend_does_not_interfere(world: World) ->
 
     assert result.returncode == 0, result.stdout
     assert not log.exists()
+
+
+def test_docs_always_come_from_this_checkout(world: World) -> None:
+    """配置文件和环境变量里指过别的 docs/，发出去的仍然是这份仓库里的。"""
+    elsewhere = world.write("elsewhere/README.md", "# 别处的手册\n").parent
+    world.write("home/.negentropy/config.yaml", f"knowledge:\n  wiki_docs_sync:\n    docs_root: {elsewhere}\n")
+
+    result = world.publish(NE_KNOWLEDGE_WIKI_DOCS_SYNC__DOCS_ROOT=elsewhere)
+
+    assert result.returncode == 0, result.stdout
+    assert "negentropy/research/010-a/index.html" in tree(world.out)
 
 
 def test_second_publish_steps_aside(world: World) -> None:

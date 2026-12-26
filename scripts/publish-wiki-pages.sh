@@ -5,10 +5,10 @@
 # 只读文件，不连数据库；可以在一份临时克隆里跑完，除了克隆和临时目录哪里都不写。
 # 六种会停的情况、演练和回滚见 docs/reference/wiki/deployment.md §3。
 #
-# 手动执行。主站的「发布」按钮也会 spawn 本脚本，但后端没有 WIKI_LIBRARY_DIR，会停在 Step 1。
+# 手动执行。主站的「发布」按钮也会 spawn 本脚本；cli.sh 起的后端没有 WIKI_LIBRARY_DIR，会停在 Step 1。
 #
 # 前置：
-#   - 文章目录（WIKI_LIBRARY_DIR）；docs/ 的改动都已提交并推送
+#   - 文章目录（WIKI_LIBRARY_DIR）；docs/ 的改动都已提交并推送到 GitHub
 #   - 装了 uv、pnpm，且跑过 pnpm install
 #   - 对目标 Pages 仓库有 push 权限（SSH key、或 WIKI_PAGES_TOKEN/gh CLI 的 HTTPS token）
 #   - 目标仓库 Settings → Pages 已选 source = 目标分支 / root
@@ -16,13 +16,14 @@
 # 配置（环境变量）：
 #   WIKI_LIBRARY_DIR   文章目录。必填，除非给了 WIKI_PAGES_OUT_DIR。
 #   WIKI_PAGES_OUT_DIR 可选；一份构建好的站点。给了就跳过生成和构建，直接推这一份。
+#                      演练过的那一份在 .temp/wiki-pages-rehearsed；不能给 out/，本地预览也写那里。
 #   WIKI_PAGES_REMOVED_OK
 #                      可选；确认过可以从线上消失的网址清单，一行一个（如 negentropy/foo）。
 #                      默认一个都不许消失；跟实际消失的要逐条对上，多一条少一条都停。
 #   WIKI_PAGES_REPO    目标仓库（默认 ThreeFish-AI/threefish-ai.github.io）。可为
 #                      git@github.com:owner/repo.git（SSH）或 https://github.com/owner/repo.git。
 #   WIKI_PAGES_BRANCH  目标分支（默认 master —— GitHub user/org pages 默认分支）
-#   WIKI_PAGES_TOKEN   可选；GitHub PAT/token。提供则用 HTTPS + token 推送（x-access-token），
+#   WIKI_PAGES_TOKEN   可选；GitHub PAT/token。提供则用 HTTPS 推送（用户名 x-access-token），
 #                      无需 SSH key。缺省时回退 `gh auth token`（若装了 gh CLI），再缺则用
 #                      WIKI_PAGES_REPO 原样（SSH 凭证由本机 ssh-agent 提供）。
 #   WIKI_PAGES_BACKUP  覆盖前是否在目标仓库备份当前分支为 <branch>-archive-<ts>（默认 1=备份）。
@@ -30,7 +31,7 @@
 #
 # 用法：
 #   WIKI_LIBRARY_DIR=<文章目录> WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh   # 演练
-#   WIKI_PAGES_OUT_DIR=apps/negentropy-wiki/out ./scripts/publish-wiki-pages.sh        # 推演练过的那一份
+#   WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed ./scripts/publish-wiki-pages.sh      # 推演练过的那一份
 
 set -euo pipefail
 
@@ -42,7 +43,9 @@ WIKI_PAGES_BRANCH="${WIKI_PAGES_BRANCH:-master}"
 WIKI_PAGES_DRY_RUN="${WIKI_PAGES_DRY_RUN:-0}"
 WIKI_PAGES_BACKUP="${WIKI_PAGES_BACKUP:-1}"
 
+CONTENT_DIR="$REPO_ROOT/apps/negentropy-wiki/content"
 OUT_DIR="$REPO_ROOT/apps/negentropy-wiki/out"
+REHEARSED_DIR="$REPO_ROOT/.temp/wiki-pages-rehearsed"   # 演练过的站点。out/ 本地预览也会写，所以另存一份
 WORK_DIR="$REPO_ROOT/.temp/wiki-pages-repo"   # 目标仓库的本地工作副本（gitignored .temp/）
 LOG_FILE="$REPO_ROOT/.temp/wiki-pages-publish.log"   # 全流程日志（后端 spawn / 手动运行统一入口）
 LOCK_DIR="$REPO_ROOT/.temp/wiki-pages-publish.lock"  # 并发锁目录（mkdir 原子操作）
@@ -55,6 +58,7 @@ if [ -t 1 ]; then
 fi
 
 log() { printf '\033[34m[publish-wiki-pages]\033[0m %s\n' "$*"; }
+warn() { printf '\033[33m[publish-wiki-pages] WARN:\033[0m %s\n' "$*" >&2; }
 err() { printf '\033[31m[publish-wiki-pages] ERROR:\033[0m %s\n' "$*" >&2; }
 
 # 并发锁：串行化多次 publish 触发的 spawn，避免目标 Pages 仓库 push 竞争（后写覆盖 /
@@ -74,24 +78,28 @@ echo "$$" > "$LOCK_DIR/pid"
 trap 'rm -rf "$LOCK_DIR" 2>/dev/null || true' EXIT
 log "已获取发布锁（pid $$）→ $LOCK_DIR"
 
-# 解析推送 URL：优先 WIKI_PAGES_TOKEN（或 gh auth token）→ HTTPS+token；否则原样（SSH）。
-# token 仅注入到 remote URL，不落盘日志（git remote 存于 .git/config，工作副本在 gitignored .temp/）。
-_resolve_push_url() {
-  local path token="${WIKI_PAGES_TOKEN:-}"
+# 目标在 GitHub 上时用 WIKI_PAGES_TOKEN（或 gh auth token）走 HTTPS；都没有就按 WIKI_PAGES_REPO 原样推（SSH）。
+# token 只留在环境变量里，git 要用时来问。拼进地址的话，.git/config 和 git 子进程的参数里都会有它。
+# 前面那个空的 credential.helper 是清掉本机的凭证助手，不然用完会被存起来（macOS 上就是钥匙串）。
+PUSH_URL="$WIKI_PAGES_REPO"
+_use_github_token() {
+  local path
   case "$WIKI_PAGES_REPO" in
     git@github.com:*)     path="${WIKI_PAGES_REPO#git@github.com:}" ;;
     https://github.com/*) path="${WIKI_PAGES_REPO#https://github.com/}" ;;
-    *) printf '%s' "$WIKI_PAGES_REPO"; return ;;   # 不在 GitHub 上（如演练用的本地裸仓库）：不给 token
+    *) return 0 ;;   # 不在 GitHub 上（如演练用的本地裸仓库）：不给 token
   esac
-  if [ -z "$token" ] && command -v gh >/dev/null 2>&1; then
+  if [ -z "${WIKI_PAGES_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
     # gh 会在状态目录里记一个设备号，改放进仓库，不写 HOME。
-    token="$(XDG_STATE_HOME="$REPO_ROOT/.temp/gh-state" gh auth token 2>/dev/null || true)"
+    WIKI_PAGES_TOKEN="$(XDG_STATE_HOME="$REPO_ROOT/.temp/gh-state" gh auth token 2>/dev/null || true)"
   fi
-  if [ -n "$token" ]; then
-    printf 'https://x-access-token:%s@github.com/%s' "$token" "$path"
-  else
-    printf '%s' "$WIKI_PAGES_REPO"
-  fi
+  [ -n "${WIKI_PAGES_TOKEN:-}" ] || return 0
+  PUSH_URL="https://github.com/$path"
+  # shellcheck disable=SC2016  # 变量名要原样交给 git，展开了就会出现在进程参数里
+  export WIKI_PAGES_TOKEN GIT_CONFIG_COUNT=2 \
+    GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='' \
+    GIT_CONFIG_KEY_1=credential.helper \
+    GIT_CONFIG_VALUE_1='!f() { echo username=x-access-token; echo "password=$WIKI_PAGES_TOKEN"; }; f'
 }
 
 # docs/ 是直接扫磁盘收的，跟提交没提交无关：草稿也会被发上公网。未跟踪的文件要逐个列
@@ -108,13 +116,35 @@ _check_docs_committed() {
 
 # 页面上指向源码的链接钉在 docs/ 的最后一个提交上，没推送就是一批 404。
 _check_docs_pushed() {
-  local unpushed
+  local origin unpushed
+  origin="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
+  case "$origin" in
+    file://* | /* | .*)
+      warn "origin 是本机目录（${origin}），没法确认 docs/ 的提交是不是已经在 GitHub 上。不在的话，页面上指向源码的链接会是 404。正式发布请从 GitHub 克隆。" ;;
+  esac
   unpushed="$(git -C "$REPO_ROOT" -c core.quotePath=false log --format='%h %s' --name-only HEAD --not --remotes -- docs)"
   [ -z "$unpushed" ] && return
   err "docs/ 有没推送的提交，页面上指向源码的链接会打不开，停止："
   printf '%s\n' "$unpushed" >&2
   exit 1
 }
+
+# 打包进站的图也得是提交过的。被 .gitignore 挡住的、放在 docs/ 外面的，上面两道都看不到。
+_check_images_committed() {
+  local shipped tracked changed uncommitted
+  [ -d "$CONTENT_DIR/assets/repo" ] || return 0
+  shipped="$(cd "$CONTENT_DIR/assets/repo" && find . -type f | sed 's|^\./||')"
+  tracked="$(git -C "$REPO_ROOT" ls-files -z | tr '\0' '\n')"
+  changed="$(git -C "$REPO_ROOT" diff --name-only -z HEAD | tr '\0' '\n')"
+  uncommitted="$(_only_in_first "$shipped" "$(_only_in_first "$tracked" "$changed")")"
+  [ -z "$uncommitted" ] && return
+  err "文章用到的这些图，git 里没有，或者改过没提交，发布会把它们一起公开，停止："
+  printf '%s\n' "$uncommitted" >&2
+  exit 1
+}
+
+# 这份 content/ 是哪一次生成的。每次生成都会重写 index.json，里面有时间。
+_content_stamp() { cat "$CONTENT_DIR/index.json" 2>/dev/null || true; }
 
 # 站点里的全部网址，一行一个；首页是空行。
 _list_pages() {
@@ -151,6 +181,8 @@ fi
 
 if [ -n "${WIKI_PAGES_OUT_DIR:-}" ]; then
   # 演练时看过哪一份，推的就是哪一份：不重新生成，也不重新构建。
+  [ ! "$WIKI_PAGES_OUT_DIR" -ef "$OUT_DIR" ] \
+    || { err "WIKI_PAGES_OUT_DIR 不能是 ${OUT_DIR}：本地预览也写这里，里面可能有草稿。演练过的那一份在 ${REHEARSED_DIR}，没有就先演练一次"; exit 1; }
   OUT_DIR="$WIKI_PAGES_OUT_DIR"
   [ ! "$OUT_DIR" -ef "$WORK_DIR" ] \
     || { err "WIKI_PAGES_OUT_DIR 不能是 ${WORK_DIR}：Step 3 会先把它删掉重新克隆"; exit 1; }
@@ -158,9 +190,12 @@ if [ -n "${WIKI_PAGES_OUT_DIR:-}" ]; then
 else
   # ── Step 1: 从文件生成内容包 ──────────────────────────────────────────────────
   log "Step 1/3 文章目录 + docs/ → content/"
+  rm -rf "$REHEARSED_DIR"   # 上一次演练作废：这一次没走到最后，就没有能推的
   _check_docs_committed
   _check_docs_pushed
   bash "$REPO_ROOT/scripts/sync-wiki-content.sh" || { err "内容生成失败，原因见上"; exit 1; }
+  _check_images_committed
+  CONTENT_STAMP="$(_content_stamp)"
 
   # ── Step 2: 构建静态产物 ──────────────────────────────────────────────────────
   log "Step 2/3 next build → out/（含 assets/ + pagefind/）"
@@ -173,18 +208,20 @@ fi
 # ── Step 3: 同步 out/ 到目标 Pages 仓库并推送 ───────────────────────────────────
 log "Step 3/3 同步到 $WIKI_PAGES_REPO ($WIKI_PAGES_BRANCH)"
 
-PUSH_URL="$(_resolve_push_url)"   # 含 token（若有）；仅存于 remote，不打印
-if [ "$PUSH_URL" != "$WIKI_PAGES_REPO" ]; then
-  # 地址里带了 token，git 用完会交给本机的凭证助手存起来（macOS 上就是进钥匙串），所以清空助手。
-  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
-fi
+_use_github_token
 
-# 每次重新浅克隆（避免复用副本残留旧 token；.temp 已 gitignored）。
+# 每次重新浅克隆，从线上现在的样子开始。
 rm -rf "$WORK_DIR"; mkdir -p "$(dirname "$WORK_DIR")"
 git clone --depth=1 --branch "$WIKI_PAGES_BRANCH" "$PUSH_URL" "$WORK_DIR" 2>/dev/null \
   || { err "克隆目标仓库失败（仓库/分支 $WIKI_PAGES_BRANCH 存在？凭证就绪？）"; exit 1; }
 
 _check_removed_pages
+
+# content/ 和 out/ 跟本地预览共用：构建途中有人预览，草稿会混进这一份。
+if [ -z "${WIKI_PAGES_OUT_DIR:-}" ] && [ "$(_content_stamp)" != "$CONTENT_STAMP" ]; then
+  err "构建途中 content/ 被重新生成过（在跑本地预览？），这一份可能混进了草稿，停止。等它跑完再来一次"
+  exit 1
+fi
 
 # 覆盖前备份目标分支（可逆兜底）：把当前 HEAD 推到 <branch>-archive-<ts>。
 # 适用「目标分支原本有内容（如既有站点）」——一次性覆盖前留存，可随时恢复。
@@ -211,6 +248,10 @@ touch "$WORK_DIR/.nojekyll"
 if [ "$WIKI_PAGES_DRY_RUN" = "1" ]; then
   log "DRY_RUN=1：跳过 commit/push。工作副本已就绪：$WORK_DIR"
   git -C "$WORK_DIR" status --short | sed -n '1,10p'   # 不用 head：它提前退出，pipefail 会把 SIGPIPE 当成失败
+  if [ -z "${WIKI_PAGES_OUT_DIR:-}" ]; then
+    cp -R "$OUT_DIR" "$REHEARSED_DIR"
+    OUT_DIR="$REHEARSED_DIR"
+  fi
   log "要推这一份：去掉 WIKI_PAGES_DRY_RUN，加上 WIKI_PAGES_OUT_DIR='$OUT_DIR'，其余变量不变，再跑一次。"
   exit 0
 fi

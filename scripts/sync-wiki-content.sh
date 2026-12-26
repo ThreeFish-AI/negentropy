@@ -34,6 +34,14 @@ LIBRARY_DIR="$(cd "$WIKI_LIBRARY_DIR" && pwd)"
 export NE_SVC_ARTIFACT_BACKEND="${NE_SVC_ARTIFACT_BACKEND:-inmemory}"
 export NE_LOG_SINKS="${NE_LOG_SINKS:-stdio}"
 
+# docs/ 只认这份仓库里的：别处配过 docs_root 的话，发出去的会是另一份 docs/。
+export NE_KNOWLEDGE_WIKI_DOCS_SYNC__DOCS_ROOT="$REPO_ROOT/docs"
+
+# 默认不发的：.zh.md 是配置里本来就排除的，另一篇是还没定稿的规划草案。外面设了就整个换成外面的。
+if [ -z "${NE_KNOWLEDGE_WIKI_DOCS_SYNC__EXCLUDE_SUFFIXES:-}" ]; then
+  export NE_KNOWLEDGE_WIKI_DOCS_SYNC__EXCLUDE_SUFFIXES='[".zh.md", "230-customer-domain-long-memory-2027-planning.md"]'
+fi
+
 # 页面上指向源码的链接钉到最后一次改 docs/ 的提交：不用等合并，docs/ 没变时链接也不变。
 if [ -z "${NE_KNOWLEDGE_WIKI_DOCS_SYNC__GITHUB_REF:-}" ]; then
   NE_KNOWLEDGE_WIKI_DOCS_SYNC__GITHUB_REF="$(git -C "$REPO_ROOT" log -1 --format=%H -- docs)"

@@ -183,7 +183,7 @@ wiki 构建时只读 `content/`，内容上线要两步：
 
 **`_category_.json`** 的 `label`、`position`、`description` 都可选，不写 `label` 就显示目录名；`description` 同样只有第一级目录用得到。
 
-**文章**是带 front matter 的 `.md`：
+**文章**是带 front matter 的 `.md`，正文不能是空的：
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
@@ -198,7 +198,7 @@ wiki 构建时只读 `content/`，内容上线要两步：
 - **网址**由目录名和文件名决定：转小写，空格和下划线变连字符，剩下的只保留 `a-z`、`0-9`、点和连字符。整个名字都是中文会变成 `untitled`，所以文件名用英文；中文标题写在 `title` 里。
 - **排序**：同一级的文章和目录按 `sidebar_position` / `position` 从小到大，没写的排最后，一样大的按文件名自然序（`2-` 在 `10-` 前面）。
 - **图片**放在根下的 `assets/`，正文里的图片地址写成站内地址 `/assets/a/b.png`，不支持相对路径。地址里有空格或括号时用尖括号包起来，写成 `</assets/a/图 1.png>`。
-- **忽略**点开头的文件和不是 `.md` 的文件；没有文章的目录不进导航。
+- **忽略**点开头的文件和目录（`assets/` 里的也一样）、不是 `.md` 的文件；没有文章的目录不进导航。
 
 ### 3.4 手动快照部署（镜像或自己的静态托管）
 
@@ -218,7 +218,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://<远程主机>/<slug>/   # 期�
 
 不用 Docker 时，把 `docker build` 换成 `pnpm --filter negentropy-wiki build`，再把 `apps/negentropy-wiki/out/` 整个传上去（见 [§2.3](#23-方式-b通用静态托管直接托管-out)）。
 
-`sync-wiki-content.sh` 单独跑时只做内容本身的检查（图片、必填字段、`id` 和网址撞车），不查 `docs/` 里的草稿，也不跟线上比对网址。
+`sync-wiki-content.sh` 单独跑时只做内容本身的检查（图片、必填字段、空正文、`id` 和网址撞车），不查 `docs/` 和图有没有提交，也不跟线上比对网址。
 
 ### 3.5 本地预览
 
@@ -227,15 +227,15 @@ WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
 pnpm --filter negentropy-wiki start      # http://localhost:3092
 ```
 
-[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。
+[`build-wiki-local.sh`](../../../scripts/build-wiki-local.sh) 只写本机的 `content/` 和 `out/`，所以不拦 `docs/` 里没提交的草稿，适合边写边看。发布也用这两个目录，别在发布脚本还没跑完时预览，那次发布会停下来。
 
-`./scripts/cli.sh restart` 也会生成并重建 wiki，再把主站一起重启。没设 `WIKI_LIBRARY_DIR` 时它只打一条 WARN，沿用上一次的 `content/`。
+`./scripts/cli.sh restart` 也会生成并重建 wiki，再把主站一起重启。没设 `WIKI_LIBRARY_DIR` 时它只打一条 WARN，沿用上一次的 `content/`。这个变量只用来生成内容，不会传给它启动的后端。
 
 ### 3.5b 发布到 GitHub Pages
 
 [`publish-wiki-pages.sh`](../../../scripts/publish-wiki-pages.sh) 把站点推到 [`threefish-ai.github.io`](https://github.com/ThreeFish-AI/threefish-ai.github.io) 的 `master`，数十秒后 <https://threefish-ai.github.io/> 更新。
 
-![发布到 GitHub Pages 分两次跑。第一次是演练：检查文章目录、docs/ 和每一张图，生成 content/，构建 out/，跟线上仓库逐条比对网址，然后停下等人看。第二次给 WIKI_PAGES_OUT_DIR，推演练过的那一份：不重新生成和构建，再比一遍网址，备份旧站后 rsync 覆盖并推送 master，由 GitHub Pages 上线。内容不对或网址对不上，都停在推送之前。](../../assets/architecture/wiki/deployment--local-build-dark.png)
+![发布到 GitHub Pages 分两次跑。第一次是演练：检查文章目录、docs/ 和每一张图，生成 content/，构建 out/，跟线上仓库逐条比对网址，都对得上就另存一份到 .temp/wiki-pages-rehearsed，停下等人看。第二次用 WIKI_PAGES_OUT_DIR 指过去，推另存的那一份：不重新生成和构建，再比一遍网址，备份旧站后 rsync 覆盖并推送 master，由 GitHub Pages 上线。内容不对或网址对不上，都停在推送之前。](../../assets/architecture/wiki/deployment--local-build-dark.png)
 
 > 图源（可 diff 文本）：[`deployment--local-build.mmd`](../../assets/mermaid/wiki/deployment--local-build.mmd) · 交互版（下载到本地打开）：[`deployment--local-build.html`](../../assets/architecture/wiki/deployment--local-build.html)
 
@@ -251,23 +251,22 @@ pnpm --filter negentropy-wiki start      # http://localhost:3092
 WIKI_LIBRARY_DIR=<文章目录> WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh
 ```
 
-演练会生成、构建、克隆线上仓库、比对网址，停在提交和推送之前，整次一到两分钟。站点在 `apps/negentropy-wiki/out/`，用 `pnpm --filter negentropy-wiki start` 打开看。
-
-有网址会从线上消失时，演练会停下来逐条列出。确认该删的，原样存成一个文件，一行一个（比如 `negentropy/research/foo`），带上它再跑一次。站点已经构建好了，加上 `WIKI_PAGES_OUT_DIR` 就不用重新构建：
+演练会生成、构建、克隆线上仓库、比对网址，停在提交和推送之前，整次一到两分钟。通过之后，这一份站点另存到 `.temp/wiki-pages-rehearsed/`，下一步推的就是它。不用 `apps/negentropy-wiki/out/`，是因为本地预览也写那里，里面可能有草稿。推之前打开看一遍：
 
 ```bash
-WIKI_PAGES_OUT_DIR=apps/negentropy-wiki/out WIKI_PAGES_REMOVED_OK=<清单文件> \
-  WIKI_PAGES_DRY_RUN=1 ./scripts/publish-wiki-pages.sh
+pnpm --filter negentropy-wiki exec serve "$PWD/.temp/wiki-pages-rehearsed" -l 3092      # http://localhost:3092
 ```
+
+有网址会从线上消失时，演练会停下来逐条列出，这一份也不会另存。确认该删的，原样存成一个文件，一行一个（比如 `negentropy/research/foo`），加上 `WIKI_PAGES_REMOVED_OK=<清单文件>` 再演练一次。
 
 #### 第二步：推演练过的那一份
 
 ```bash
-WIKI_PAGES_OUT_DIR=apps/negentropy-wiki/out WIKI_PAGES_REMOVED_OK=<清单文件> \
+WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文件> \
   ./scripts/publish-wiki-pages.sh
 ```
 
-给了 `WIKI_PAGES_OUT_DIR` 就跳过生成和构建，推上去的跟演练时看的是同一批文件，`docs/` 的两项检查也随之跳过。网址还会再比一遍，因为两次之间线上可能变了。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。推送成功后这份清单作废：里面的网址已经不在线上，下次还带着它会停。
+给了 `WIKI_PAGES_OUT_DIR` 就跳过生成和构建，推上去的跟演练时看的是同一批文件，`docs/` 和图的检查也随之跳过。它指到本仓库的 `apps/negentropy-wiki/out/` 会停。网址还会再比一遍，因为两次之间线上可能变了。没有要删的网址就不带 `WIKI_PAGES_REMOVED_OK`。推送成功后这份清单作废：里面的网址已经不在线上，下次还带着它会停。
 
 #### 会停的六种情况
 
@@ -282,7 +281,7 @@ WIKI_PAGES_OUT_DIR=apps/negentropy-wiki/out WIKI_PAGES_REMOVED_OK=<清单文件>
 | 少了一篇文章 | `没确认过、这次会消失的` | 不该删就把文章放回去；该删就写进清单 |
 | 消失的网址跟清单对不上 | 同上，另有 `清单里有、这次没消失的` | 逐条核对。只有数量相同不算对上 |
 
-生成时遇到下面这些也会停：`_publication_.json` 或 `graph.json` 缺失、文章没有 `title`、`id` 不是 UUID、两篇的 `id` 或网址相同、一篇文章都没有。
+生成时遇到下面这些也会停：`_publication_.json` 或 `graph.json` 缺失、文章没有 `title` 或正文是空的、`id` 不是 UUID、两篇的 `id` 或网址相同、一篇文章都没有。发布时还多查两样：`docs/` 的文章用到的图，在 git 里没有、或者改过没提交，会逐张列出；构建途中 `content/` 被本地预览重新生成过，这一份作废，重跑一次。
 
 #### 在临时克隆里发布
 
@@ -297,9 +296,10 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 # 接着跑上面的两步；全部做完再 rm -rf "$T"
 ```
 
+- 要从 GitHub 克隆，别图快去克隆本机已有的那一份：那样「没推送」只能对着本机那份查，提交在不在 GitHub 上看不出来。脚本会打一行 WARN，但不停。
 - 依赖约 1.6 GB，第一次下载要几分钟。
 - 不要用 `--depth 1`：浅克隆里「最后一个改 `docs/` 的提交」永远是最新那个提交，仓库里改任何东西都会让全站的源码链接跟着变，内容没动也会推一次。
-- 脚本自己要写的都在克隆的 `.temp/` 里：`uv` 的缓存和它按需下载的 Python、`gh` 的状态、线上仓库的工作副本。推送用的 token 不会交给本机的凭证助手保存。
+- 脚本自己要写的都在克隆的 `.temp/` 里：`uv` 的缓存和它按需下载的 Python、`gh` 的状态、线上仓库的工作副本。推送用的 token 只留在环境变量里，不写进这个工作副本的 `.git/config`，不出现在日志和命令行参数里，也不会被本机的凭证助手存下来。
 
 #### 关键细节
 
@@ -316,16 +316,17 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 - **回滚 Pages**：把备份分支当成构建好的站点推回去。上次新增的网址会从线上消失，所以同样要先确认清单：
 
   ```bash
+  T=$(mktemp -d)
   git clone --depth 1 --branch master-archive-<时间戳> \
-    https://github.com/ThreeFish-AI/threefish-ai.github.io.git "$TMPDIR/old-site"
-  WIKI_PAGES_OUT_DIR="$TMPDIR/old-site" WIKI_PAGES_REMOVED_OK=<清单文件> ./scripts/publish-wiki-pages.sh
+    https://github.com/ThreeFish-AI/threefish-ai.github.io.git "$T/old-site"
+  WIKI_PAGES_OUT_DIR="$T/old-site" WIKI_PAGES_REMOVED_OK=<清单文件> ./scripts/publish-wiki-pages.sh
   ```
 
 - **回滚镜像**：重新部署旧 tag。
 
 ### 3.7 主站「发布」按钮和 CI 工作流推不上线
 
-- **「发布」按钮**：主站 `/knowledge/wiki` 的按钮会在后台拉起脚本，生产环境是 `publish-wiki-pages.sh`，测试环境是 `build-wiki-local.sh`。后端的环境里没有 `WIKI_LIBRARY_DIR`，两个脚本都停在 Step 1，线上和本地站点都不变。后端不等脚本的结果，所以界面仍会提示「发布成功」；真实结果在 `.temp/wiki-pages-publish.log` 和 `.temp/wiki-local-rebuild.log`。按钮里勾选的 Catalog 节点只写进数据库，不会进站点。
+- **「发布」按钮**：主站 `/knowledge/wiki` 的按钮会在后台拉起脚本，生产环境是 `publish-wiki-pages.sh`，测试环境是 `build-wiki-local.sh`。脚本用的是后端的环境，而 `cli.sh` 启动后端时会去掉 `WIKI_LIBRARY_DIR`，所以两个脚本都停在 Step 1，线上和本地站点都不变。**自己手动启动后端时也别带着这个变量**：带着它，点一下「发布」就会没演练直接推上线。后端不等脚本的结果，所以界面仍会提示「发布成功」；真实结果在 `.temp/wiki-pages-publish.log` 和 `.temp/wiki-local-rebuild.log`。按钮里勾选的 Catalog 节点只写进数据库，不会进站点。
 - **CI**：[`wiki-content-export.yml`](../../../.github/workflows/wiki-content-export.yml) 走的是 [`export_wiki_content.py`](../../../apps/negentropy/scripts/export_wiki_content.py)，要连主站数据库，导出的 `content/` 又被 gitignore，提交不进仓库。不要给后端配 `NE_KNOWLEDGE_WIKI_REDEPLOY__URL` 去触发它。
 
 ---
@@ -338,7 +339,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 | --- | --- | --- |
 | `WIKI_LIBRARY_DIR` | 无，必填 | 文章目录，格式见 [§3.3](#33-文章目录的格式)。给了 `WIKI_PAGES_OUT_DIR` 时不用 |
 | `WIKI_PAGES_DRY_RUN` | `0` | `1` 是演练，停在提交和推送之前 |
-| `WIKI_PAGES_OUT_DIR` | 空 | 一份构建好的站点；给了就跳过生成和构建，直接推它 |
+| `WIKI_PAGES_OUT_DIR` | 空 | 一份构建好的站点；给了就跳过生成和构建，直接推它。演练过的那一份在 `.temp/wiki-pages-rehearsed`，不能指到 `apps/negentropy-wiki/out` |
 | `WIKI_PAGES_REMOVED_OK` | 空，一个网址都不许消失 | 确认过可以消失的网址清单，一行一个，跟实际消失的逐条对上才放行 |
 | `WIKI_PAGES_REPO` | `https://github.com/ThreeFish-AI/threefish-ai.github.io.git` | 目标仓库，SSH 或 HTTPS 地址 |
 | `WIKI_PAGES_BRANCH` | `master` | 目标分支 |
@@ -350,13 +351,13 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 
 ### 4.2 `docs/` 收录哪些文章
 
-由 [`WikiDocsSyncSettings`](../../../apps/negentropy/src/negentropy/config/knowledge.py) 决定，跑脚本时用环境变量覆盖，前缀都是 `NE_KNOWLEDGE_WIKI_DOCS_SYNC__`。列表写成 JSON 数组，会整个替换默认值：
+由 [`WikiDocsSyncSettings`](../../../apps/negentropy/src/negentropy/config/knowledge.py) 决定，跑脚本时用环境变量覆盖，前缀都是 `NE_KNOWLEDGE_WIKI_DOCS_SYNC__`。列表写成 JSON 数组，会整个替换默认值。`docs/` 固定取脚本所在的这份仓库，设 `DOCS_ROOT` 不管用。
 
 | 后缀 | 默认 | 说明 |
 | --- | --- | --- |
 | `INCLUDE_DIRS` | `["concepts","reference","research"]` | 收录的一级子目录；`docs/README.md` 作首页 |
 | `EXCLUDE_DIR_NAMES` | `["zh-CN"]` | 任意层级按目录名排除 |
-| `EXCLUDE_SUFFIXES` | `[".zh.md"]` | 按文件名结尾排除。临时不发某一篇，就把它的文件名加进来，`.zh.md` 要一起写上 |
+| `EXCLUDE_SUFFIXES` | `[".zh.md","230-customer-domain-long-memory-2027-planning.md"]` | 按文件名结尾排除。默认不发的是 `.zh.md` 结尾的译本，和一篇还没定稿的规划草案。临时不发某一篇，就把它的文件名加进来，默认的两项要一起写上，漏写就会被发出去 |
 | `GITHUB_REF` | 最后一个改 `docs/` 的提交 | 页面上指向源码的链接用哪个版本 |
 
 ### 4.3 图片去了哪里
@@ -364,7 +365,7 @@ pnpm install --frozen-lockfile --filter 'negentropy-wiki...' --store-dir "$T/pnp
 | 图在哪里 | 线上地址 |
 | --- | --- |
 | 文章目录的 `assets/a/b.png` | `/assets/a/b.png` |
-| `docs/` 用相对路径引用的仓库内图片 | `/assets/repo/<仓库内路径>` |
+| `docs/` 用相对路径引用的仓库内图片，要提交过 | `/assets/repo/<仓库内路径>` |
 | 站外的图 | 原样保留，不检查 |
 
 前两种都打包进站点，线上不从 GitHub raw 取图，仓库转私有或文件挪了地方都不影响已经发布的页面。图片先写进 `content/assets/`，再由 `prebuild` / `predev` 钩子 [`sync-assets.mjs`](../../../apps/negentropy-wiki/scripts/sync-assets.mjs) 同步到 `public/assets/`；用 `pnpm dev` 预览时，重新生成后要重启才看得到新图。
