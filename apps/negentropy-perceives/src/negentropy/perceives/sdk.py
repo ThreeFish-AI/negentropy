@@ -118,7 +118,8 @@ class NegentropyPerceivesClient:
             self._connected = True
         except Exception as exc:  # pragma: no cover - delegated to FastMCP
             raise NegentropyPerceivesConnectionError(
-                f"Failed to connect to negentropy-perceives service at {self.base_url}"
+                f"Failed to connect to negentropy-perceives service at {self.base_url}: "
+                f"{exc}"
             ) from exc
 
     async def close(self) -> None:
@@ -172,7 +173,7 @@ class NegentropyPerceivesClient:
             )
         except Exception as exc:  # pragma: no cover - delegated to FastMCP
             raise NegentropyPerceivesToolError(
-                f"Tool '{name}' failed on negentropy-perceives service"
+                f"Tool '{name}' failed on negentropy-perceives service: {exc}"
             ) from exc
 
     # ── Typed convenience methods ──

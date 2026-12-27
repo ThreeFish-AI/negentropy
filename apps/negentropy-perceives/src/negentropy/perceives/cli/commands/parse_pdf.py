@@ -207,21 +207,23 @@ async def _run(
     if remote:
         from ...models import PDFResponse
         from ...sdk import NegentropyPerceivesClient
+        from .._remote import explain_remote_errors, structured_reply
 
-        async with NegentropyPerceivesClient(base_url=remote) as client:
-            reply = await client.parse_pdf_to_markdown(
-                pdf_source=pdf_source,
-                method=method,
-                include_metadata=not no_metadata,
-                page_range=page_range,
-                output_format=output_format,
-                extract_images=not no_images,
-                extract_tables=not no_tables,
-                extract_formulas=not no_formulas,
-                embed_images=embed_images,
-            )
-        # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
-        result = PDFResponse.model_validate(reply.structured_content)
+        with explain_remote_errors(remote):
+            async with NegentropyPerceivesClient(base_url=remote) as client:
+                reply = await client.parse_pdf_to_markdown(
+                    pdf_source=pdf_source,
+                    method=method,
+                    include_metadata=not no_metadata,
+                    page_range=page_range,
+                    output_format=output_format,
+                    extract_images=not no_images,
+                    extract_tables=not no_tables,
+                    extract_formulas=not no_formulas,
+                    embed_images=embed_images,
+                )
+                # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
+                result = structured_reply(reply, PDFResponse)
     else:
         from ...ops.pdf import parse_pdf_to_markdown
 

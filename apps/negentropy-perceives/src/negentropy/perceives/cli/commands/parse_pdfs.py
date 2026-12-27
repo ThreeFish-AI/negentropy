@@ -42,14 +42,16 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
     if remote:
         from ...models import BatchPDFResponse
         from ...sdk import NegentropyPerceivesClient
+        from .._remote import explain_remote_errors, structured_reply
 
-        async with NegentropyPerceivesClient(base_url=remote) as client:
-            reply = await client.parse_pdfs_to_markdown(
-                pdf_sources=pdf_sources,
-                method=method,
-                output_format=output_format,
-            )
-        result = BatchPDFResponse.model_validate(reply.structured_content)
+        with explain_remote_errors(remote):
+            async with NegentropyPerceivesClient(base_url=remote) as client:
+                reply = await client.parse_pdfs_to_markdown(
+                    pdf_sources=pdf_sources,
+                    method=method,
+                    output_format=output_format,
+                )
+                result = structured_reply(reply, BatchPDFResponse)
     else:
         from ...ops.pdf import parse_pdfs_to_markdown
 

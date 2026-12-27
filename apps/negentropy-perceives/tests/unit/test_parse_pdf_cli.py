@@ -6,7 +6,7 @@ import json
 import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import click
 import fitz
@@ -17,6 +17,7 @@ from typer.testing import CliRunner
 
 from negentropy.perceives.cli.app import app
 from negentropy.perceives.models import ImageAssetModel, PDFResponse
+from negentropy.perceives.sdk import NegentropyPerceivesClient
 from negentropy.perceives.tools import app as server
 
 
@@ -318,3 +319,45 @@ def test_batch_with_nothing_converted_touches_nothing(
     assert "saved" not in result.output
     assert old.read_text("utf-8") == "原来的内容"
     assert not (two_papers / "not-created").exists()
+
+
+# ── --remote ──
+
+_REMOTE_ONLY = pytest.mark.parametrize("perceives", ["remote"], indirect=True)
+
+
+def test_unknown_method_is_one_sentence(parse_pdf: Callable[..., Result]) -> None:
+    result = parse_pdf("-m", "nope")
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert "nope" in result.output or "Method must be one of" in result.output
+
+
+@_REMOTE_ONLY
+@pytest.mark.parametrize("command", ["parse-pdf", "parse-pdfs"])
+def test_reply_without_structured_result_is_explained(
+    perceives: Callable[..., Result], monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    async def text_only(self, **_):
+        return Mock(structured_content=None, content=[Mock(text="server says no")])
+
+    monkeypatch.setattr(
+        NegentropyPerceivesClient, command.replace("-", "_") + "_to_markdown", text_only
+    )
+    result = perceives(command, "paper.pdf")
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert "server says no" in result.output
+
+
+@pytest.mark.parametrize("command", ["parse-pdf", "parse-pdfs"])
+def test_unreachable_server_is_one_sentence(command: str) -> None:
+    result = CliRunner().invoke(
+        app, [command, "paper.pdf", "--remote", "http://127.0.0.1:1/mcp"]
+    )
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert "127.0.0.1:1" in result.output
