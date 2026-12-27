@@ -12,7 +12,7 @@ from ..core.pipeline_support import attempt_pipeline
 from ..core.services import create_pdf_processor
 from ..core.types import PDFMethod, PDFOutputFormat, elapsed_ms, validate_page_range
 from ..infra import rate_limiter
-from ..models import BatchPDFResponse, ImageAssetModel, PDFResponse
+from ..models import BatchPDFResponse, ImageAssetModel, PDFResponse, fail_if_blank
 
 logger = logging.getLogger(__name__)
 
@@ -380,12 +380,13 @@ async def parse_pdf_to_markdown(
                 conversion_time=elapsed_ms(_start) / 1000.0,
             )
 
-    return await run_operation(
+    response = await run_operation(
         "pdf",
         _business_logic,
         timeout=timeout,
         error_fn=_pdf_error_response(pdf_source, method, output_format),
     )
+    return fail_if_blank(response)
 
 
 async def parse_pdfs_to_markdown(

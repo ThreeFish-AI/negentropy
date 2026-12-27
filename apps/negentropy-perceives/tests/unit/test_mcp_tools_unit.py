@@ -378,6 +378,50 @@ class TestMCPToolsPDF:
         assert all("超时" in r.error for r in result.results[1:])
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("method", ["auto", "pymupdf", "docling"])
+    async def test_blank_body_is_a_failure(self, method):
+        """不管走哪条路（流水线、引擎、兜底），正文只有空白就不算转出来了。"""
+        blank = " \n\n "
+        with (
+            patch(
+                "negentropy.perceives.ops.pdf.create_pdf_processor"
+            ) as mock_get_processor,
+            patch(
+                "negentropy.perceives.pipeline.run_pdf_pipeline",
+                return_value=Mock(
+                    success=True,
+                    markdown=blank,
+                    image_assets=None,
+                    metadata={},
+                    page_count=1,
+                    word_count=0,
+                    images_count=0,
+                    tables_count=0,
+                    formulas_count=0,
+                    code_blocks_count=0,
+                    engines_used={},
+                    stage_results={},
+                ),
+            ),
+            patch("negentropy.perceives.ops.pdf.rate_limiter") as mock_limiter,
+        ):
+            mock_limiter.wait = AsyncMock()
+            mock_get_processor.return_value.process_pdf = AsyncMock(
+                return_value={"success": True, "markdown": blank}
+            )
+
+            result = await parse_pdf_to_markdown(
+                pdf_source="paper.pdf",
+                method=method,
+                include_metadata=True,
+                page_range=None,
+                output_format="markdown",
+            )
+
+        assert result.success is False
+        assert "扫描件" in result.error
+
+    @pytest.mark.asyncio
     async def test_parse_pdfs_to_markdown_empty_list(self):
         """测试批量PDF转换空列表"""
         result = await parse_pdfs_to_markdown(

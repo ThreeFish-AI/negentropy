@@ -110,6 +110,44 @@ def test_page_past_the_end_keeps_the_old_file(
     assert old.read_text("utf-8") == "原来的内容"
 
 
+def test_blank_page_keeps_the_old_file(
+    parse_pdf: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """空白页以前写成 0 字节还报成功。"""
+    monkeypatch.chdir(tmp_path)
+    _write_pdf(tmp_path / "paper.pdf", "")
+    old = tmp_path / "paper.md"
+    old.write_text("原来的内容", encoding="utf-8")
+
+    result = parse_pdf("-m", "pymupdf", "-o", "paper.md")
+
+    assert result.exit_code == 1, result.output
+    assert "正文是空的" in result.output and "扫描件" in result.output
+    assert old.read_text("utf-8") == "原来的内容"
+    assert not (tmp_path / "images").exists()
+
+
+@pytest.mark.parametrize("content", ["", " \n\n\t", None])
+def test_blank_reply_writes_nothing(
+    convert: AsyncMock,
+    parse_pdf: Callable[..., Result],
+    engine_image: Path,
+    tmp_path: Path,
+    content: str | None,
+) -> None:
+    """``--remote`` 连的旧服务端会把空白正文说成成功：命令行这头同样不写、不搬图。"""
+    asset = ImageAssetModel(filename="a1b2.png", image_path=str(engine_image))
+    convert.return_value = _response(content=content, image_assets=[asset])
+    old = tmp_path / "paper.md"
+    old.write_text("原来的内容", encoding="utf-8")
+
+    result = parse_pdf("-o", str(old))
+
+    assert result.exit_code == 1, result.output
+    assert old.read_text("utf-8") == "原来的内容"
+    assert not (tmp_path / "images").exists()
+
+
 @pytest.mark.parametrize("option", ["--page-start", "--page-end"])
 def test_one_sided_page_range_is_rejected(
     convert: AsyncMock, parse_pdf: Callable[..., Result], option: str

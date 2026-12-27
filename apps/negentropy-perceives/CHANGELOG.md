@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### 🔧 修复
 
+- **正文是空白就算失败** — 空白页、没有文字层且没提出图的页面，以前返回 `success=True`、正文空串，`parse-pdf -o` 把原文件写成 0 字节；现在返回 `success=False`（原因写明正文是空的、可能是扫描件），命令行退出码 1，不写文件、不搬图。规则在单篇出口处统一判，批量与 MCP 客户端同样适用。`smart` 模式引擎跑通却没有正文时也改报这个原因。
 - **批量转换拿到的跟单篇一样** — `parse_pdfs_to_markdown` 与 `parse-pdfs` 每份走单篇同一条路径：以前批量报成功但 `content` 全是空串，现在正文、失败原因、图片清单与单篇一致；非 `auto` 方法的 `output_format=text` 单篇原来也是空正文，一并修好。批量改为逐份处理，超时时已转完的照样交回。`parse-pdfs --remote` 存下结构化结果（原来是 `CallToolResult(...)` 的字面样子）；有一份失败就退出码 1 并逐份写明原因，一份都没转出来就不写文件、不碰原来的；`-f markdown|plain` 带上每份正文。
 - **要的页超出全文时报失败** — `page_range` 的首页超出页数时返回 `success=False`，原因写明全文一共几页；以前 `pymupdf`、`pypdf`、`auto` 返回成功和空正文，`parse-pdf -o` 会把原文件写成 0 字节。结束页超出末页照旧截到末页。
 - **点名的引擎转不出来时说得出原因** — `method` 指定 `mineru`、`docling`、`marker` 而引擎失败时，返回 `success=False` 并带原因（`mineru` 的退出码与 stderr 末尾、超时、没有产出文件、正文为空；docling、marker 的异常信息），命令行、`--remote`、MCP 客户端都看得到；以前是「Unknown extraction error」，真原因只在服务端日志里，图表公式提取还会接着白跑。`auto` 换下一个引擎的行为不变。`DoclingEngine.convert()` 与 `MarkerEngine.convert()` 遇到转换异常改为原样抛出（原来返回 `None`）。

@@ -16,6 +16,7 @@ from .enhanced import (
     ExtractedTable,
 )
 from ..markdown.algorithm_detector import is_algorithm_block
+from ..models import EMPTY_BODY_ERROR
 from .math_formula import (
     MathRegion,
 )
@@ -1186,8 +1187,11 @@ class PDFProcessor:
 
         if not content:
             result["success"] = False
+            # 有引擎跑通了却没有正文：synthesis_reasoning 说的是怎么合成的，不是原因
             result["error"] = (
-                orch_result.synthesis_reasoning or "编排失败：所有引擎均无输出"
+                EMPTY_BODY_ERROR
+                if any(r.success for r in orch_result.engine_results)
+                else orch_result.synthesis_reasoning or "编排失败：所有引擎均无输出"
             )
 
         return result

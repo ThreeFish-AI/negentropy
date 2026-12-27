@@ -133,6 +133,13 @@ class PDFResponse(BaseModel):
     error: Optional[str] = Field(default=None, description="错误信息（如果有）")
 
 
+def fail_if_blank(response: PDFResponse) -> PDFResponse:
+    """什么算转出来了：正文去掉空白后还有东西。空正文一律改记为失败。"""
+    if response.success and not (response.content or "").strip():
+        return response.model_copy(update={"success": False, "error": EMPTY_BODY_ERROR})
+    return response
+
+
 class BatchPDFResponse(BaseModel):
     """批量 PDF 转换的响应模型。"""
 

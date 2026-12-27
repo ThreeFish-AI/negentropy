@@ -237,6 +237,10 @@ async def _run(
             embed_images=embed_images,
         )
 
+    # 写文件前最后一道：空正文不能盖掉原文件（--remote 的旧服务端会说它成功）
+    from ...models import fail_if_blank
+
+    result = fail_if_blank(result)
     formatted = format_result(result, format=format)
     if not result.success:
         if output:

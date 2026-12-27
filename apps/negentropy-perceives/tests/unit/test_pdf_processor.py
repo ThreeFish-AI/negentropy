@@ -60,6 +60,10 @@ import os
 
 import fitz
 
+from negentropy.perceives.pdf.llm.orchestrator import (
+    EngineResult,
+    OrchestrationResult,
+)
 from negentropy.perceives.pipeline.models import PreprocessingInput
 from negentropy.perceives.pipeline.stages.pdf.preprocessing import (
     FitzPreprocessor,
@@ -1189,3 +1193,31 @@ class TestPageRangePastEnd:
         )
         assert result.success is False
         assert "全文共 3 页" in result.error
+
+
+class TestSmartEmptyBody:
+    """smart 模式引擎都跑通了却没有正文：说正文是空的，而不是「仅 X 引擎成功」。"""
+
+    @pytest.mark.asyncio
+    async def test_reason_names_the_empty_body(self, tmp_path):
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+        blank = OrchestrationResult(
+            content="",
+            engine_results=[EngineResult(engine="pymupdf", success=True, content="")],
+            synthesis_reasoning="仅 pymupdf 引擎成功，直接使用其输出",
+        )
+        with (
+            patch(
+                "negentropy.perceives.pdf.llm.client.LLMClient.is_available",
+                return_value=True,
+            ),
+            patch(
+                "negentropy.perceives.pdf.llm.orchestrator.LLMOrchestrator.orchestrate",
+                return_value=blank,
+            ),
+        ):
+            result = await PDFProcessor().process_pdf(str(pdf), method="smart")
+
+        assert result["success"] is False
+        assert "扫描件" in result["error"]
