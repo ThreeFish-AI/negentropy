@@ -593,7 +593,7 @@ class MinerUEngine:
 
         def failure(failed: subprocess.CompletedProcess, label: str) -> EngineError:
             tail = self._stderr_tail(failed.stderr) or "没有错误输出"
-            return EngineError(f"mineru {label}退出码 {failed.returncode}：{tail}")
+            return EngineError(f"mineru 退出码 {failed.returncode}{label}：{tail}")
 
         # VLM 后端降级：vlm-auto-engine → pipeline（CPU 模式，慢但稳定）
         if "vlm" in backend or "auto-engine" in backend:
