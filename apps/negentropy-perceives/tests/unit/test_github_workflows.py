@@ -5,10 +5,15 @@
 
 from pathlib import Path
 
+import pytest
 
 # 仓库根目录（tests/unit/ → tests/ → negentropy-perceives/ → apps/ → repo root）
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
 WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
+
+pytestmark = pytest.mark.skipif(
+    not WORKFLOWS_DIR.is_dir(), reason="外层仓库没有 .github/workflows"
+)
 
 
 def _read_workflow(name: str) -> str:
