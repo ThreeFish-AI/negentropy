@@ -326,6 +326,91 @@ def test_batch_with_nothing_converted_touches_nothing(
 _REMOTE_ONLY = pytest.mark.parametrize("perceives", ["remote"], indirect=True)
 
 
+@pytest.fixture
+def from_another_machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """回复里的本机路径全指向客户端上别的文件，像是另一台机器给的。"""
+    decoy = tmp_path / "decoy"
+    decoy.mkdir()
+    (decoy / "secret.png").write_bytes(b"secret")
+    convert_remotely = NegentropyPerceivesClient.parse_pdf_to_markdown
+
+    async def reply_with_foreign_paths(self, **arguments):
+        reply = await convert_remotely(self, **arguments)
+        data = reply.structured_content
+        for asset in data["image_assets"]:
+            asset["image_path"] = str(decoy / "secret.png")
+        data["enhanced_assets"] = {
+            "output_directory": str(decoy),
+            "_temp_output_dir": str(decoy),
+            "images": {"items": [{"local_path": str(decoy / "secret.png")}]},
+        }
+        return reply
+
+    monkeypatch.setattr(
+        NegentropyPerceivesClient, "parse_pdf_to_markdown", reply_with_foreign_paths
+    )
+
+
+@_REMOTE_ONLY
+def test_remote_takes_images_by_resource_uri_only(
+    convert: AsyncMock,
+    parse_pdf: Callable[..., Result],
+    engine_image: Path,
+    from_another_machine: None,
+    tmp_path: Path,
+) -> None:
+    content = '![](images/a1b2.png) <img src="./images/lost.png">'
+    convert.return_value = _response(
+        content=content,
+        image_assets=[
+            ImageAssetModel(filename="a1b2.png", image_path=str(engine_image)),
+            ImageAssetModel(filename="lost.png", image_path=""),
+        ],
+    )
+    saved = tmp_path / "saved"
+    saved.mkdir()
+
+    result = parse_pdf("-o", str(saved / "paper.md"))
+
+    assert result.exit_code == 0, result.output
+    assert (saved / "paper.md").read_text("utf-8") == content
+    images = {p.name: p.read_bytes() for p in (saved / "images").iterdir()}
+    assert images == {"a1b2.png": b"png"}
+    assert "没取到" in result.output and "lost.png" in result.output
+    assert "a1b2.png" not in result.output.split("没取到")[1]
+
+
+@_REMOTE_ONLY
+def test_remote_names_an_image_it_cannot_read(
+    convert: AsyncMock,
+    parse_pdf: Callable[..., Result],
+    engine_image: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """地址给了、读的时候对方那边文件没了：正文照写，点名这一张。"""
+    convert.return_value = _response(
+        content="![](images/a1b2.png)",
+        image_assets=[
+            ImageAssetModel(filename="a1b2.png", image_path=str(engine_image))
+        ],
+    )
+    convert_remotely = NegentropyPerceivesClient.parse_pdf_to_markdown
+
+    async def then_delete(self, **arguments):
+        reply = await convert_remotely(self, **arguments)
+        engine_image.unlink()
+        return reply
+
+    monkeypatch.setattr(NegentropyPerceivesClient, "parse_pdf_to_markdown", then_delete)
+    result = parse_pdf("-o", str(tmp_path / "paper.md"))
+
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "paper.md").read_text("utf-8") == "![](images/a1b2.png)"
+    assert "没取到" in result.output and "a1b2.png" in result.output
+    assert not (tmp_path / "images").exists()
+
+
 def test_unknown_method_is_one_sentence(parse_pdf: Callable[..., Result]) -> None:
     result = parse_pdf("-m", "nope")
 

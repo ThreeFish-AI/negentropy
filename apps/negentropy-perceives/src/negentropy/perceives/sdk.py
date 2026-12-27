@@ -176,6 +176,20 @@ class NegentropyPerceivesClient:
                 f"Tool '{name}' failed on negentropy-perceives service: {exc}"
             ) from exc
 
+    async def read_resource(self, uri: str) -> list[Any]:
+        """Read an MCP resource, e.g. an extracted image (MCP mode only)."""
+        if self._mode == "direct":
+            raise NegentropyPerceivesError(
+                "read_resource() is not available in direct mode"
+            )
+        await self.connect()
+        try:
+            return await self._client.read_resource(uri)
+        except Exception as exc:  # pragma: no cover - delegated to FastMCP
+            raise NegentropyPerceivesError(
+                f"Failed to read resource {uri}: {exc}"
+            ) from exc
+
     # ── Typed convenience methods ──
 
     async def discover_links(

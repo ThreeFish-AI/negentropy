@@ -35,8 +35,10 @@ def _copy_image_assets(result, output: str) -> None:
     import shutil
     from pathlib import Path
 
+    from .._remote import IMAGE_SUFFIXES
+
     ea = getattr(result, "enhanced_assets", None) or {}
-    image_exts = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"}
+    image_exts = IMAGE_SUFFIXES
     images_dst = Path(output).resolve().parent / "images"
 
     # (源路径, 目标文件名) 二元组：来源 1–3 目标名沿用 basename，来源 4 用
@@ -48,7 +50,7 @@ def _copy_image_assets(result, output: str) -> None:
         if not p:
             return
         path = Path(str(p))
-        # --remote 时文件名由对方给，不可信：只取最后一段，而且得是图片名
+        # 文件名不可信（来自 PDF 里的引用）：只取最后一段，而且得是图片名
         name = Path(dest_name or path.name).name
         if (
             path.is_file()
@@ -207,8 +209,10 @@ async def _run(
     if remote:
         from ...models import PDFResponse
         from ...sdk import NegentropyPerceivesClient
-        from .._remote import explain_remote_errors, structured_reply
+        from .._remote import explain_remote_errors, fetch_images, structured_reply
 
+        images: dict[str, bytes] = {}
+        missing: list[str] = []
         with explain_remote_errors(remote):
             async with NegentropyPerceivesClient(base_url=remote) as client:
                 reply = await client.parse_pdf_to_markdown(
@@ -224,6 +228,8 @@ async def _run(
                 )
                 # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
                 result = structured_reply(reply, PDFResponse)
+                if output and result.success:
+                    images, missing = await fetch_images(client, result)
     else:
         from ...ops.pdf import parse_pdf_to_markdown
 
@@ -266,7 +272,13 @@ async def _run(
             Path(output).write_text(formatted, encoding="utf-8")
         # 补齐图片资产落盘：传统路径图片写到 EnhancedPDFProcessor.output_directory
         # （可能为临时目录），需拷贝到 -o 同级 images/ 使 ./images/<filename> 引用可达。
-        _copy_image_assets(result, output)
+        # --remote 时结果里的路径是对方机器上的，只用连接期间按 resource_uri 取回的图。
+        if remote:
+            from .._remote import write_images
+
+            write_images(images, missing, output)
+        else:
+            _copy_image_assets(result, output)
         console.print(f"[green]Output saved to {output}[/green]")
     else:
         console.print(formatted)

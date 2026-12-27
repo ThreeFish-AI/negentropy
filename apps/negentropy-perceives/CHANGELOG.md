@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### 🔧 修复
 
+- **`--remote` 的图按 `resource_uri` 取回来** — 以前只会从对方回复里的 `image_path`、`enhanced_assets.output_directory` 等路径抄文件：连另一台机器时一张都存不下来，同一台上又等于照对方给的路径读本机文件。现在趁连接开着按 `resource_uri` 取图写进 `images/`，`--remote` 时不读任何对方给的路径；没取到的图逐个点名，正文照写。服务端只给 `mineru` 与 `auto` 的图交地址，`--remote` 配 `docling`、`marker`、`pymupdf`、`pypdf` 时图只点名、不落盘。SDK 新增 `read_resource()`。
 - **`--remote` 出错只说一句原因** — 写错 `-m`、对方没回结构化结果、连不上服务端时，原来甩一长串 traceback，现在 `parse-pdf` 与 `parse-pdfs` 打一行原因并退出码 1。SDK 的 `NegentropyPerceivesToolError`、`NegentropyPerceivesConnectionError` 消息带上底层原因。
 - **正文是空白就算失败** — 空白页、没有文字层且没提出图的页面，以前返回 `success=True`、正文空串，`parse-pdf -o` 把原文件写成 0 字节；现在返回 `success=False`（原因写明正文是空的、可能是扫描件），命令行退出码 1，不写文件、不搬图。规则在单篇出口处统一判，批量与 MCP 客户端同样适用。`smart` 模式引擎跑通却没有正文时也改报这个原因。
 - **批量转换拿到的跟单篇一样** — `parse_pdfs_to_markdown` 与 `parse-pdfs` 每份走单篇同一条路径：以前批量报成功但 `content` 全是空串，现在正文、失败原因、图片清单与单篇一致；非 `auto` 方法的 `output_format=text` 单篇原来也是空正文，一并修好。批量改为逐份处理，超时时已转完的照样交回。`parse-pdfs --remote` 存下结构化结果（原来是 `CallToolResult(...)` 的字面样子）；有一份失败就退出码 1 并逐份写明原因，一份都没转出来就不写文件、不碰原来的；`-f markdown|plain` 带上每份正文。
