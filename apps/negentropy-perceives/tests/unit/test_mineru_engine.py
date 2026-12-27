@@ -17,6 +17,7 @@ import logging
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -1103,6 +1104,131 @@ class TestMinerUConvertWithFakeCommand:
 
         assert result is not None
         assert result.images == []
+
+
+_BROKEN = 'echo "进度 10%" >&2; echo "boom-7431: weights file is truncated" >&2; exit 1'
+
+
+def _replace_fake_mineru(tmp_path: Path, script: str) -> None:
+    command = tmp_path / "bin" / "mineru"
+    command.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows 按名字只找 .exe，放不了脚本当假命令"
+)
+@pytest.mark.usefixtures("fake_mineru", "engine_in_process")
+class TestMinerUFailureReasons:
+    """点名 mineru 时，失败要说得出原因，而不是「Unknown extraction error」。"""
+
+    async def _convert(self, tmp_path: Path, script: str):
+        from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
+
+        _replace_fake_mineru(tmp_path, script)
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_text("[]", encoding="utf-8")
+        response = await parse_pdf_to_markdown(str(pdf), method="mineru")
+        assert not response.success
+        assert response.error.startswith("MinerU 转换失败：")
+        return response.error
+
+    @pytest.mark.parametrize(
+        ("script", "expected"),
+        [
+            (_BROKEN, ["退出码 1", "boom-7431"]),
+            ("exit 3", ["退出码 3", "没有错误输出"]),
+            ("exit 0", ["content_list.json"]),
+            ('echo "model missing" >&2', ["content_list.json", "model missing"]),
+            # -o 是第 4 个参数
+            (
+                'mkdir -p "$4/p/auto"; echo "[]" > "$4/p/auto/p_content_list.json"',
+                ["正文是空的"],
+            ),
+        ],
+    )
+    async def test_reason_reaches_the_response(
+        self, tmp_path: Path, script: str, expected: list[str]
+    ) -> None:
+        error = await self._convert(tmp_path, script)
+        for text in expected:
+            assert text in error
+
+    async def test_only_the_tail_of_stderr_is_quoted(self, tmp_path: Path) -> None:
+        noisy = 'i=0; while [ $i -lt 300 ]; do echo "line-$i" >&2; i=$((i+1)); done'
+        error = await self._convert(tmp_path, f"{noisy}; exit 1")
+        assert "line-299" in error and "line-200" not in error
+
+    async def test_timeout_is_named(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def hang(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+        monkeypatch.setattr(subprocess, "run", hang)
+        assert "超过 600 秒" in await self._convert(tmp_path, "exit 0")
+
+    async def test_missing_command_is_named(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
+        assert "找不到 mineru 命令" in await self._convert(tmp_path, "exit 0")
+
+    @pytest.mark.parametrize("remote", [False, True])
+    def test_cli_says_why_and_keeps_the_old_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, remote: bool
+    ) -> None:
+        from fastmcp.client.transports import FastMCPTransport
+        from typer.testing import CliRunner
+
+        from negentropy.perceives.cli.app import app
+        from negentropy.perceives.tools import app as server
+
+        monkeypatch.setattr(
+            "fastmcp.client.transports.StreamableHttpTransport",
+            lambda **_: FastMCPTransport(server),
+        )
+        _replace_fake_mineru(tmp_path, _BROKEN)
+        pdf, old = tmp_path / "paper.pdf", tmp_path / "paper.md"
+        pdf.write_text("[]", encoding="utf-8")
+        old.write_text("原来的内容", encoding="utf-8")
+        where = ["--remote", "http://in-process"] if remote else []
+
+        # 实时日志一输出，CliRunner 就收不到后面的内容
+        logging.disable(logging.CRITICAL)
+        try:
+            result = CliRunner().invoke(
+                app,
+                ["parse-pdf", str(pdf), *where, "-m", "mineru", "-o", str(old)],
+            )
+        finally:
+            logging.disable(logging.NOTSET)
+
+        assert result.exit_code == 1, result.output
+        assert "boom-7431" in result.output.strip().splitlines()[-1]
+        assert old.read_text("utf-8") == "原来的内容"
+
+
+async def test_engine_error_keeps_its_message_across_processes() -> None:
+    """子进程里抛的 ``EngineError`` 到了父进程，原话不加类名前缀。"""
+    from negentropy.perceives.infra.engine_worker import EngineError, EngineWorker
+
+    class _Conn:
+        def send(self, request):
+            self.request_id = request["id"]
+
+        def recv(self):
+            return {
+                "id": self.request_id,
+                "ok": False,
+                "exc_class": "EngineError",
+                "error": "超过 600 秒没跑完",
+            }
+
+    worker = EngineWorker("mineru")
+    worker._conn = _Conn()
+    worker.is_alive = lambda: True
+    with pytest.raises(EngineError, match="^超过 600 秒没跑完$"):
+        await worker.call("convert", {})
 
 
 class TestMinerUPageRangeArguments:

@@ -26,6 +26,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from ...infra.engine_worker import EngineError
+
 logger = logging.getLogger(__name__)
 
 # 正文引用的本地图：``![](images/x.jpg)`` 与表格 HTML 里的 ``<img src="images/x.jpg"/>``。
@@ -339,7 +341,10 @@ class MinerUEngine:
                 使用文件引用模式）。
 
         Returns:
-            ``MinerUConversionResult`` 或 ``None``（当 MinerU 不可用或转换失败时）。
+            ``MinerUConversionResult``；MinerU 不可用或页码范围为空时返回 ``None``。
+
+        Raises:
+            EngineError: 转换失败，消息里带原因。
         """
         if not self.is_available():
             logger.debug("MinerU 不可用，跳过转换")
@@ -477,31 +482,44 @@ class MinerUEngine:
                 timeout=600,
                 env=env,
             )
-
-            if result.returncode != 0:
-                return self._handle_cli_failure(
-                    result,
-                    pdf_path,
-                    output_dir,
-                    backend,
-                    page_range,
-                )
-
-            if result.stdout:
-                logger.debug("MinerU CLI 输出: %s", result.stdout[:200])
-
-            return self._normalize_output(output_dir, pdf_path)
-
-        except FileNotFoundError:
-            logger.warning("MinerU CLI 命令未找到，请确认 mineru 已安装且在 PATH 中")
-            return None
-        except subprocess.TimeoutExpired:
-            logger.warning("MinerU CLI 执行超时（600 秒）")
+        except FileNotFoundError as e:
+            raise EngineError("找不到 mineru 命令，请确认已安装且在 PATH 中") from e
+        except subprocess.TimeoutExpired as e:
             self._cleanup_residual_processes()
-            return None
-        except Exception as e:
-            logger.warning("MinerU CLI 执行异常: %s", e)
-            return None
+            raise EngineError("mineru 超过 600 秒没跑完") from e
+
+        if result.returncode != 0:
+            return self._handle_cli_failure(
+                result,
+                pdf_path,
+                output_dir,
+                backend,
+                page_range,
+            )
+
+        if result.stdout:
+            logger.debug("MinerU CLI 输出: %s", result.stdout[:200])
+
+        return self._require_output(output_dir, pdf_path, result.stderr)
+
+    def _require_output(
+        self, output_dir: Path, pdf_path: str, stderr: Optional[str]
+    ) -> MinerUConversionResult:
+        """``mineru`` 正常退出后必须有产物，没有就是失败。"""
+        result = self._normalize_output(output_dir, pdf_path)
+        if result is None:
+            tail = self._stderr_tail(stderr)
+            raise EngineError(
+                "mineru 没有产出可用的 content_list.json"
+                + (f"：{tail}" if tail else "")
+            )
+        return result
+
+    @staticmethod
+    def _stderr_tail(stderr: Optional[str]) -> str:
+        """stderr 最后几行拼成一行；进度条用 ``\r`` 刷新，也按行切。"""
+        lines = [s.strip() for s in re.split(r"[\r\n]+", stderr or "") if s.strip()]
+        return " | ".join(lines[-3:])[-500:]
 
     def _build_cli_cmd(
         self,
@@ -530,8 +548,11 @@ class MinerUEngine:
         output_dir: Path,
         backend: str,
         page_range: Optional[Tuple[int, int]],
-    ) -> Optional[MinerUConversionResult]:
-        """处理 MinerU CLI 执行失败：尝试部分恢复 + backend 降级重试。"""
+    ) -> MinerUConversionResult:
+        """处理 MinerU CLI 执行失败：尝试部分恢复 + backend 降级重试。
+
+        都救不回来时抛 ``EngineError``，说的是最后一次尝试的原因。
+        """
         stderr_tail = result.stderr[-4000:] if result.stderr else "无错误输出"
         stdout_tail = result.stdout[-2000:] if result.stdout else ""
 
@@ -570,6 +591,10 @@ class MinerUEngine:
             )
             return partial
 
+        def failure(failed: subprocess.CompletedProcess, label: str) -> EngineError:
+            tail = self._stderr_tail(failed.stderr) or "没有错误输出"
+            return EngineError(f"mineru {label}退出码 {failed.returncode}：{tail}")
+
         # VLM 后端降级：vlm-auto-engine → pipeline（CPU 模式，慢但稳定）
         if "vlm" in backend or "auto-engine" in backend:
             fallback_backend = "pipeline"
@@ -593,23 +618,20 @@ class MinerUEngine:
                     text=True,
                     timeout=300,
                 )
-                if retry_result.returncode == 0:
-                    return self._normalize_output(output_dir, pdf_path)
+            except subprocess.TimeoutExpired as e:
+                raise EngineError("mineru 用 pipeline 后端重试超过 300 秒没跑完") from e
 
-                retry_stderr = (
-                    retry_result.stderr[-4000:] if retry_result.stderr else ""
-                )
-                logger.warning(
-                    "MinerU pipeline backend 重试也失败 (exit_code=%d): %s",
-                    retry_result.returncode,
-                    retry_stderr,
-                )
-            except subprocess.TimeoutExpired:
-                logger.warning("MinerU pipeline backend 重试超时（300 秒）")
-            except Exception as e:
-                logger.warning("MinerU pipeline backend 重试异常: %s", e)
+            if retry_result.returncode == 0:
+                return self._require_output(output_dir, pdf_path, retry_result.stderr)
 
-        return None
+            logger.warning(
+                "MinerU pipeline backend 重试也失败 (exit_code=%d): %s",
+                retry_result.returncode,
+                (retry_result.stderr or "")[-4000:],
+            )
+            raise failure(retry_result, "（pipeline 后端重试）")
+
+        raise failure(result, "")
 
     @staticmethod
     def _cleanup_residual_processes() -> None:

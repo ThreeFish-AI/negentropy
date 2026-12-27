@@ -468,7 +468,8 @@ class DoclingEngine:
                 使用文件引用模式）。
 
         Returns:
-            ``DoclingConversionResult`` 或 ``None``（当 Docling 不可用或转换失败时）。
+            ``DoclingConversionResult``；Docling 不可用时返回 ``None``。
+            转换失败时原样抛出异常。
         """
         if not self.is_available():
             return None
@@ -555,7 +556,7 @@ class DoclingEngine:
             )
         except Exception as e:
             logger.warning("Docling 转换失败: %s", e)
-            return None
+            raise
 
     def _export_markdown_with_image_mode(
         self, doc: Any, *, embed_images: bool = False

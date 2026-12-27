@@ -1093,3 +1093,32 @@ class TestMinerUMarkerDispatch:
         result = await self.processor.process_pdf("test.pdf", method="invalid_engine")
         assert result["success"] is False
         assert "Method must be one of" in result["error"]
+
+
+class TestNamedEngineFailureReason:
+    """点名的引擎抛了异常：原因交给用户；``auto`` 照旧换下一个引擎。"""
+
+    @staticmethod
+    def _pool_that_fails() -> AsyncMock:
+        pool = AsyncMock()
+        pool.run.side_effect = RuntimeError("model blew up")
+        return pool
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("method", "display"), [("docling", "Docling"), ("marker", "Marker")]
+    )
+    async def test_named_engine(self, tmp_path, method, display):
+        processor = PDFProcessor()
+        setattr(processor, f"_{method}_engine", object())
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+
+        with patch(
+            "negentropy.perceives.infra.get_engine_pool",
+            return_value=self._pool_that_fails(),
+        ):
+            result = await processor.process_pdf(str(pdf), method=method)
+
+        assert result["success"] is False
+        assert result["error"] == f"{display} 转换失败：model blew up"

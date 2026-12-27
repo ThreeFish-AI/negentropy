@@ -831,7 +831,8 @@ class TestDoclingEngineFailureModes:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         """MLX 依赖缺失现在通过 _configure_mps_code_formula_options 优雅降级，
-        convert() 不再抛出 DoclingMpsMlxUnavailableError，而是返回 None 交由上层引擎降级。"""
+        convert() 不再抛出 DoclingMpsMlxUnavailableError；初始化异常原样抛给调度器，
+        ``auto`` 时降级，点名 docling 时带原因报错。"""
         engine = DoclingEngine(device="mps")
 
         with (
@@ -842,14 +843,14 @@ class TestDoclingEngineFailureModes:
                 side_effect=RuntimeError("mlx-vlm 相关初始化失败"),
             ),
         ):
-            result = engine.convert("/fake.pdf")
-            assert result is None
+            with pytest.raises(RuntimeError, match="mlx-vlm"):
+                engine.convert("/fake.pdf")
 
-    def test_converter_init_runtime_error_returns_none_for_engine_fallback(
+    def test_converter_init_runtime_error_is_logged_and_raised(
         self,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        """非策略性 converter 初始化异常应保留历史容错，交由上层引擎降级。"""
+        """非策略性 converter 初始化异常记日志后原样抛出，由调度器决定降级还是报错。"""
         engine = DoclingEngine(device="cpu")
 
         with (
@@ -860,10 +861,10 @@ class TestDoclingEngineFailureModes:
                 side_effect=RuntimeError("pickle failed"),
             ),
             caplog.at_level(logging.WARNING),
+            pytest.raises(RuntimeError, match="pickle failed"),
         ):
-            result = engine.convert("/fake.pdf")
+            engine.convert("/fake.pdf")
 
-        assert result is None
         assert "Docling 转换失败" in caplog.text
         assert "pickle failed" in caplog.text
 

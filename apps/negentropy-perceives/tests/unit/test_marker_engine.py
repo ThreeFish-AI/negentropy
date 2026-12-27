@@ -13,6 +13,8 @@ import os
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 
 from negentropy.perceives.pdf.marker_engine import (
     MarkerCodeBlock,
@@ -483,16 +485,16 @@ class TestMarkerEngineConvert:
             assert isinstance(result, MarkerConversionResult)
             assert "Test Document" in result.markdown
 
-    def test_convert_failure_returns_none(self, tmp_path: Path) -> None:
-        """转换异常时应返回 None。"""
+    def test_convert_failure_raises(self, tmp_path: Path) -> None:
+        """转换异常原样抛出，原因不能丢。"""
         engine = MarkerEngine(output_dir=str(tmp_path))
 
         with patch.object(MarkerEngine, "is_available", return_value=True):
             with patch.object(
                 engine, "_get_converter", side_effect=RuntimeError("model error")
             ):
-                result = engine.convert(str(tmp_path / "test.pdf"))
-                assert result is None
+                with pytest.raises(RuntimeError, match="model error"):
+                    engine.convert(str(tmp_path / "test.pdf"))
 
 
 # ============================================================

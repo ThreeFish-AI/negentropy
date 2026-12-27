@@ -4,6 +4,9 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
+#: 转出来的正文是空白时交给用户的原因
+EMPTY_BODY_ERROR = "正文是空的：所选页面可能是扫描件或空白页，没有可提取的文字"
+
 
 class LinkItem(BaseModel):
     """单个链接项模型。"""

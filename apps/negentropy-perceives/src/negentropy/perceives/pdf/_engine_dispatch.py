@@ -6,6 +6,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple
 
+from ..models import EMPTY_BODY_ERROR
+
 logger = logging.getLogger(__name__)
 
 
@@ -91,8 +93,8 @@ async def try_dispatch_engine(
     """尝试调度单个引擎处理 PDF。
 
     Returns:
-        成功时返回结果 dict；引擎不可用时返回 None；
-        显式指定但不可用时返回错误 dict。
+        成功时返回结果 dict。引擎不可用或转换失败时：点名（``method`` 就是它）返回
+        带原因的错误 dict，``auto`` 返回 None 接着试下一个。
     """
     engine = getattr(processor, desc.engine_attr, None)
 
@@ -135,8 +137,15 @@ async def try_dispatch_engine(
                 include_metadata=include_metadata,
                 output_format=output_format,
             )
-        logger.warning("%s 返回空结果，降级至下一引擎", desc.name)
+        reason = EMPTY_BODY_ERROR if result else "引擎没有返回结果"
     except Exception as e:
-        logger.warning("%s 转换失败，降级至下一引擎: %s", desc.name, e)
+        reason = str(e) or type(e).__name__
 
-    return None
+    logger.warning("%s 转换失败: %s", desc.name, reason)
+    if method != desc.name:
+        return None
+    return {
+        "success": False,
+        "error": f"{desc.display_name} 转换失败：{reason}",
+        "source": pdf_source,
+    }
