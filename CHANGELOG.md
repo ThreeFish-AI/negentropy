@@ -8,7 +8,7 @@
 
 - `parse-pdf -m mineru --page-start 3 --page-end 4` 以前会把第 5 页也转出来，整篇按段转时每个接缝重复一页；现在传给 MinerU 的结束页减一，空范围不再启动 MinerU。`auto` 的公式阶段也用 mineru，一并受益。
 - 正文引用的图以前一张都存不下来，现在都落在正文旁边的 `images/`，包括图表、印章、没认出内容的表格与公式截图，以及表格格子里嵌的图。文件名沿用 MinerU 的哈希名，分段转进同一个目录不会互相盖掉。
-- 经 MCP 点名 mineru 转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给。docling、marker 的图暂时不经 MCP 交出去：它们每次转换都把图存进同一个目录，后一份会盖掉前一份；命令行存图不受影响。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
+- 经 MCP 点名 mineru 转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，有文件的每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给；批量工具 `parse_pdfs_to_markdown` 的结果现在也带 `image_assets`。docling、marker 的图暂时不经 MCP 交出去：它们每次转换都把图存进同一个目录，后一份会盖掉前一份。命令行 `parse-pdf -o` 存图时，docling、marker、pymupdf、pypdf 和 `auto` 的图名可能跟别的 PDF 重复（`auto` 里是矢量图渲染出的 `fig_p…`），后存的盖掉先存的，几份 PDF 别存到同一个文件夹；mineru 用哈希名，不受影响。加 `--remote` 时，docling、marker、pymupdf、pypdf 的图取不到。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
 - 转换失败时，`parse-pdf` 不再把 `-o` 指的文件写空：退出码 1，说清原因，不写文件、不搬图。以前会打「Output saved」、退出码 0。
 - `parse-pdf --remote` 加 `-o` 能存下正文了，以前必定抛 TypeError。
 - 命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会不声不响地转全本。
