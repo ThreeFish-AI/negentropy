@@ -53,7 +53,7 @@ def test_env_anthropic_api_key_only_when_real_sk_ant(monkeypatch):
 
 def test_env_gateway_key_is_rejected(monkeypatch):
     """AfterShip 32 位网关 key（非 sk-ant-）不可用作 CC 凭证，避免根 failover tier 401。"""
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "0f12ec02e91345bb82d14a91b9bea8ca")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-gateway-key-000000000000000")
     assert resolve_claude_code_credential(None) is None
 
 
@@ -76,7 +76,7 @@ def test_oauth_token_env_precedes_api_key_env(monkeypatch):
         ("sk-ant-api-anything", True),
         ("sk-ant-oat01-subscription", False),  # OAuth 订阅令牌 → Bearer，非 API Key
         ("sk-ant-something-else", False),  # 仅 sk-ant- 前缀不足以判为 API Key
-        ("0f12ec02e91345bb82d14a91b9bea8ca", False),  # AfterShip 网关 key
+        ("fake-gateway-key-000000000000000", False),  # AfterShip 网关 key
         ("", False),
         (None, False),
     ],
