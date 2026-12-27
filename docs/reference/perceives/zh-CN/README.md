@@ -158,7 +158,7 @@ asyncio.run(perceive_world())
 | [用户指南](../user-guide.md)   | 6 个工具参数详解、MCP Server 配置、SDK 接口、高级场景 | 所有用户        |
 | [架构设计](../framework.md)    | 5 层架构、Pipeline 编排、引擎降级链、Smart 模式       | 架构师 / 贡献者 |
 | [开发指南](../development.md)  | 环境搭建、测试体系、CI/CD、PR 规范                    | 开发者          |
-| [更新日志](../../CHANGELOG.md) | 版本历史与变更记录                                    | 所有人          |
+| [更新日志](../../../../apps/negentropy-perceives/CHANGELOG.md) | 版本历史与变更记录                                    | 所有人          |
 
 </center>
 

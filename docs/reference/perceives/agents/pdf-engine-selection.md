@@ -58,10 +58,10 @@ NEGENTROPY_PERCEIVES_PIPELINE_ENGINE_SELECTOR=identity uv run perceives parse-pd
 
 ## 关联代码
 
-- 策略实现：[`src/negentropy/perceives/pipeline/engine_selector.py`](../../src/negentropy/perceives/pipeline/engine_selector.py)
-- 编排接入：[`src/negentropy/perceives/pipeline/orchestrator.py`](../../src/negentropy/perceives/pipeline/orchestrator.py)
-- 工厂入口：[`pipeline.engine_selector.build_selector`](../../src/negentropy/perceives/pipeline/engine_selector.py)
-- 配置项：[`src/negentropy/perceives/config.py`](../../src/negentropy/perceives/config.py) `NegentropyPerceivesSettings`
+- 策略实现：[`src/negentropy/perceives/pipeline/engine_selector.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/engine_selector.py)
+- 编排接入：[`src/negentropy/perceives/pipeline/orchestrator.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/orchestrator.py)
+- 工厂入口：[`pipeline.engine_selector.build_selector`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/engine_selector.py)
+- 配置项：[`src/negentropy/perceives/config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.py) `NegentropyPerceivesSettings`
 - 测试：
   - `tests/unit/test_engine_selector.py`（22 case）
   - `tests/unit/test_orchestrator_with_selector.py`（5 case）

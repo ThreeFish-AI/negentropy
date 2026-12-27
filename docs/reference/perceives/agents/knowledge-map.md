@@ -32,10 +32,10 @@ title: "Knowledge Map · 知识索引"
   `test_chip_generation.py`、`test_pymupdf_parallel.py`、
   `test_engine_init_kwargs.py` 等）
 - 集成：`tests/integration/`
-- 运行：[`scripts/test/run-tests.sh`](../../scripts/test/run-tests.sh)
+- 运行：[`scripts/test/run-tests.sh`](../../../../apps/negentropy-perceives/scripts/test/run-tests.sh)
 
 ## 配置
 
-- 默认配置：[`src/negentropy/perceives/config.default.yaml`](../../src/negentropy/perceives/config.default.yaml)
-- Settings 定义：[`src/negentropy/perceives/config.py`](../../src/negentropy/perceives/config.py)
+- 默认配置：[`src/negentropy/perceives/config.default.yaml`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.default.yaml)
+- Settings 定义：[`src/negentropy/perceives/config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.py)
 - 环境变量前缀：`NEGENTROPY_PERCEIVES_`

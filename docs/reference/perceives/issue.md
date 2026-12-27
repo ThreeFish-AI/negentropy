@@ -49,7 +49,7 @@ title: "Issue 处理档案"
   避免 stage 直接 `init_kwargs={}` 导致 worker 端缓存 miss 与配置不可观测；
 - 新增 Stage 短路特征：仅扩展 `ProfileAwareSelector.SKIPPABLE_STAGES_BY_FEATURE`
   并补对应空 `*Output` 占位（见
-  [pipeline/orchestrator.py:_empty_output_for_stage](../src/negentropy/perceives/pipeline/orchestrator.py)）；
+  [pipeline/orchestrator.py:_empty_output_for_stage](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/orchestrator.py)）；
 - 新增 selector 规则**必须**带审计 metadata（`selector_decision` 字段）；
 - Marker MPS 是 opt-in（GPL-3.0 + text detection 上游警告），默认仍 CPU，
   启用前在样本扫描 PDF 上验证输出无丢字。
@@ -77,13 +77,13 @@ title: "Issue 处理档案"
 
 ### 根因
 
-1. [src/negentropy/perceives/markdown/html_preprocessor.py](../src/negentropy/perceives/markdown/html_preprocessor.py) 第 115-119 行（剥离 `class`/`style`）在去除 style 时同时丢弃了 `style="width:Xpx"` 中的尺寸信息。
+1. [src/negentropy/perceives/markdown/html_preprocessor.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/html_preprocessor.py) 第 115-119 行（剥离 `class`/`style`）在去除 style 时同时丢弃了 `style="width:Xpx"` 中的尺寸信息。
 2. MarkItDown 内部基于 markdownify，`convert_img` 永远输出 `![alt](src)`，硬性丢弃 HTML 属性 `width`/`height`<sup>[[1]](#ref-markdownify-img)</sup>。
 3. CommonMark 无原生图片尺寸语法<sup>[[2]](#ref-commonmark-images)</sup>；GitHub/Notion/飞书/VSCode 均接受内嵌 HTML `<img>` 作为事实标准（CommonMark spec § 4.6 允许 HTML blocks）<sup>[[3]](#ref-commonmark-html-blocks)</sup>。
 
 ### 处理方式
 
-引入“占位符 + 后处理还原”模式（复用 [formatter.py](../src/negentropy/perceives/markdown/formatter.py) 已有的 `_protect_code_blocks`/`_restore_code_blocks` 思路）：
+引入“占位符 + 后处理还原”模式（复用 [formatter.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) 已有的 `_protect_code_blocks`/`_restore_code_blocks` 思路）：
 
 - **`html_preprocessor.py` 新增** `ImgDimensionRegistry`、`_extract_img_dimensions`、`_register_img_placeholders`：在 `_convert_media_elements` 之后、style 剥离之前遍历 `<img>`，对带尺寸的图片登记 sentinel 并以 `NavigableString(sentinel)` 替换原节点；sentinel 采用 `XIMGPLACEHOLDER<32 hex>ENDX` 纯字母数字格式，规避 markdownify 默认开启的 `escape_asterisks`/`escape_underscores`<sup>[[4]](#ref-markdownify-escape)</sup>。
 - **`formatter.py` 新增** `_restore_image_placeholders` + `preserve_image_dimensions` 开关（默认 `True`）：在 `_basic_cleanup` 之后（避免其 `re.sub(r'\s+style="[^"]*"', "", ...)` 误清）、`_restore_code_blocks` 之前把 sentinel 还原为 `<img src=".." alt=".." [title=".."] [width="X"] [height="Y"] style="max-width:100%;height:auto;" />`，所有文本属性经 `html.escape(quote=True)` 实体化；`style="max-width:100%;height:auto;"` 始终输出以兼顾源尺寸与窄屏自适应（W3C 推荐响应式图片 pattern<sup>[[5]](#ref-whatwg-img)</sup>）。
@@ -95,9 +95,9 @@ title: "Issue 处理档案"
 ### 后续防范
 
 - 任何会改变 MarkItDown 输出形态的预处理改造，必须验证“sentinel 字面量穿透 markdownify”一项（覆盖 `*_` 转义、HTML inline 嵌套、`<a><img>` 包装三种典型路径）。
-- 修改 [formatter.py](../src/negentropy/perceives/markdown/formatter.py) `_basic_cleanup` 中的属性剥离正则时，需评估对内嵌 HTML `<img>` 的副作用；当前策略是**先 cleanup 再还原**，回避耦合。
+- 修改 [formatter.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) `_basic_cleanup` 中的属性剥离正则时，需评估对内嵌 HTML `<img>` 的副作用；当前策略是**先 cleanup 再还原**，回避耦合。
 - 新增 `formatting_options` 开关时遵循“**新行为默认开**，回滚靠 `formatting_options={"...": False}`”的现行约定。
-- 新增图片相关后处理 pass 时，必须同时考虑 Markdown 语法 `![alt](url)` 与 HTML 语法 `<img>` 两种形式，避免 [image_embedder.py](../src/negentropy/perceives/markdown/image_embedder.py) 这类只匹配前者的历史正则导致功能盲区。
+- 新增图片相关后处理 pass 时，必须同时考虑 Markdown 语法 `![alt](url)` 与 HTML 语法 `<img>` 两种形式，避免 [image_embedder.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/image_embedder.py) 这类只匹配前者的历史正则导致功能盲区。
 
 ### 同类问题影响与注意事项
 
@@ -149,7 +149,7 @@ engine_worker.docling.utils.accelerator_utils: MPS is not available in the syste
 - **Docling MPS 策略**：`DoclingEngine` 在 `device=mps` 且 `pdf.docling_mps_enrichment=granite_mlx` 时，将 `code_formula_options` 切换为 `CodeFormulaVlmOptions.from_preset("granite_docling", engine_options=MlxVlmEngineOptions())`。
 - **显式失败**：若策略要求 `granite_mlx` 但环境缺少 `mlx-vlm`，抛出 `DoclingMpsMlxUnavailableError`，提示执行 `uv sync --python 3.13 --extra docling-mlx`，不再让 Docling 静默 CPU。
 - **回退开关**：新增 `pdf.docling_mps_enrichment`，默认 `granite_mlx`；设置为 `disable` 时关闭 Docling code/formula enrichment，让 MinerU/后处理兜底。
-- **依赖建模**：新增 `docling-mlx` extra，并在 [pyproject.toml](../pyproject.toml) 中声明它与 `marker` / `all-engines` 冲突；保留 Marker 单独 extra 可用。
+- **依赖建模**：新增 `docling-mlx` extra，并在 [pyproject.toml](../../../apps/negentropy-perceives/pyproject.toml) 中声明它与 `marker` / `all-engines` 冲突；保留 Marker 单独 extra 可用。
 - **预热复用运行时路径**：`perceives prefetch-models --engines docling` 改为调用 `DoclingEngine()._get_converter()`，覆盖 Granite Docling MLX 模型预热。
 
 ### 后续防范
@@ -205,7 +205,7 @@ Internal error: directory mismatch for directory ".../anthropics/claude-code-act
 
 ### 处理方式
 
-在 [.github/workflows/review.yml](../.github/workflows/review.yml) 的 `Run Claude PR review` 前增加两段防护：
+在 .github/workflows/review.yml 的 `Run Claude PR review` 前增加两段防护：
 
 1. `Validate Anthropic API key`：调用 Anthropic `/v1/models` 做认证预检，仅当 HTTP 200 时继续执行 Claude action；否则写 Step Summary 并跳过自动审查，避免 action 发布 sticky error comment。
 2. `Prepare Claude trusted config restore`：处理 `CLAUDE.md` symlink 快照问题。
@@ -259,12 +259,12 @@ python-multipart 0.0.26  CVE-2026-42561 0.0.27
 
 ### 处理方式
 
-最小依赖升级：仅执行 `uv lock --upgrade-package pip --upgrade-package python-multipart`，更新 [uv.lock](../uv.lock) 中两个受影响包：
+最小依赖升级：仅执行 `uv lock --upgrade-package pip --upgrade-package python-multipart`，更新 [uv.lock](../../../apps/negentropy-perceives/uv.lock) 中两个受影响包：
 
 - `pip 26.0.1 -> 26.1.1`
 - `python-multipart 0.0.26 -> 0.0.27`
 
-同步清理 [.github/workflows/ci.yml](../.github/workflows/ci.yml) 中过期的 `CVE-2026-3219` ignore 项；该漏洞已随 `pip` 升级脱离当前锁文件，不应继续作为静默豁免保留。
+同步清理 .github/workflows/ci.yml 中过期的 `CVE-2026-3219` ignore 项；该漏洞已随 `pip` 升级脱离当前锁文件，不应继续作为静默豁免保留。
 
 ### 后续防范
 
