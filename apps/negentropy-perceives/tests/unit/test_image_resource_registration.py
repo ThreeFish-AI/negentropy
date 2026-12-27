@@ -7,7 +7,7 @@
 3. ``ImageAssetModel.resource_uri`` 字段被回填为注册的 URI。
 4. 缺失/不存在的 ``image_path`` 跳过注册，不影响其它图片。
 5. 批量响应（BatchPDFResponse）每个子响应分配独立 job_id。
-6. 点名引擎（docling、marker 等）的图从工具出口交出去；没有图时 ``image_assets`` 为 None。
+6. mineru 转出来的图从工具出口交出去；docling、marker 与没有图时 ``image_assets`` 为 None。
 """
 
 from __future__ import annotations
@@ -165,10 +165,15 @@ class TestNamedEngineImages:
 
     @staticmethod
     async def _image_assets(
-        monkeypatch: pytest.MonkeyPatch, items: list[dict], **arguments
+        monkeypatch: pytest.MonkeyPatch,
+        items: list[dict],
+        method: str = "mineru",
+        engine: str = "mineru",
+        **arguments,
     ) -> list[dict] | None:
         result = {
             "success": True,
+            "method_used": engine,
             "markdown": '<img src="./images/img_p0_0.png" width="64" />',
             "enhanced_assets": {"images": {"items": items}},
         }
@@ -176,10 +181,15 @@ class TestNamedEngineImages:
         monkeypatch.setattr(
             "negentropy.perceives.ops.pdf.create_pdf_processor", lambda **_: processor
         )
+        # auto 先走 pipeline，走不通才轮到引擎降级链
+        monkeypatch.setattr(
+            "negentropy.perceives.ops.pdf.attempt_pipeline",
+            AsyncMock(return_value=None),
+        )
         async with Client(app) as client:
             response = await client.call_tool(
                 "parse_pdf_to_markdown",
-                {"pdf_source": "paper.pdf", "method": "docling", **arguments},
+                {"pdf_source": "paper.pdf", "method": method, **arguments},
             )
         return response.structured_content["image_assets"]
 
@@ -206,6 +216,29 @@ class TestNamedEngineImages:
             "width": 64,
             "height": 48,
         }
+
+    @pytest.mark.parametrize(
+        ("method", "engine", "handed_out"),
+        [
+            ("mineru", "mineru", True),
+            ("auto", "mineru", True),
+            ("auto", "docling", False),
+            ("docling", "docling", False),
+            ("marker", "marker", False),
+        ],
+    )
+    async def test_only_mineru_hands_out_images(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        method: str,
+        engine: str,
+        handed_out: bool,
+    ) -> None:
+        """docling、marker 连转几份都存进同一个目录，A 的地址会读到 B 的图。"""
+        items = [self._saved_item(tmp_path)]
+        assets = await self._image_assets(monkeypatch, items, method, engine)
+        assert (assets is not None) == handed_out
 
     @pytest.mark.parametrize(
         "items",

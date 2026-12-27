@@ -339,9 +339,11 @@ async def parse_pdf_to_markdown(
                 word_count=result.get("word_count", 0),
                 conversion_time=elapsed_ms(_start) / 1000.0,
                 enhanced_assets=result.get("enhanced_assets"),
+                # docling、marker 每次都把图存进同一个目录，后一份会盖掉前一份，
+                # 地址交出去就可能读到别人的图；mineru 每次用新目录，才交。
                 image_assets=(
                     _engine_image_assets(result.get("enhanced_assets"), _content)
-                    if extract_images
+                    if extract_images and result.get("method_used") == "mineru"
                     else None
                 ),
                 orchestration_info=result.get("orchestration_info"),
