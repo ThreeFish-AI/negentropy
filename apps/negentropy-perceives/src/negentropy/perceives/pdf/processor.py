@@ -636,6 +636,7 @@ class PDFProcessor:
         include_metadata: bool = True,
     ) -> Dict[str, Any]:
         """Auto-select best method for PDF extraction."""
+        reasons = []  # 两个都失败时交给调用方：加密、打不开只有这里说得出
         # Try PyMuPDF first (generally more reliable)
         try:
             result = await self._extract_with_pymupdf(
@@ -644,8 +645,10 @@ class PDFProcessor:
             if result.get("success"):
                 result["method_used"] = "pymupdf"
                 return result
+            reasons.append(result.get("error"))
         except Exception as e:
             logger.warning(f"PyMuPDF failed for {pdf_path}, trying pypdf: {str(e)}")
+            reasons.append(str(e))
 
         # Fall back to pypdf
         try:
@@ -655,13 +658,16 @@ class PDFProcessor:
             if result.get("success"):
                 result["method_used"] = "pypdf"
                 return result
+            reasons.append(result.get("error"))
         except Exception as e:
             logger.error(f"Both methods failed for {pdf_path}: {str(e)}")
+            reasons.append(str(e))
 
-        return {
-            "success": False,
-            "error": "Both PyMuPDF and pypdf extraction methods failed",
-        }
+        error = "Both PyMuPDF and pypdf extraction methods failed"
+        detail = "; ".join(str(reason) for reason in reasons if reason)
+        if detail:
+            error += f": {detail}"
+        return {"success": False, "error": error}
 
     async def _extract_with_pymupdf(
         self,

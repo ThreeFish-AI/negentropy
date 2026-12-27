@@ -949,7 +949,7 @@ class DoclingFormulaEnricher:
 
         Args:
             pdf_path: PDF 文件路径
-            page_range: 可选的页码范围 (start, end)
+            page_range: 可选的页码范围 (start, end)，从 0 起、结束页不算在内
 
         Returns:
             Docling Document 对象
@@ -979,12 +979,18 @@ class DoclingFormulaEnricher:
                 InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
             }
         )
-        result = converter.convert(pdf_path)
+        if page_range is None:
+            result = converter.convert(pdf_path)
+        else:  # Docling 的页码从 1 起，两头都算
+            start, end = page_range
+            result = converter.convert(pdf_path, page_range=(start + 1, end))
         return result.document
 
-    def get_markdown_with_formulas(self, pdf_path: str) -> str:
+    def get_markdown_with_formulas(
+        self, pdf_path: str, page_range: Optional[Tuple[int, int]] = None
+    ) -> str:
         """提取并返回含 LaTeX 公式的 Markdown。"""
-        doc = self.extract_formulas(pdf_path)
+        doc = self.extract_formulas(pdf_path, page_range)
         raw_md = doc.export_to_markdown()
         return self.postprocess_latex(raw_md)
 

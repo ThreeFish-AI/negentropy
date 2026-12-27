@@ -53,7 +53,7 @@
 """
 
 import pytest
-from unittest.mock import Mock, patch, AsyncMock
+from unittest.mock import MagicMock, Mock, patch, AsyncMock
 from pathlib import Path
 import tempfile
 import os
@@ -71,6 +71,7 @@ from negentropy.perceives.pipeline.stages.pdf.preprocessing import (
 )
 from negentropy.perceives.models import EMPTY_BODY_ERROR
 from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
+from negentropy.perceives.pdf.math_formula import DoclingFormulaEnricher
 from negentropy.perceives.pdf.processor import PDFProcessor
 
 
@@ -606,6 +607,9 @@ class TestAutoExtraction:
                     "Both PyMuPDF and pypdf extraction methods failed"
                     in result["error"]
                 )
+                # 抛出来的原因也要带给调用方
+                assert "PyMuPDF failed" in result["error"]
+                assert "pypdf failed" in result["error"]
 
             finally:
                 if tmp_path.exists():
@@ -1194,6 +1198,72 @@ class TestPageRangePastEnd:
         )
         assert result.success is False
         assert "全文共 3 页" in result.error
+
+
+class TestAutoFailureSaysWhy:
+    """auto 以前只说「两个方法都失败」，加密、打不开只剩日志里有。"""
+
+    @pytest.mark.asyncio
+    async def test_encrypted_pdf(self, tmp_path):
+        path = tmp_path / "locked.pdf"
+        doc = fitz.open()
+        doc.new_page().insert_text((72, 72), "secret")
+        doc.save(
+            str(path), encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o"
+        )
+        doc.close()
+
+        result = await PDFProcessor(enable_enhanced_features=False)._auto_extract(path)
+
+        assert "encrypted" in result["error"], result["error"]
+        assert "pypdf extraction failed" in result["error"]
+
+
+class TestFormulaModelReadsSelectedPages:
+    """公式模型以前不管选了哪几页都读整本，别页的公式混进结果。"""
+
+    @staticmethod
+    def _docling_that_finds_formula_on_page_2():
+        """Docling 的页码从 1 起、两头都算；公式在第 2 页。"""
+        converter = MagicMock()
+
+        def convert(source, page_range=(1, 10**9)):
+            found = "$$E = mc^2$$" if page_range[0] <= 2 <= page_range[1] else ""
+            reply = MagicMock()
+            reply.document.export_to_markdown.return_value = found
+            return reply
+
+        converter.return_value.convert.side_effect = convert
+        return patch("docling.document_converter.DocumentConverter", converter)
+
+    @pytest.mark.asyncio
+    async def test_page_with_only_drawings_is_not_filled_from_another(self, tmp_path):
+        path = tmp_path / "frame-first.pdf"
+        doc = fitz.open()
+        doc.new_page().draw_rect(fitz.Rect(50, 50, 545, 790))
+        doc.new_page().insert_text((72, 72), "E = mc^2 lives on page two")
+        doc.save(str(path))
+        doc.close()
+
+        with self._docling_that_finds_formula_on_page_2():
+            result = await parse_pdf_to_markdown(
+                str(path), method="pymupdf", page_range=[0, 1]
+            )
+
+        assert (result.success, result.error) == (False, EMPTY_BODY_ERROR), (
+            result.content
+        )
+
+    def test_selected_pages_reach_docling(self):
+        with self._docling_that_finds_formula_on_page_2() as converter:
+            enricher = DoclingFormulaEnricher()
+            picked = enricher.get_markdown_with_formulas("a.pdf", page_range=(1, 3))
+            whole = enricher.get_markdown_with_formulas("a.pdf")
+
+        calls = converter.return_value.convert.call_args_list
+        assert calls[0].kwargs == {"page_range": (2, 3)}
+        assert calls[1].kwargs == {}
+        assert picked == whole == "$$E = mc^2$$"
 
 
 class TestBlankPagesRunNoFormulaModel:
