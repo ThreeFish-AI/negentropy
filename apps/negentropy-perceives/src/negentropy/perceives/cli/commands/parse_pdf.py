@@ -234,6 +234,15 @@ async def _run(
         )
 
     formatted = format_result(result, format=format)
+    if not result.success:
+        if output:
+            typer.secho(
+                f"转换失败，没有写 {output}：{result.error}", fg="red", err=True
+            )
+        else:
+            # 原因里会有 negentropy-perceives[docling]，别让 rich 当样式吃掉
+            console.print(formatted, markup=False)
+        raise typer.Exit(code=1)
     if output:
         from pathlib import Path
 

@@ -145,3 +145,30 @@ def test_images_stay_inside_images_dir(
     files = {p for p in tmp_path.rglob("*") if p.is_file()}
     outside = {p for p in files if saved / "images" not in p.parents}
     assert outside == {engine_image, saved / "paper.md"}
+
+
+def test_failure_leaves_output_file_alone(
+    parse_pdf: Callable[..., Result], tmp_path: Path
+) -> None:
+    """以前会把 -o 指的文件写空，还打 Output saved、退出码 0。"""
+    output = tmp_path / "paper.md"
+    output.write_text("原来的内容", encoding="utf-8")
+    result = parse_pdf("--page-start", "3", "--page-end", "3", "-o", str(output))
+
+    assert result.exit_code == 1
+    assert "Start page must be less than end page" in result.output
+    assert "Output saved" not in result.output
+    assert "图片资产落盘" not in result.output
+    assert output.read_text(encoding="utf-8") == "原来的内容"
+
+
+def test_failure_without_output_prints_result(
+    convert: AsyncMock, parse_pdf: Callable[..., Result]
+) -> None:
+    error = "请安装 negentropy-perceives[docling]"
+    convert.return_value = _response(success=False, content=None, error=error)
+    result = parse_pdf()
+
+    assert result.exit_code == 1
+    assert "**Status**: Failed" in result.output
+    assert error in result.output  # 方括号不能被当成终端样式吃掉
