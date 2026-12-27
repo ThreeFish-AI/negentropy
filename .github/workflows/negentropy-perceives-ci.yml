@@ -241,6 +241,22 @@ jobs:
             # 未启用 proxy UI 登录（默认 false），攻击向量不可达；修复在 1.100.4+，需跳新线，
             # 与 apps/negentropy 侧 litellm 残留同口径，随 litellm 新线升级一并清偿（follow-up）
             --ignore-vuln CVE-2026-114612
+
+            # pillow 13.0.0 CVE-2026-137940（GHSA-rr9w-vmjp-9cg9，中危）：ImageMath 做整除或取模时，
+            # INT32_MIN 除以 -1 会触发硬件异常，进程直接崩溃；构造一张 TIFF 就能带进这个像素值。
+            # 只有显式调用 PIL.ImageMath 才会走到，本项目代码和装着的全部依赖（含 docling /
+            # marker-pdf / surya）都没有引用它，攻击向量不可达。upstream 修复已合并、随 13.1.0
+            # 发布，PyPI 最新仍是 13.0.0（2026-12-26 查），暂时升不了；13.1.0 发布后把 pyproject
+            # 的 pillow 地板抬到 13.1.0，再删掉本条
+            --ignore-vuln CVE-2026-137940
+
+            # transformers 4.57.6 CVE-2026-145808（GHSA-p9cj-vqc4-6qf6，高危）：transformers serve
+            # 的 /load_model 与语音转写接口不守 force_model 限制，未认证的客户端能让它加载任意模型，
+            # 开了 trust_remote_code 时还能执行代码。只有启动 transformers serve 才有这个入口，
+            # 本项目仅经 docling / marker-pdf / surya 间接把 transformers 当库用，代码、脚本、容器入口
+            # 和其余依赖都不启动它，攻击向量不可达。修复版本 5.25.0 升不上去：marker-pdf 1.10.2 声明
+            # transformers<5.0.0；跨到 marker-pdf 2.x、transformers 升到 5.25.0 以上后删掉本条
+            --ignore-vuln CVE-2026-145808
           )
           uv run pip-audit "${ignore_args[@]}"
 

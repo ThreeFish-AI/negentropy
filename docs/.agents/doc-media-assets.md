@@ -15,15 +15,15 @@
 | 根 `README.md`、`docs/i18n/**`、`docs/.agents/**` | ❌ | 可用 `<picture>` / `<img width>` 等 GitHub 富标签 |
 
 原因：[`wiki_docs_ingest.py`](../../apps/negentropy/src/negentropy/knowledge/lifecycle/wiki_docs_ingest.py)
-只重写 **markdown 图片语法**的相对路径为 `raw.githubusercontent.com/<owner>/<repo>/<github_ref>/<path>`
-（`is_image` 分支，约 `:283-293`）。**HTML 属性里的相对路径不在重写射程内**——`<img src>` /
-`<source srcset>` 原样输出，在 wiki 静态站上按站内路径解析即 404。
+只重写 **markdown 图片语法**的相对路径（`is_image` 分支），发布时 [`export_wiki_files.py`](../../apps/negentropy/scripts/export_wiki_files.py)
+再把这些图打包进站点的 `/assets/repo/<仓库内路径>`。**HTML 属性里的相对路径不在重写射程内**：`<source srcset>`
+原样输出，在 wiki 静态站上按站内路径解析即 404；`<img src>` 会被发布前的图片检查拦下，整次发布停住。
 
 ## 2. 决策表
 
 | 需求 | 写法 | 约束 / 证据 |
 | :--- | :--- | :--- |
-| 静态图（进 wiki 的文档） | `![alt]` + 指向 `docs/assets/<域>/x.png` 的相对路径 | 被重写为 raw@`github_ref`（默认 `master`） |
+| 静态图（进 wiki 的文档） | `![alt]` + 指向 `docs/assets/<域>/x.png` 的相对路径 | 打包进站点，线上地址是 `/assets/repo/<仓库内路径>`；文件不存在时发布会停 |
 | 信源原图（精读引用第三方材料自带的图） | 本地 PNG 副本落 [`docs/assets/source-figures/<分组>/`](../assets/source-figures/README.md)，`![alt]` 相对路径嵌入，题注写出处与许可 | 不热链外站（活体网页会改图失链）；SVG 栅格化、透明底烘底，单图 ≤ 1280 KiB；许可禁止再分发的默认只给链接（经用户明示决策入库的例外可入库，署名学习引用并在该目录 README 注明授权）；出处与许可登记在该目录 README |
 | 双主题静态图（不进 wiki 的文档） | `<picture>` + `<source media="(prefers-color-scheme: …)">` | GitHub 官方支持；`<img>` 兜底必填 |
 | 就地播放的动效 | **只有 GIF**（`![]()` 或 `<img>`） | `<video>` 在两条链路都被剥离：wiki 侧 [`MarkdownRenderer.tsx`](../../apps/negentropy-wiki/src/components/markdown/MarkdownRenderer.tsx) 只在 `hast-util-sanitize` 的 `defaultSchema` 上加白 `figure`/`figcaption`，而 `defaultSchema.tagNames` 本就不含 `video`/`audio`/`source`；GitHub 的 Markdown 渲染器同样不放行 |
@@ -37,8 +37,8 @@
   选型阶段就要估算，别等落盘才撞。动效类一律按「帧间差分失效」保守估。
 - **`knowledge-map.md` / `CHANGELOG.md` 内引用的资产必须在盘**——`series-consistency-check` 规则 5
   的正则同时命中 `[]()` 与 `![]()`。**资产与索引必须同一次 `git add`**。
-- **未合并进 `github_ref`（默认 `master`）的资产，在已发布 wiki 上必然 404**——这是时序，不是缺陷。
-  合并前要验 wiki，把 `github_ref` 覆盖为已推送的 commit SHA 再本地重建。
+- **`docs/` 的改动必须已提交并推送才能发布**：图片跟着站点走，不受分支影响；页面上指向源码的链接钉在最后一个改
+  `docs/` 的提交上，没推送就是 404，所以发布脚本会停（见 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)）。
 
 ## 4. 已知有界降级
 

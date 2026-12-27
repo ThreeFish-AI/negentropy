@@ -1,0 +1,205 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "发布到 GitHub Pages：先演练，再推同一份",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/wiki/deployment--local-build.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "backend": {
+          "label": "脚本与构建"
+        },
+        "security": {
+          "label": "检查，不过就停"
+        },
+        "messagebus": {
+          "label": "人来确认"
+        },
+        "cloud": {
+          "label": "线上"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "dry",
+      "label": "第一次：演练"
+    },
+    {
+      "id": "ship",
+      "label": "第二次：推送"
+    },
+    {
+      "id": "halt",
+      "label": "停在推送前",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "gen",
+    "build",
+    "diff",
+    "look",
+    "again",
+    "push",
+    "pages"
+  ],
+  "nodes": [
+    {
+      "id": "gen",
+      "lane": "dry",
+      "type": "security",
+      "label": "检查并生成",
+      "sublabel": "目录 · docs/ · 逐张查图"
+    },
+    {
+      "id": "build",
+      "lane": "dry",
+      "type": "backend",
+      "label": "构建 out/",
+      "sublabel": "next build · pagefind"
+    },
+    {
+      "id": "diff",
+      "lane": "dry",
+      "type": "security",
+      "label": "比对网址",
+      "sublabel": "跟线上仓库逐条比"
+    },
+    {
+      "id": "look",
+      "lane": "dry",
+      "icon": "eye",
+      "type": "messagebus",
+      "label": "另存一份，等人看",
+      "sublabel": ".temp/wiki-pages-rehearsed"
+    },
+    {
+      "id": "again",
+      "lane": "ship",
+      "type": "security",
+      "label": "再比一遍",
+      "sublabel": "不重新生成和构建"
+    },
+    {
+      "id": "push",
+      "lane": "ship",
+      "type": "backend",
+      "label": "备份后推送",
+      "sublabel": "rsync --delete"
+    },
+    {
+      "id": "pages",
+      "lane": "ship",
+      "type": "cloud",
+      "label": "GitHub Pages",
+      "sublabel": "数十秒后更新"
+    },
+    {
+      "id": "s1",
+      "lane": "halt",
+      "icon": "stop",
+      "type": "security",
+      "label": "内容不对",
+      "sublabel": "没给目录 · 草稿 · 没推送 · 缺图"
+    },
+    {
+      "id": "s2",
+      "lane": "halt",
+      "icon": "stop",
+      "type": "security",
+      "label": "网址对不上",
+      "sublabel": "少了文章 · 跟清单不符"
+    }
+  ],
+  "edges": [
+    {
+      "id": "gen-build",
+      "from": "gen",
+      "to": "build",
+      "label": "都通过",
+      "variant": "emphasis"
+    },
+    {
+      "id": "build-diff",
+      "from": "build",
+      "to": "diff",
+      "label": "整份站点",
+      "variant": "emphasis"
+    },
+    {
+      "id": "diff-look",
+      "from": "diff",
+      "to": "look",
+      "label": "逐条对上",
+      "variant": "emphasis"
+    },
+    {
+      "id": "look-again",
+      "from": "look",
+      "to": "again",
+      "label": "WIKI_PAGES_OUT_DIR",
+      "variant": "emphasis"
+    },
+    {
+      "id": "again-push",
+      "from": "again",
+      "to": "push",
+      "label": "还是对上",
+      "variant": "emphasis"
+    },
+    {
+      "id": "push-pages",
+      "from": "push",
+      "to": "pages",
+      "label": "推 master",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gen-s1",
+      "from": "gen",
+      "to": "s1",
+      "label": "不通过",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "diff-s2",
+      "from": "diff",
+      "to": "s2",
+      "label": "不通过",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "推的就是另存的那一份",
+      "items": [
+        "第二次用 WIKI_PAGES_OUT_DIR 指过去，跳过生成和构建，只再比一遍网址。不推 out/：本地预览也写那里。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "网址要逐条对上",
+      "items": [
+        "从线上消失的网址跟 WIKI_PAGES_REMOVED_OK 比，多一条少一条都停。该删的存成清单，再演练一次。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "回滚靠备份分支",
+      "items": [
+        "把备份分支检出来当成构建好的站点，再推一次。"
+      ]
+    }
+  ]
+}

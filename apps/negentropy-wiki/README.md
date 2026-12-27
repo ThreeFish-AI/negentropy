@@ -7,30 +7,25 @@ Negentropy 的知识库发布站点（Next.js 16 / React 19），**纯静态导�
 
 ## 内容来源（纯静态）
 
-站点内容来自仓库内的 [`content/`](./content/) 静态内容包（主站 publish 流程导出）。
-构建期 `next build` 读取 `content/` 烘焙为静态 HTML，**不调用主站 API、不读主站数据库**。
-详见 [`content/README.md`](./content/README.md)。
+站点内容全部来自文件：`WIKI_LIBRARY_DIR` 指向的文章目录，加本仓库的 [`docs/`](../../docs/)。[`sync-wiki-content.sh`](../../scripts/sync-wiki-content.sh) 把它们生成到 `content/`，`next build` 再烘焙成静态 HTML。**不调用主站 API，也不连数据库**。
 
-> 仓库内 `content/` 是**开发种子 fixture**（首次构建/CI 冒烟用）；真实内容由主站 publish
-> 导出——生产/CI 经 `wiki-content-export` workflow 自动提交，**本地**经下方「本地刷新」生成。
-> 本地生成的内容请勿提交。
+`content/` 整体 gitignored，生成的内容勿提交。没有它时构建退回仓库里的样例内容 [`content.fixture/`](./content.fixture/README.md)，全新 clone 和 CI 冒烟用的就是这一份。
 
-### 本地刷新（publish 后让 wiki 看到新内容）
+### 本地刷新
 
-wiki 不读 DB，故主站「同步并发布」后需把已发布内容**导出**到 `content/` 再重建 wiki：
+改了文章或 `docs/` 后，重新生成并重建：
 
 ```bash
-# 方式一（推荐）：cli.sh restart 已内置「导出 → 重建 wiki」
-./scripts/cli.sh restart
-
-# 方式二：仅导出内容（不重建），再自行构建
-./scripts/sync-wiki-content.sh
-pnpm --filter negentropy-wiki build
+# 仓库根目录；文章目录的格式见 docs/reference/wiki/deployment.md §3.3
+WIKI_LIBRARY_DIR=<文章目录> ./scripts/build-wiki-local.sh
+pnpm --filter negentropy-wiki start      # http://localhost:3092
 ```
 
-前置：postgres 运行 + DB schema 已迁移到当前分支（`uv run alembic upgrade head`）。
-`sync-wiki-content.sh` 会把 `NE_SVC_ARTIFACT_BACKEND` 置 `inmemory`（导出工具不用 artifact 后端，
-借此容忍用户级 `~/.negentropy/config.yaml` 中可能与本分支枚举不符的取值）。
+`./scripts/cli.sh restart` 也会做这两步，再把主站一起重启；没设 `WIKI_LIBRARY_DIR` 时沿用上一次的 `content/`。
+
+### 发布到线上
+
+用 [`publish-wiki-pages.sh`](../../scripts/publish-wiki-pages.sh)，先演练再推演练过的那一份，步骤见 [部署指引 §3.5b](../../docs/reference/wiki/deployment.md#35b-发布到-github-pages)。主站界面上的「发布」按钮推不上线。
 
 ## 启动 / 开发
 
@@ -66,7 +61,7 @@ docker compose -f docker/docker-compose.wiki.yml up --build
 | :--- | :--- |
 | 端口 | `3092`（容器内 `80`，静态托管） |
 | 构建产物 | `out/`（纯静态 HTML + `out/pagefind/` 搜索索引） |
-| 内容来源 | `content/`（CI 提交的静态内容包；非运行时 API） |
+| 内容来源 | `content/`（由 `sync-wiki-content.sh` 从文件生成；非运行时 API） |
 | 运行时依赖 | **无**（静态托管即可，零后端/DB） |
 | Dockerfile | [`docker/wiki/Dockerfile`](../../docker/wiki/Dockerfile)（static-web-server 托管 `out/`） |
 
@@ -75,13 +70,12 @@ docker compose -f docker/docker-compose.wiki.yml up --build
 - 数据访问层 `src/lib/wiki-api.ts` 导出 `wikiApi` 单例（类型 + 导航纯函数，client-safe）；
   实现为 `src/lib/content-source.ts` 的 `LocalContentClient`（读 `content/`，`server-only`）。
   两者接口一致，页面/generate 零耦合数据源细节。
-- 内容刷新：主站 publish → `trigger_wiki_redeploy` 触发 CI 重新导出 `content/` 并提交 →
-  push 触发 wiki 重建部署（无运行时 ISR）。
+- 内容刷新：重新生成 `content/` 并重新构建，没有运行时 ISR。
 - 已移除（纯静态化）：Agent 对话、SSO 登录、评论、标注、阅读统计；搜索改 Pagefind，
   知识图谱改静态烘焙。
 
 ## 相关
 
-- 根 [README](../../README.md) · [Wiki 运维指引](../../docs/reference/wiki/ops.md)
+- 根 [README](../../README.md) · [Wiki 部署与发布](../../docs/reference/wiki/deployment.md) · [Wiki 运维指引](../../docs/reference/wiki/ops.md)
 - 主聊天前端：[`negentropy-ui`](../negentropy-ui)
-- 静态内容导出：[`apps/negentropy/scripts/export_wiki_content.py`](../negentropy/scripts/export_wiki_content.py)
+- 内容包生成：[`apps/negentropy/scripts/export_wiki_files.py`](../negentropy/scripts/export_wiki_files.py)

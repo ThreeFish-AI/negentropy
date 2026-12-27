@@ -272,7 +272,9 @@
 | I-264 | 精读笔记 259（原 146，RSI Control）目录偏离固定九节模板：按 guided-learn 模板重组、校准字数门口径并改编号 | ✅ 已完成 | 2026-12-02 | [详情](#I-264) |
 | I-265 | TradingAgents 精读入库（261）：源码数字写法、参考号 URL 前缀互串、否定性断言拆实测行、拆行顺延 K 号，与四测三项已知局限 | ✅ 已完成 | 2026-12-05 | [详情](#I-265) |
 | I-266 | Pi 精读入库（262）：源稿对账返工四轮、编号标签与计数类论断、漏登的新鲜度句、答案键与压缩后主线失配，与四测一项已知局限 | ✅ 已完成 | 2026-12-06 | [详情](#I-266) |
+| I-267 | Wiki 发布改成只靠文件、不连数据库：演练和本地预览共用 `out/` 会把草稿推上线、token 会留在磁盘和钥匙串里、「不写 HOME」要量才知道、bash 3.2 吞变量名 | ✅ 已完成 | 2026-12-26 | [详情](#I-267) |
 | I-268 | 配音提速脚本在本仓与 vibe-video 各留一份实现：收编后原处没换成转发，两份并存 22 天 | ✅ 已完成 | 2026-12-26 | [详情](#I-268) |
+| I-269 | 高危以上安全告警一轮升完（后端、转换程序、前端与 30 个视频子工程）：地板写闭区间、下架的 microsandbox 钉直链、pypdf 跨到 7、Remotion 写死的 ws 与 zod 用 override 抬 | ✅ 已完成 | 2026-12-26 | [详情](#I-269) |
 | I-280 | 点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来 | ✅ 已完成 | 2026-12-27 | [详情](#I-280) |
 
 ---
@@ -4472,9 +4474,8 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
      `pnpm-workspace.yaml` 写入 `allowBuilds.esbuild = true`；安装说明必须引用该唯一有效位置。
 - **同类问题影响**：与 [I-076](#I-076)
   （v10→v11）构成升级序列。凡"子目录里跑包管理器"的场景都需重新体检。
-  [`travel-agent-ui`](../../apps/cognizes/src/cognizes/examples/e2e_travel_agent/frontend/travel-agent-ui)
-  （同为解耦独立安装，见 `pnpm-workspace.yaml` 内注）**已用完整 5 member 夹具实测**，是本仓
-  当前唯一还敞着的同款入口——它连 `.npmrc` 都没有，三重隔离声明一条不具备（8 集 `video/` 至少还有）：
+  `travel-agent-ui`（`apps/cognizes` 下的示例，2026-09-10 已随 `2817db6a0` 整个删除）
+  **已用完整 5 member 夹具实测**，是当时本仓唯一还敞着的同款入口——它连 `.npmrc` 都没有，三重隔离声明一条不具备（8 集 `video/` 至少还有）：
   - 根 `pnpm-workspace.yaml` 内注教的**裸 `pnpm install` 不覆写**根 lockfile，只是
     `Scope: all 5 workspace projects` 装到仓库根、子目录不生成 `node_modules/`
     ——**该示例按文档跑不起来，但无数据损失**。
@@ -4484,6 +4485,13 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   - 故危险路径是"**发现裸 install 没装到子目录 → 照 8 集的习惯补 `--ignore-workspace`**"。
     修复照搬本次方案（补一份 `packages: []` 的 `pnpm-workspace.yaml`）即可，因不属 pnpm 升级
     的必要变更而未纳入本次改动；触碰该示例前先补文件，勿先跑安装。
+- **从 12.2.1 升到 12.30.1（2026-12-26，修 GHSA-jg5c-8mvg-5wph，严重，12.10.0 修）**：上面的坑逐个重验，另外踩到两个新的。
+  1. **坑 ④ 上游修好了**（12.4.2，pnpm #14809）。拿一集去掉它自己的 `pnpm-workspace.yaml`，跑 `pnpm install --ignore-workspace --lockfile-only`：12.2.1 把根锁文件从 11,727 行写成 2,799 行、`overrides` 归零；12.30.1 根锁文件不变，那一集的锁文件正常生成。各集自己的 `pnpm-workspace.yaml` 照样要留，`overrides` 和 `allowBuilds` 都在里面。
+  2. **新坑：给视频工程重锁别带 `--ignore-workspace`**。这个开关连工程自己的 `pnpm-workspace.yaml` 也不读，`overrides` 整段丢掉，ws 从 8.23.4 退回 8.21.0，zod 从 4.6.7 退回 4.5.4，都是有漏洞的版本，退出码还是 0；12.2.1 和 12.30.1 都这样。直接跑 `pnpm install --lockfile-only` 就对。有 5 集的 `.npmrc` 写着 `ignore-workspace=true`，pnpm 12 不认，不影响。
+  3. **新坑：带修复的版本真正重新解析一次，就会把旧版写进锁文件的可选 peer 清掉**。只换 pin 不触发，改 `overrides` 或加包才触发。同一份清单拿 21 个版本各重锁一遍，跟 12.2.1 的结果比：12.3.0 起差 174 行（`supports-color` 写进 peer 后缀，包没少），12.9.0 起 358 行（少 17 个包，是 `@babel/core` 8 那一串），12.10.0 起 369 行（recharts 用的 react-is 从 18.3.1 变成 17.0.2），12.19.0 起 402 行，12.25.0 起到 12.30.1 是 826 行（少 57 个包，又去掉 msw 那一串）。漏洞是 12.10.0 修的，所以没有一个修好的版本是干净的，临时换 12.17.0 也绕不开。不想带出来就分两步：`package.json` 的 pin 临时换回 12.2.1，只跑 `pnpm install --lockfile-only`，不装依赖；再恢复 12.30.1 的 pin 跑一次。`fast-uri`、zod、parse5 都是这么抬的，根锁文件 `---` 之后只差要改的那几个包。以后谁直接在 12.30.1 下加包，会撞见这八百多行，不是改错了：那份锁文件单独装过，ui 类型检查、ui 1,015 条与 wiki 122 条测试、两个站的 `next build` 都过。
+  4. **坑 ①、② 的结论不变**：哈希换算先用 12.2.1 反算命中仓库原值，再算 12.30.1，跟下载 tarball 自算的 sha512 一致。旧锁文件加 `--frozen-lockfile` 仍然硬失败，所以 `package.json` 和根锁文件必须在同一个提交里。`packageManagerDependencies` 从 8 个平台变成 16 个，那一段从 100 行变成 176 行。pin 改完以后，在仓库里跑 `pnpm --version` 都会改写这一段。
+  5. **默认行为**：12.3.0 到 12.30.1 的 45 份更新说明筛过，没有会咬到本仓的。发布时间门默认还是 1,440 分钟、不从严，本仓没有显式配；`allowBuilds` 照旧有效；`lockfileVersion` 还是 9.0；根配置的四个键（packages、allowBuilds、catalog、overrides）都不在 pnpm 13 的弃用名单里。两处要留意：换到刚发布的版本时，pnpm 会往 `pnpm-workspace.yaml` 里写 `minimumReleaseAgeExclude`（12.7.0），前一天才发的 12.31.0 没取，这也是一个理由；`pnpm update` 会连 `packageManager` 一起往上带（12.17.0）。
+  6. **验证**：30 个视频工程逐份重锁加冻结校验，根锁文件和各自的锁文件都没变；干净目录里装依赖、类型检查、测试、两个站的 `next build` 都过；两个 Dockerfile 在隔离的 arm64 虚拟机里构建成功（ui 494 MB、wiki 23.8 MB），起容器访问，wiki 首页 200、25,897 字节，ui 首页 307、标题是 Negentropy（要像 compose 那样带 `HOSTNAME=0.0.0.0`，不带时在容器里访问 localhost 连不上）；`pnpm/action-setup@v4` 在 Linux 容器里实跑，装出来就是 12.30.1。amd64 镜像本机没构建：`Docker Build Validation` 除了每周一的定时，只在 PR 改到 `docker/**`、`.dockerignore` 或它自己的工作流时自动跑，升 pnpm 不会触发，要在分支上手动触发一次。
 
 ---
 
@@ -6080,6 +6088,38 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **后续防范**：派发 Checker 时把「时效」写成可执行判据（句子含「目前、当前、最新、截至、主流」且是现状论断才判是）并要求逐句列清单；待核表的句子边界避开图号与实验编号，计数类论断单立实测行并留清点日志，句中不写会随时间涨的具体数，文首新鲜度句入表并以 gh api 复跑日志作实测；字数预算把 frontmatter、图注与参考条目先扣掉再分配；复述题的答案键随压缩后的主线同步，锚点预检逐要点核；命题代理的变式要么各带自己的要点，要么逐变式核对题面能诱导出全部要点；门禁整跑要 3 至 4 分钟，须后台跑；同一摘引被复用的 V 行在派 Checker 前先用脚本查重；增量待核表的句子只放本次新增的那一句，老句已有的判定不重判。
 - **同类问题影响**：代码库类精读都会碰到编号标签与计数类论断两类数字门误报、首批 Checker 的时效误读，以及命题侧变式与答案键不匹配；四项已列入交付总结的 RSI 改进报告（尚未入账）。下一篇精读编号 263、Issue 编号 I-267 起，以推送前远程最大号为准；本篇推送前再查一次远端最大号。
 
+<a id="I-267"></a>
+
+## I-267：Wiki 发布改成只靠文件、不连数据库：演练和本地预览共用 `out/` 会把草稿推上线、token 会留在磁盘和钥匙串里、「不写 HOME」要量才知道、bash 3.2 吞变量名
+
+- **问题描述**：发布 Wiki 的第一步要连主站的 PostgreSQL，库停用后整站都发不出去。改成从一个文章目录加 `docs/` 直接生成内容包（[`export_wiki_files.py`](../../apps/negentropy/scripts/export_wiki_files.py)、[`publish-wiki-pages.sh`](../../scripts/publish-wiki-pages.sh)），并要求能在一份临时克隆里跑完，克隆和临时目录之外什么都不写。下面这些坑，正常跑一遍发布都看不出来。
+- **表因 / 根因**：
+  1. **「不写 HOME」读代码读不出来**。第一版看着只写仓库，把 HOME 指到空目录、逐步数文件才查全：`next build` 会建遥测配置，`gh auth token` 会记设备号，`uv python find --script` 找不到解释器就当场下载一份，`pnpm install` 除了 store 还写缓存（只认 `XDG_CACHE_HOME`）和状态文件（只认 `XDG_STATE_HOME`，pnpm 12 也不收 `--cache-dir`）。其中遥测那处还被验收环境预设的 `NEXT_TELEMETRY_DISABLED` 盖住过。
+  2. **token 拼进地址就会到处留**。`git clone` 把带 token 的地址写进工作副本的 `.git/config`，认证成功后又交给 `credential.helper`，macOS 上就是钥匙串。换成 `url.<带 token 的地址>.insteadOf` 也只清掉前一处：重写后的地址会出现在 `git remote-https` 的命令行参数里，同一台机器上 `ps` 就能看到。地址里不放 token 又有反作用：有人把 `https://github.com/` 配成一律改走 SSH，带 token 的地址匹配不上，干净的地址会被改写，token 就用不上了；留着用户名（`https://x-access-token@github.com/…`）能避开。演练推的是本地裸仓库，不走认证，这些都查不出来；要在本机起一个要密码的 git HTTP 服务、配一个假的凭证助手才看得到。
+  3. **没提交的东西有好几种**。导出直接扫磁盘，跟 git 无关：没跟踪的文件 `git diff` 看不到，被 `.gitignore` 挡住的连 `git status --untracked-files=all` 也看不到，两种都会被发上公网。图也一样：文章提交了，它引用的图可能被忽略，或者放在 `docs/` 外面没提交。只在开头查一次也不够：查完到扫描之间，`uv` 第一次跑要下载依赖，可能有一分钟，这时候存下的草稿照样会收进去。
+  4. **bash 3.2 会把全角标点并进变量名**。`$LOCK_PID），` 在 macOS 自带的 bash 里报 `unbound variable`，shellcheck 不提示。`publish-wiki-pages.sh` 和 `build-wiki-local.sh` 各有一处：已经有一个在跑时本该提示「跳过」并以 0 退出，实际是报错退出。
+  5. **走包导入会带出整个后端**。`wiki_docs_ingest.py` 自己很轻，但导入它会先执行 `negentropy/knowledge/__init__.py`，把 SQLAlchemy、LiteLLM 都带进来。给后端单加一个依赖组也不行，重新 `uv lock` 会顺手把无关的 `microsandbox` 从 0.1.8 升到 0.8.7。
+  6. **浅克隆里「最后改 `docs/` 的提交」永远是 HEAD**。页面上的源码链接钉在这个提交上，用 `--depth 1` 克隆来发布，仓库里改任何东西都会让全站链接跟着变。
+  7. **脚本日志接管 stderr 后，`print` 的报错会消失**。它被记成 INFO，`NE_LOG_LEVEL=WARNING` 时失败一声不吭。
+  8. **改写链接的正则不避开代码**。`wiki_docs_ingest.py` 把行内代码里的链接和图片也当真的改：文档里拿 `![说明](/assets/a/b.png)` 当示例，上线后成了 GitHub raw 的长地址，照着抄就错。看源码看不出来，构建出来看成品页才发现。
+  9. **演练过的和要推的不是同一份**。演练和本地预览都写 `out/`：演练完再预览一次带草稿的，照文档推上去的就是带草稿的那份。只防住「不重新构建」不够，两次运行之间隔着人，中间那份得放在别人不写的地方。有没有人预览过，要在拷走之后查：先查再拷的话，419 MB 要拷十几秒，这时来一次预览照样混进去。只看 `content/` 变没变也不够：`cli.sh build` 没带文章目录时生成失败只打一行 WARN，`content/` 不动，`out/` 照样重建，会拷到半份。
+  10. **「没推送」查的是远端引用，不是 GitHub**。`git log --not --remotes` 把任何远端都算上，克隆自本机目录时，本机那份也是远端，查了等于没查。
+  11. **没演练过的也推得上去**。后端会把自己的环境传给发布脚本：文档教人带着 `WIKI_LIBRARY_DIR` 跑 `cli.sh restart`，后端就带着它起来，界面上点一下「发布」就没演练直接上线。只在 `cli.sh` 里去掉这个变量，手动启动的后端照样推得动。演练开关也只认 `1`，写成 `true` 会当成不是演练。
+  12. **检查的和构建的可能不是同一个目录**。检查看的是 `content/`，前端却优先读 `WIKI_CONTENT_DIR`，终端里设过它的话，上线的是另一份。`NODE_ENV` 更隐蔽：设成 `test` 时 `next.config.ts` 不导出静态站点，构建照样成功，`out/` 里还是上次预览的那份。
+  13. **引用式写法的图两头都漏**。地址单列在文末，按行内写法找缺图找不到它；写在 `docs/` 里，`wiki_docs_ingest.py` 还会把那个地址当链接改成 GitHub 的网页，图就坏了。
+- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 [部署指引 §3.5b](../reference/wiki/deployment.md#35b-发布到-github-pages)，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；token 只留在环境变量里，用 `GIT_CONFIG_COUNT` 清空本机的 `credential.helper`，再配一个读环境变量的，磁盘、参数、钥匙串里都不留；草稿检查加上 `git ls-files --others --ignored`，生成完再查一遍，打包进站的图逐张对 `git ls-files`；构建完在 `out/` 里放一个标记（`next build` 会先整个删掉 `out/`），站点拷进工作副本以后查 `content/` 变没变、标记还在不在，演练通过就把这份拷贝改名成 `.temp/wiki-pages-rehearsed/`，推送不收 `out/`；`origin` 是本机目录时打一行 WARN；没给 `WIKI_PAGES_OUT_DIR` 就不许推，指到演练目录以外时打一行 WARN（回滚要用，不拦），演练开关只收 0 和 1；构建前先删掉 `out/`，构建时固定 `WIKI_CONTENT_DIR` 和 `NODE_ENV`；引用式写法的图见到就点名停下；两处变量补花括号；按路径加载模块，依赖写进脚本头并单独上锁，后端的 `uv.lock` 不动；失败改走 `logger.error`；文档里的图片示例只写地址，不写整段图片语法。不该发的六种情况都停在推送之前，测试不连库、不联网，逐条把要防的那处改坏确认会红。
+- **后续防范**：
+  - 说一个脚本「不写某处」之前，用空 HOME 或沙箱量一遍；同时看一眼验收环境预设了哪些变量，它们会把问题盖住。
+  - 演练走不到的那段（认证、推送）要单独搭一个能走到的环境，不能拿演练通过当证据。
+  - Bash 脚本里变量后面紧跟中文标点时一律写 `${VAR}`，并在 macOS 的 `/bin/bash` 上实跑报错那条分支。
+  - 扫磁盘收文件的导出，查「没进 git 的」要把未跟踪和被忽略两类都算上。
+  - 测试写完先把要防的那处改坏再跑：这次有两处改坏后没红，说明用例没盖到，补了才算数。
+  - 会上线的文档改完要构建一遍，看成品页，不能只看源码。
+  - 文档里的命令也是代码：测试把部署指引、用户指引里的命令块原样取出来跑。推送目录指错、回滚命令里的 `$TMPDIR` 在 Linux 上没设，都是照着文档走才会踩到。
+  - 分两次跑、中间隔着人的流程，前一次的产物要单独放，开跑先清掉旧的，没走完就不留。
+  - 先检查、后使用的，要量一下两步之间隔多久。隔着下载、构建、大目录复制的，先拿到自己的一份再查，不要查完再拿。
+- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](../../.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](../concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。
+
 <a id="I-268"></a>
 
 ## I-268：配音提速脚本在本仓与 vibe-video 各留一份实现：收编后原处没换成转发，两份并存 22 天
@@ -6090,6 +6130,17 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **验证**：删旧单测之前先拿它跑 vibe-video 的实现，17 项过 16 项（真 ffmpeg 一项用集里锁定的 Remotion 4.0.529 跑），不过的一项见末条。用合成音跑 README 原命令，两份实现写出的 manifest 与 `.tempo` 标记逐字节相同；旧实现提速过的音频，换成转发后 `--check` 通过、再跑全部跳过、文件不动。只有从 raw 重做时，约两成句子的输出码率会高一档（只算这二十集：本机 tts-store 里它们的 1403 条 raw 有 282 条，整个库不止这些；两边估码率的算法不同），时长不变。二十集的 40 条命令逐条跑过，输出与退出码同旧实现一致（本机这些集没有音频，都停在缺 Remotion 或缺 manifest 的报错上）。
 - **后续防范**：① 脚本收编进 skill 时，同一轮就把原处换成转发，并实跑一遍原来的命令；② 删旧实现之前，先拿旧单测跑新实现看行为有没有变，再把新实现逐处改坏，看新仓的测试抓不抓得住；③ 转发脚本替目标声明的依赖自己并不 import，要写明原因并用测试盯住：把 `mutagen` 删掉，没有音频的集报错一模一样，要到有音频的集才会报 `ModuleNotFoundError`。
 - **同类问题影响**：工作区里受版本控制的 `.py`（第三方源码快照除外）逐个拿内容跟 vibe-video 比过，其余的不是转发就是分集自己的脚本，没有第二份这样的副本。留给 vibe-video 的有两件：① 任何一句 mp3 损坏它都抛 traceback，tts-store 的 raw 和 `public/audio` 里的都算，渲染前跑 `--check` 也一样；报错里看不出是哪一句，旧实现是一行带文件名的 `ERROR`（退出码都是 1）；② 旧单测盯过、它的测试没盯的六处行为，眼下都对，只是以后改坏了没人报：换速率后重算、缺标记时 `--check` 报错、manifest 其余字段保留、不留临时文件、路径越界拦截、真 ffmpeg 变速不变调。另外 raw 的 `.sha` 对不上要拒绝，vibe-video 自己也没测，靠 vibe-tts 的 `tests/test_store.py` 盖着。
+
+<a id="I-269"></a>
+
+## I-269：高危以上安全告警一轮升完（后端、转换程序、前端与 30 个视频子工程）：地板写闭区间、下架的 microsandbox 钉直链、pypdf 跨到 7、Remotion 写死的 ws 与 zod 用 override 抬
+
+- **问题描述**：GitHub 上开着 519 条告警，高危以上 180 条，只扫默认分支 master。拿同一批漏洞比 `feature/1.x.x` 的全部锁文件，还有 207 条有修复版却没升：后端 `uv.lock`（authlib、certifi、joserfc、litellm、pyasn1）、转换程序 `uv.lock`（dnspython、docutils、joserfc、litellm、mail-parser、pyasn1、pypdf）、根 `pnpm-lock.yaml`（brace-expansion 两条线、browserslist、compression、cross-spawn、dompurify、es-toolkit、postcss、undici、vite）、30 个视频子工程各自的 `pnpm-lock.yaml`（cross-spawn、ws、zod）。开着的告警之外，拿 33 个锁文件里的 1,849 个版本直接查 OSV，不跨大版本就能修的高危以上还有三个包：`claude-code-harness` 20 集的 `source-map-js@1.2.1`（GHSA-68fv-2mgg-jv7q，1.2.2 修），这 20 集不在 master，所以没报；根锁文件的 `nanoid@3.3.12`（GHSA-28wg-ghj8-5hjv、GHSA-2v37-7h3g-55p8，3.3.18 修），两条告警（#671、#672，范围标的是开发依赖）2026-11-13 被 GitHub 自动关掉了；还有 pnpm 自己（见处理方式 ⑤）。转换程序 CI 的 pip-audit 另因 filelock、lxml-html-clean、opentelemetry-api 变红，三个包在 OSV 里共中 33 条，都是中低危（30、2、1）。
+- **表因 / 根因**：锁文件只在有人重锁时才动，地板没有跟着告警抬；视频子工程一集一份锁文件，同一个传递依赖要改 30 处。另有四处结构性原因：① microsandbox 0.1.8 已从 PyPI 索引下架（现存版本从 0.4.6 起），任何一次 `uv lock` 都会把它推到 0.8.7，那是换了接口的新 SDK，没有 `PythonSandbox`，[microsandbox_runner.py](../../apps/negentropy/src/negentropy/engine/sandbox/microsandbox_runner.py) 一 import 就报错，`execute_code` 会断；② 父包把小版本写死：Remotion 写死 ws 与 zod，serve 写死 compression 1.8.1，等不到上游就只能 override；③ litellm 的 GHSA-7hp6 在每条小版本线上各有一段受影响区间（1.101.0 到 1.101.2、1.102.0 到 1.102.1、1.103.0 都中），只写下限会落回受影响的版本；④ uv 的 `override-dependencies` 会整条替换上游自己的声明：lxml-html-clean 0.4.5 声明 `lxml>=6.1.1`，被 `lxml>=6.1.0` 盖掉后锁在 6.1.0，GHSA-4jhm-jv67-739f（高危）的修复没生效，`<a xlink:href="javascript:…">` 原样留下，而漏洞库只看 0.4.5 这个版本号，算它已修。
+- **处理方式**：地板都写在原来的地方，每条带告警号和取这个版本的理由，除 certifi 外都封上界。① 后端 `constraint-dependencies` 与直接依赖：authlib 1.9.12、certifi 2026.11.20、joserfc 1.7.7、litellm 1.101.6、pyasn1 0.6.5、soupsieve 4.1.6；microsandbox 留在 0.1.8，用 `[tool.uv.sources]` 钉官方文件服务器上的 wheel 直链（sha256 与原锁文件一致），重锁只动这 6 个包；直链只在仓库里 `uv sync`、`uv run` 时生效，装 Release 的 wheel，不管用 pip 还是 uv，都会拿到 0.8.x，`execute_code` 会断。② 转换程序 `override-dependencies` 与直接依赖：pypdf 从 6.21.2 跨到 7.4.2（#1451 在 6.x 没有修复版，Dependency Review 又按新版本判），另升 dnspython 2.9.2、docutils 0.23.2、filelock 4.3.3、joserfc 1.7.7、litellm 1.101.6、lxml 6.1.3、lxml-html-clean 0.4.9、mail-parser 4.6.5、opentelemetry-api 1.45.3、pyasn1 0.6.5、soupsieve 4.1.6，只动这 12 个包；lxml-html-clean 在漏洞库里 0.4.7 就算修完，地板取 0.4.9，因为 0.4.8、0.4.9 的更新日志里还有三条 XSS 修复没进漏洞库。③ 根 `pnpm-workspace.yaml` 的 `overrides` 抬 11 个包：问题描述里那 9 个，加 zod 的 4.x 那条线（4.4.3 升到 4.6.7，只有 `eslint-plugin-react-hooks` 在用）和 parse5（7.3.0、8.0.1 都收到 8.1.1）。parse5 7.x 没有修复版，靠先抬两个父包：hast-util-from-html 2.1.0、hast-util-raw 9.2.2 改认 `^8`，都没跨大版本。重锁另带动 8 个清单外的包（browserslist 带 baseline-browser-mapping、caniuse-lite、electron-to-chromium、node-releases、update-browserslist-db，compression 带 destroy，postcss 带 nanoid 3.3.20（它那两条高危因此修掉），parse5 带 entities 9），除 entities 外都没跨大版本。④ 30 份视频 `pnpm-workspace.yaml` 各加三条 override，`claude-code-harness` 的 20 集再补 source-map-js（解到 1.3.0）与 fast-uri（解到 3.1.9）两条，另外 10 集原来就有；30 份现在用同一份标准文本，跟 vibe-video 的骨架模板共用，注释只写漏洞编号和修复版，`agent-skills` 那集末尾多一段 `minimumReleaseAgeExclude`，指纹登记在 [vibe-video.toml](../../apps/negentropy-influence/vibe-video.toml)；`fast-uri` 的地板在根清单和 30 集里都是 3.1.9，因为 3.1.8 只修掉一条中危，另两条（GHSA-w74x-v6f9-j3xg、GHSA-wjr9-j795-jxcr）要 3.1.9；用 `pnpm install --lockfile-only` 逐份重锁，每次核对根锁文件哈希没变（I-175 的坑）。⑤ pnpm 从 12.2.1 升到 12.30.1（GHSA-jg5c-8mvg-5wph，严重，12.10.0 修），升级顺序和新踩的坑写在 [I-175](#I-175)。⑥ 转换程序 CI 的 pip-audit 加两条豁免：pillow 的 `CVE-2026-137940` 没有修复版，transformers 的 `CVE-2026-145808` 被 marker-pdf 1.10.2 限死；核实过都碰不到，全仓和装着的依赖里没有谁引用 `PIL.ImageMath`，也没有哪里启动 `transformers serve`，把 docling 管线、marker、surya 和转换程序自己的 361 个模块导入一遍，这两处代码都没被加载（另有 7 个缺可选依赖导不进，是 marker 与 surya 的演示脚本、分块脚本和 flash_attn，源码里也没引用）。验证：后端单测与集成测试全跑，引擎单测与集成测试另做新旧两版对照，没有只在新版失败的；转换程序不含慢的测试、ruff、mypy、bandit 通过，慢测试 55 条里 53 条跳过（多数缺本地样本 PDF），`test_network_latency_efficiency` 新旧两版都失败（mock 没盖住内层，会真去访问假域名）；两篇公开论文加三份自造 PDF（表格、旋转页、中文字体）用 pypdf 6.21.2 与 7.4.2 各走一遍四处兜底，都成功，页数和元数据相同，71 页文本里 54 页只差空白、3 页是旧版认错的符号新版认对了、14 页一字不差；另外两份加密的（AES-256、RC4）只验了带密码能过预处理、页数对，后三处没走；原来的用例里 pypdf 全是 mock，补了一条真的提取的 [test_pypdf_real_extraction.py](../../apps/negentropy-perceives/tests/unit/test_pypdf_real_extraction.py)；7 个真实网页用 lxml 与 lxml-html-clean 新旧两版各提取一遍，trafilatura、readability、justext 的结果逐字相同；ui 与 wiki 的类型检查、lint、测试、`next build` 通过，wiki 的 mermaid 图和 gzip 响应实看过；parse5 这条线管着两个站渲染 Markdown，wiki 的渲染链（不含净化和高亮）拿 `docs/` 下 183 份文档新旧各渲染一遍，只差表格前的空行，ui 用的是同一份父包，没有逐份对，靠测试和本机冒烟；挑两集视频装依赖、类型检查、出一帧，新旧锁文件的帧逐字节相同。
+- **后续防范**：① 地板写闭区间：上界封在父包认的大版本，0.x 封次版本，litellm、authlib、joserfc、mail-parser 封在修复版所在的小版本线；cross-spawn 必须限 `<8`，8.0.0 已发布而 execa 5 只认 7.x；certifi 例外，版本号是日期、没有大版本，封上界会挡住新的根证书，而且不报错。② 查 GitHub 公告接口时包名大小写要精确，`Authlib` 与 `authlib` 是两批告警，两种写法都要带。③ 在工程目录里 `uv pip install 包==旧版` 会被本工程的 `override-dependencies` 改成新版，做新旧对照要到工程目录外装，装完先看 dist-info 的版本号。④ pnpm 的 override 选择器写 `brace-expansion@^1`，写成 `@1` 会被按行扫锁文件的脚本当成版本 1。⑤ 往 `override-dependencies` 里写或抬一个包，先看上游各自声明的下限，override 比它低时扫描器不会提醒。⑥ GitHub 告警只扫默认分支，开着的清单也不全：自动关掉的（nanoid）和以前手动关过的（transformers 4 条）都不在里面。收尾时拿全部锁文件直接查一遍 OSV，再照 CI 的参数跑一次 pip-audit。⑦ 视频工程的 `pnpm-workspace.yaml` 在 vibe-video 里是逐字节冻结档：要改先定一份标准文本，模板和 30 集一起换，改完在 `apps/negentropy-influence` 下跑它的 `verify_skeleton.py`；只改一边，门会按系列报 `STALE`。⑧ 说一个包「升不了」，要按版本写，还要查父包的最新版。只写包名，同名的另一条大版本线会跟着被放过，zod 4.4.3 和 parse5 8.0.1 就这么漏过一轮；只看锁着的父包，会把上游已经放开的当成卡住，hast-util-from-html 和 hast-util-raw 2026-11-06 就改认 parse5 8 了。
+- **同类问题影响**：没升的高危以上告警还剩 5 条：transformers（#1423，高危）卡在 marker-pdf 1.10.2 的 `transformers<5.0.0`，marker-pdf 2.2.1 已放开 pillow，下一步是跨 marker-pdf 2.x；zod（#1221、#1049，都是高危）剩 3.x 两个版本，3.24.4 卡在 `@ag-ui/client`、`@ag-ui/core` 0.0.47（client 到 1.0.4 才认 4，自家代码也按 3 写），3.25.76 卡在 `@copilotkitnext/core`、`@copilotkitnext/react` 1.51.3（react 到最后一版 1.54.1 还声明 `^3.25.75`，两个包都已弃用）；orjson 一条严重（#1418，`orjson.dumps` 写嵌套数组时会越界写内存）、一条高危（#1419，`orjson.loads` 会认错键名），没有修复版，最新的 3.13.0 也中，后端日志在用它，写 JSON 走的就是 `orjson.dumps`。开着的告警里没有、直接查 OSV 才看到的高危以上还有 6 条，CI 里都已登记豁免：transformers 5 条都是高危，都要跨到 5.x 才甩得掉（4 条的告警以前手动关过：#492、#499、#678、#769），其中 2 条漏洞库没写修复版，只标到 5.0.0-rc0 和 5.8.1 为止；torch 1 条（PYSEC-2026-139，即 CVE-2026-4538，按 CVSS 3.1 是高危 7.8，GitHub 的记录写中危 5.3）抬版本也修不掉：漏洞库的区间标到 2.10.0，只因为报告时最新版就是它；上游的修复 PR（pytorch/pytorch#176791）没合并就关了，2.10.0、2.11.0、2.14.0、2.16.0 四个标签的 `torch/_export/serde/serialize.py` 都还是先用 `weights_only=True` 读，失败就退回 `weights_only=False`，抬上去只是躲出区间，漏洞还在。要用 `torch.export.load` 读一份恶意的 `.pt2` 文件才会中，转换程序的源码和装着的依赖（除 torch 自己）里没有谁调用它。真要抬，torchvision 0.25.0 写死 `torch==2.10.0`，得一起动：只试过 torch 2.14.0 配 torchvision 0.29.0，跟 transformers 4.57.6 在 docling 的 worker 里不兼容，`parse-pdf` 会失败（[I-092](#I-092)），2.11 到 2.13 没试。vibe-video 的骨架模板也在换同一份标准文本，那边的 PR 合并、本机更新之前，新建的集仍会带回旧版本，漂移门也会对 4 个系列各报一条 `STALE video/pnpm-workspace.yaml`（拿换好标准文本的模板副本试过，这 4 条会消）。转换程序 CI 的 pip-audit 变绿靠的是豁免，到时候要撤：pillow 13.1.0 发布后抬地板、删 `CVE-2026-137940`；换到 marker-pdf 2.x、transformers 升到 5.25.0 以上后删 `CVE-2026-145808`（就是 #1423）；litellm 的 `CVE-2026-114612` 豁免已用不上。
+- **处理注意事项**：视频工程里 Remotion 每次启动都会提示 zod 版本不符，`remotion versions` 会以 1 退出，出图不受影响；别照提示执行 `remotion add zod`，那会装回有漏洞的版本。pypdf 7 提取的文本在空格和符号上跟 6 不同（表格同一行的单元格连成一行，误认成 `P` 的求和号变回 `∑`），拿旧文本做逐字比对的地方要重取基准。soupsieve 4 起选择器不再匹配 `<template>` 里的元素，自定义选择器指到那里会取空。microsandbox 迁到新 SDK 后删掉直链。
 
 <a id="I-280"></a>
 

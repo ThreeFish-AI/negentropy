@@ -1,0 +1,214 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "发布一次内容：改文件、演练、核对、推上线",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/wiki/publishing--user-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "人"
+        },
+        "frontend": {
+          "label": "本地预览"
+        },
+        "backend": {
+          "label": "发布脚本"
+        },
+        "security": {
+          "label": "人来核对"
+        },
+        "cloud": {
+          "label": "线上"
+        },
+        "messagebus": {
+          "label": "回滚"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "write",
+      "label": "改内容"
+    },
+    {
+      "id": "check",
+      "label": "演练与核对"
+    },
+    {
+      "id": "live",
+      "label": "上线"
+    }
+  ],
+  "mainPath": [
+    "edit",
+    "rehearse",
+    "review",
+    "push",
+    "site",
+    "reader"
+  ],
+  "nodes": [
+    {
+      "id": "edit",
+      "lane": "write",
+      "icon": "edit",
+      "type": "external",
+      "label": "改文件",
+      "sublabel": "文章目录 · docs/"
+    },
+    {
+      "id": "preview",
+      "lane": "write",
+      "type": "frontend",
+      "label": "本地预览",
+      "sublabel": ":3092 · 草稿也能看"
+    },
+    {
+      "id": "rehearse",
+      "lane": "check",
+      "type": "backend",
+      "label": "演练",
+      "sublabel": "生成、构建、比对，不推送"
+    },
+    {
+      "id": "review",
+      "lane": "check",
+      "icon": "eye",
+      "type": "security",
+      "label": "核对网址",
+      "sublabel": "新增的 · 会消失的"
+    },
+    {
+      "id": "push",
+      "lane": "live",
+      "type": "backend",
+      "label": "推演练过的那一份",
+      "sublabel": "不重新构建"
+    },
+    {
+      "id": "site",
+      "lane": "live",
+      "type": "cloud",
+      "label": "线上站点",
+      "sublabel": "threefish-ai.github.io"
+    },
+    {
+      "id": "reader",
+      "lane": "live",
+      "icon": "person",
+      "type": "external",
+      "label": "读者",
+      "sublabel": "数十秒后看到"
+    },
+    {
+      "id": "rollback",
+      "lane": "live",
+      "icon": "sync",
+      "type": "messagebus",
+      "label": "回滚",
+      "sublabel": "推回备份分支"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edit-rehearse",
+      "from": "edit",
+      "to": "rehearse",
+      "label": "docs/ 先提交推送",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rehearse-review",
+      "from": "rehearse",
+      "to": "review",
+      "label": "列出网址",
+      "variant": "emphasis"
+    },
+    {
+      "id": "review-push",
+      "from": "review",
+      "to": "push",
+      "label": "都对得上",
+      "variant": "emphasis"
+    },
+    {
+      "id": "push-site",
+      "from": "push",
+      "to": "site",
+      "label": "自动备份旧站",
+      "variant": "emphasis"
+    },
+    {
+      "id": "site-reader",
+      "from": "site",
+      "to": "reader",
+      "label": "打开",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edit-preview",
+      "from": "edit",
+      "to": "preview",
+      "label": "边写边看",
+      "variant": "default",
+      "role": "branch"
+    },
+    {
+      "id": "review-edit",
+      "from": "review",
+      "to": "edit",
+      "label": "不对，回去改",
+      "variant": "security",
+      "role": "return"
+    },
+    {
+      "id": "review-rehearse",
+      "from": "review",
+      "to": "rehearse",
+      "label": "该删，带上清单",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "site-rollback",
+      "from": "site",
+      "to": "rollback",
+      "label": "发错了",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "rollback-push",
+      "from": "rollback",
+      "to": "push",
+      "label": "当成站点再推",
+      "variant": "dashed",
+      "role": "return",
+      "labelSegment": 1
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "改文件名会换网址",
+      "items": [
+        "旧网址消失，没有自动跳转。只想换标题就改 title。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "界面上的「发布」按钮推不上线",
+      "items": [
+        "它只改主站数据库，站点内容只来自文件。"
+      ]
+    }
+  ]
+}

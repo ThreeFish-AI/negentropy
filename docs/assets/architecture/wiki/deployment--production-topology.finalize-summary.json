@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/deployment--production-topology/deployment--production-topology.json",
+    "sha256": "c92af1aac76c154645c1ae1dc9c837e4d09d7284f2dab9cb8baa103c849f7cfd",
+    "bytes": 5162
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/wiki/deployment--production-topology.html",
+    "sha256": "bd31ab45245b9b374d26bf054ebb9afde5d1c9de8aaa05814810645f8063688e",
+    "bytes": 1217038
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6173,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
