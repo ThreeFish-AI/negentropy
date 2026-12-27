@@ -48,13 +48,16 @@ def _copy_image_assets(result, output: str) -> None:
         if not p:
             return
         path = Path(str(p))
+        # --remote 时文件名由对方给，不可信：只取最后一段，而且得是图片名
+        name = Path(dest_name or path.name).name
         if (
             path.is_file()
             and path.suffix.lower() in image_exts
+            and Path(name).suffix.lower() in image_exts
             and str(path) not in seen
         ):
             seen.add(str(path))
-            src_files.append((path, dest_name or path.name))
+            src_files.append((path, name))
 
     def _add_dir(d) -> None:
         if not d:
@@ -198,10 +201,11 @@ async def _run(
     remote,
 ):
     if remote:
+        from ...models import PDFResponse
         from ...sdk import NegentropyPerceivesClient
 
         async with NegentropyPerceivesClient(base_url=remote) as client:
-            result = await client.parse_pdf_to_markdown(
+            reply = await client.parse_pdf_to_markdown(
                 pdf_source=pdf_source,
                 method=method,
                 include_metadata=not no_metadata,
@@ -212,6 +216,8 @@ async def _run(
                 extract_formulas=not no_formulas,
                 embed_images=embed_images,
             )
+        # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
+        result = PDFResponse.model_validate(reply.structured_content)
     else:
         from ...ops.pdf import parse_pdf_to_markdown
 

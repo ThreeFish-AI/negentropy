@@ -1,36 +1,83 @@
-"""``perceives parse-pdf`` 的页码参数。"""
+"""``perceives parse-pdf``：页码参数、存盘、失败时的退出码，本地与 ``--remote`` 各跑一遍。"""
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable, Iterator
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 import click
 import pytest
+from click.testing import Result
+from fastmcp.client.transports import FastMCPTransport
 from typer.testing import CliRunner
 
 from negentropy.perceives.cli.app import app
-from negentropy.perceives.models import PDFResponse
+from negentropy.perceives.models import ImageAssetModel, PDFResponse
+from negentropy.perceives.tools import app as server
+
+
+@pytest.fixture(autouse=True)
+def _no_live_log() -> Iterator[None]:
+    """仓库默认开着 pytest 实时日志，它一输出，CliRunner 就收不到后面的内容。"""
+    logging.disable(logging.CRITICAL)
+    yield
+    logging.disable(logging.NOTSET)
+
+
+def _response(**fields) -> PDFResponse:
+    defaults = {
+        "success": True,
+        "pdf_source": "paper.pdf",
+        "method": "mineru",
+        "output_format": "markdown",
+        "content": "正文",
+        "conversion_time": 0.0,
+    }
+    return PDFResponse(**{**defaults, **fields})
 
 
 @pytest.fixture
 def convert(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-    response = PDFResponse(
-        success=True,
-        pdf_source="paper.pdf",
-        method="mineru",
-        output_format="markdown",
-        content="正文",
-        conversion_time=0.0,
-    )
-    mock = AsyncMock(return_value=response)
+    """顶替真正的转换：命令行和 MCP 工具各自引用着它，两处都要换。"""
+    mock = AsyncMock(return_value=_response())
     monkeypatch.setattr("negentropy.perceives.ops.pdf.parse_pdf_to_markdown", mock)
+    monkeypatch.setattr("negentropy.perceives.tools.pdf._parse_pdf", mock)
     return mock
 
 
+@pytest.fixture(params=["local", "remote"])
+def parse_pdf(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., Result]:
+    """同一条命令，本地与 ``--remote`` 各跑一遍；远程连的是进程里的服务，不开端口。"""
+    where = []
+    if request.param == "remote":
+        monkeypatch.setattr(
+            "fastmcp.client.transports.StreamableHttpTransport",
+            lambda **_: FastMCPTransport(server),
+        )
+        where = ["--remote", "http://in-process"]
+    return lambda *arguments: CliRunner().invoke(
+        app, ["parse-pdf", "paper.pdf", *where, *arguments]
+    )
+
+
+@pytest.fixture
+def engine_image(tmp_path: Path) -> Path:
+    path = tmp_path / "engine" / "a1b2.png"
+    path.parent.mkdir()
+    path.write_bytes(b"png")
+    return path
+
+
 @pytest.mark.parametrize("option", ["--page-start", "--page-end"])
-def test_one_sided_page_range_is_rejected(convert: AsyncMock, option: str) -> None:
+def test_one_sided_page_range_is_rejected(
+    convert: AsyncMock, parse_pdf: Callable[..., Result], option: str
+) -> None:
     """只给一头时以前会不声不响地转全本。"""
-    result = CliRunner().invoke(app, ["parse-pdf", "paper.pdf", option, "1"])
+    result = parse_pdf(option, "1")
 
     assert result.exit_code == 2
     output = click.unstyle(result.output)
@@ -43,9 +90,12 @@ def test_one_sided_page_range_is_rejected(convert: AsyncMock, option: str) -> No
     [([], None), (["--page-start", "0", "--page-end", "2"], [0, 2])],
 )
 def test_page_range_is_passed_through(
-    convert: AsyncMock, arguments: list[str], expected: list[int] | None
+    convert: AsyncMock,
+    parse_pdf: Callable[..., Result],
+    arguments: list[str],
+    expected: list[int] | None,
 ) -> None:
-    result = CliRunner().invoke(app, ["parse-pdf", "paper.pdf", *arguments])
+    result = parse_pdf(*arguments)
 
     assert result.exit_code == 0, result.output
     assert convert.call_args.kwargs["page_range"] == expected
@@ -54,3 +104,44 @@ def test_page_range_is_passed_through(
 def test_help_says_end_page_is_exclusive() -> None:
     result = CliRunner().invoke(app, ["parse-pdf", "--help"])
     assert "exclusive" in result.output
+
+
+def test_output_file_gets_content_and_images(
+    convert: AsyncMock,
+    parse_pdf: Callable[..., Result],
+    engine_image: Path,
+    tmp_path: Path,
+) -> None:
+    """``--remote`` 以前把 MCP 结果对象的 content 列表当正文写，必定抛 TypeError。"""
+    asset = ImageAssetModel(filename="a1b2.png", image_path=str(engine_image))
+    convert.return_value = _response(
+        content="![](images/a1b2.png)", image_assets=[asset]
+    )
+    saved = tmp_path / "saved"
+    saved.mkdir()
+    result = parse_pdf("-o", str(saved / "paper.md"))
+
+    assert result.exit_code == 0, result.output
+    assert (saved / "paper.md").read_text("utf-8") == "![](images/a1b2.png)"
+    assert (saved / "images" / "a1b2.png").read_bytes() == b"png"
+
+
+@pytest.mark.parametrize("filename", ["../../stolen.png", ".."])
+def test_images_stay_inside_images_dir(
+    convert: AsyncMock,
+    parse_pdf: Callable[..., Result],
+    engine_image: Path,
+    tmp_path: Path,
+    filename: str,
+) -> None:
+    """``--remote`` 时文件名由对方给，不可信：不能借 ../ 写到 images/ 外面。"""
+    asset = ImageAssetModel(filename=filename, image_path=str(engine_image))
+    convert.return_value = _response(image_assets=[asset])
+    saved = tmp_path / "some" / "where"
+    saved.mkdir(parents=True)
+    result = parse_pdf("-o", str(saved / "paper.md"))
+
+    assert result.exit_code == 0, result.output
+    files = {p for p in tmp_path.rglob("*") if p.is_file()}
+    outside = {p for p in files if saved / "images" not in p.parents}
+    assert outside == {engine_image, saved / "paper.md"}
