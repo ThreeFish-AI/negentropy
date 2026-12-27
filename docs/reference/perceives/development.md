@@ -311,7 +311,7 @@ tests/
 
 #### 快速开始
 
-项目提供测试运行脚本 [`scripts/test/run-tests.sh`](../scripts/test/run-tests.sh)：
+项目提供测试运行脚本 [`scripts/test/run-tests.sh`](../../../apps/negentropy-perceives/scripts/test/run-tests.sh)：
 
 ```bash
 ./scripts/test/run-tests.sh              # 完整测试套件（默认）
@@ -351,7 +351,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
 
 #### 测试配置
 
-所有 pytest 和覆盖率配置集中在 [`pyproject.toml`](../pyproject.toml) 中维护：
+所有 pytest 和覆盖率配置集中在 [`pyproject.toml`](../../../apps/negentropy-perceives/pyproject.toml) 中维护：
 
 - **`[tool.pytest.ini_options]`**：测试发现规则、`addopts` 默认参数、标记定义、异步模式
 - **`[tool.coverage.*]`**：覆盖率源、分支覆盖、排除规则、报告输出路径
@@ -360,7 +360,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
 
 ### Fixture 体系
 
-#### 全局 Fixture（[`tests/conftest.py`](../tests/conftest.py)）
+#### 全局 Fixture（[`tests/conftest.py`](../../../apps/negentropy-perceives/tests/conftest.py)）
 
 | Fixture                       | 作用域   | 说明                                          |
 | ----------------------------- | -------- | --------------------------------------------- |
@@ -374,7 +374,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
 | `temp_cache_dir`              | function | `tempfile.TemporaryDirectory` 临时缓存目录    |
 | `mock_http_response`          | function | Mock HTTP 响应（200、text/html）              |
 
-#### 集成测试 Fixture（[`tests/integration/conftest.py`](../tests/integration/conftest.py)）
+#### 集成测试 Fixture（[`tests/integration/conftest.py`](../../../apps/negentropy-perceives/tests/integration/conftest.py)）
 
 | Fixture                       | 作用域   | 说明                                                       |
 | ----------------------------- | -------- | ---------------------------------------------------------- |
@@ -386,17 +386,17 @@ uv run pytest -m "not slow"          # 排除慢速测试
 | `shared_docling_result_ce`    | session  | CE_PDF 的 Docling GPU 转换结果（session 内共享）           |
 | `shared_docling_result_arxiv` | session  | arXiv PDF 前 8 页的 Docling GPU 转换结果（session 内共享） |
 
-集成测试还使用 [`tests/integration/tooling.py`](../tests/integration/tooling.py) 提供的共享工具函数：
+集成测试还使用 [`tests/integration/tooling.py`](../../../apps/negentropy-perceives/tests/integration/tooling.py) 提供的共享工具函数：
 - **`get_tool_map()`**：返回 MCP 工具名称到工具对象的映射
 - **`select_tools()`**：从完整工具映射中选择指定工具
 - **`build_pdf_tool_kwargs()`**：构造 PDF 工具调用参数（含默认值覆盖）
 
 #### Fixture 约定
 
-- 新增全局 fixture 添加到 [`tests/conftest.py`](../tests/conftest.py)；集成测试专用 fixture 添加到 [`tests/integration/conftest.py`](../tests/integration/conftest.py)
+- 新增全局 fixture 添加到 [`tests/conftest.py`](../../../apps/negentropy-perceives/tests/conftest.py)；集成测试专用 fixture 添加到 [`tests/integration/conftest.py`](../../../apps/negentropy-perceives/tests/integration/conftest.py)
 - Mock 对象统一使用 `Mock(spec=TargetClass)` 模式确保接口约束
 - 异步 fixture 使用 `@pytest_asyncio.fixture` 装饰器
-- 单元测试默认 120 秒超时保护（[`tests/unit/conftest.py`](../tests/unit/conftest.py)，通过 `pytest-timeout` signal 模式实现）
+- 单元测试默认 120 秒超时保护（[`tests/unit/conftest.py`](../../../apps/negentropy-perceives/tests/unit/conftest.py)，通过 `pytest-timeout` signal 模式实现）
 
 ### 质量门禁
 
@@ -407,7 +407,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
 | 代码覆盖率     | > 95%    |
 | 测试执行时间   | < 5 分钟 |
 
-覆盖率报告自动上传至 Codecov，具体配置参见 [`ci.yml`](../.github/workflows/ci.yml) 中的 `coverage` job。CI/CD 工作流的完整文档参见 [CI/CD 与版本管理](#cicd-与版本管理)。
+覆盖率报告自动上传至 Codecov，具体配置参见 `ci.yml` 中的 `coverage` job。CI/CD 工作流的完整文档参见 [CI/CD 与版本管理](#cicd-与版本管理)。
 
 ## MCP 工具开发
 
@@ -430,7 +430,7 @@ tools/__init__.py           导入各子模块 + _registry 公共 API，触发�
 apps/app.py                 应用入口 main()，从 tools 导入 app 实例
 ```
 
-[`_registry.py`](../src/negentropy/perceives/tools/_registry.py) 是中枢，提供 `app` 实例和共享服务（`web_scraper`、`markdown_converter`、`create_pdf_processor` 工厂函数），以及通用辅助函数（`validate_url`、`validate_page_range`、`normalize_extract_config`、`elapsed_ms`）。[`_support.py`](../src/negentropy/perceives/tools/_support.py) 定义共享类型枚举（`ScrapeMethod`、`PDFMethod`、`PDFOutputFormat`）与输入校验函数，[`_observability.py`](../src/negentropy/perceives/tools/_observability.py) 提供计时能力。
+[`_registry.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/_registry.py) 是中枢，提供 `app` 实例和共享服务（`web_scraper`、`markdown_converter`、`create_pdf_processor` 工厂函数），以及通用辅助函数（`validate_url`、`validate_page_range`、`normalize_extract_config`、`elapsed_ms`）。`_support.py` 定义共享类型枚举（`ScrapeMethod`、`PDFMethod`、`PDFOutputFormat`）与输入校验函数，`_observability.py` 提供计时能力。
 
 ### MCP 工具清单
 
@@ -454,11 +454,11 @@ apps/app.py                 应用入口 main()，从 tools 导入 app 实例
 
 ### 开发新工具步骤
 
-以 [`parse_pdf_to_markdown`](../src/negentropy/perceives/tools/pdf.py) 为例：
+以 [`parse_pdf_to_markdown`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py) 为例：
 
 #### 1. 定义响应模型
 
-在 [`schemas.py`](../src/negentropy/perceives/schemas.py) 中添加 Pydantic 响应模型：
+在 `schemas.py` 中添加 Pydantic 响应模型：
 
 ```python
 class PDFResponse(BaseModel):
@@ -509,7 +509,7 @@ async def parse_pdf_to_markdown(
 
 #### 3. 注册触发
 
-在 [`tools/__init__.py`](../src/negentropy/perceives/tools/__init__.py) 中导入新模块：
+在 [`tools/__init__.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/__init__.py) 中导入新模块：
 
 ```python
 from . import pdf  # noqa: F401  # 触发 @app.tool() 注册
@@ -519,7 +519,7 @@ from . import pdf  # noqa: F401  # 触发 @app.tool() 注册
 
 ### 参数设计模式
 
-推荐使用 **Annotated Field 模式**，直接在函数签名中定义参数描述。以 [`tools/markdown.py`](../src/negentropy/perceives/tools/markdown.py) 中的 `parse_webpage_to_markdown` 为例：
+推荐使用 **Annotated Field 模式**，直接在函数签名中定义参数描述。以 [`tools/markdown.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/markdown.py) 中的 `parse_webpage_to_markdown` 为例：
 
 ```python
 @app.tool()
@@ -625,7 +625,7 @@ def test_extract_data():
 - **异步测试**：`asyncio_mode = "auto"` 已在 `pyproject.toml` 中配置，异步测试函数**无需**手动添加 `@pytest.mark.asyncio` 装饰器
 - **Mock 规范**：使用 `Mock(spec=TargetClass)` 而非裸 `Mock()`，确保 Mock 对象遵循目标类接口
 - **测试组织**：测试文件与 `src/negentropy/perceives/` 下的源码模块一一镜像
-- **测试标记**：七种标记已在 [`pyproject.toml`](../pyproject.toml) 中定义：
+- **测试标记**：七种标记已在 [`pyproject.toml`](../../../apps/negentropy-perceives/pyproject.toml) 中定义：
   - `unit` / `integration` / `slow` — 测试分类
   - `requires_network` / `requires_browser` — 环境依赖
   - `requires_gpu` — GPU 加速依赖（MPS/CUDA/XPU）
@@ -639,7 +639,7 @@ def test_extract_data():
 
 > 图源（可 diff 文本）：[`development--ci-flow.mmd`](../../assets/mermaid/perceives/development--ci-flow.mmd) · 交互版（下载到本地打开）：[`development--ci-flow.html`](../../assets/architecture/perceives/development--ci-flow.html)
 
-### CI — [`ci.yml`](../.github/workflows/ci.yml)
+### CI — `ci.yml`
 
 **触发条件：** 推送到 master/main/develop/feature 分支、PR → master/main/develop/feature、`workflow_call`、手动触发
 
@@ -653,7 +653,7 @@ def test_extract_data():
 
 支持 `workflow_call`，可被 release.yml 作为验证步骤调用。
 
-### 发布 — [`release.yml`](../.github/workflows/release.yml)（两阶段流程）
+### 发布 — `release.yml`（两阶段流程）
 
 **触发条件：** `v*.*.*` 标签推送、Release published（fallback）、手动触发（需指定 version）
 
@@ -670,7 +670,7 @@ def test_extract_data():
 | `pypi`               | 发布到 PyPI（OIDC 可信发布）                 | Phase 2 | promote-release 成功 / release published（fallback） |
 | `changelog-update`   | 发布后更新 CHANGELOG                         | Phase 2 | PyPI 发布成功 / release published（fallback）        |
 
-### 依赖管理 — [`dependencies.yml`](../.github/workflows/dependencies.yml)
+### 依赖管理 — `dependencies.yml`
 
 **触发条件：** 每周一 9:00 UTC、手动触发
 
@@ -678,7 +678,7 @@ def test_extract_data():
 | -------- | ------------------------------------ |
 | `update` | `uv lock --upgrade` → 测试 → 创建 PR |
 
-### 代码审查 — [`review.yml`](../.github/workflows/review.yml)
+### 代码审查 — `review.yml`
 
 **触发条件：** PR opened/synchronize/reopened、推送到 master/main、手动触发
 
@@ -695,7 +695,7 @@ def test_extract_data():
 
 ### 可复用组件
 
-#### Composite Action: [`setup-python-uv`](../.github/actions/setup-python-uv/action.yml)
+#### Composite Action: `setup-python-uv`
 
 所有工作流共享的 Python 环境初始化 action。
 
@@ -752,7 +752,7 @@ def test_extract_data():
 
 ### 发布流程（两阶段：Pre-Release → Release）
 
-> 本节描述手动执行版本发布的完整操作步骤。自动化发布由 [`release.yml`](../.github/workflows/release.yml) 在标签推送时自动触发，采用 **Pre-Release → 人工审批 → Release** 两阶段模式。
+> 本节描述手动执行版本发布的完整操作步骤。自动化发布由 `release.yml` 在标签推送时自动触发，采用 **Pre-Release → 人工审批 → Release** 两阶段模式。
 
 #### 前置条件
 

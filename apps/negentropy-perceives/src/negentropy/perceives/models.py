@@ -1,8 +1,12 @@
 """响应数据模型定义。"""
 
+import re
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
+
+#: 转出来的正文是空白时交给用户的原因
+EMPTY_BODY_ERROR = "正文是空的：所选页面可能是扫描件或空白页，没有可提取的文字"
 
 
 class LinkItem(BaseModel):
@@ -81,10 +85,12 @@ class ImageAssetModel(BaseModel):
 
     filename: str = Field(..., description="文件名（如 img_p1_0.png）")
     mime_type: str = Field(default="image/png", description="MIME 类型")
-    image_path: str = Field(..., description="图片落盘后的绝对路径")
+    image_path: str = Field(
+        ..., description="图片落盘后的绝对路径；正文引用了但没有文件时为空"
+    )
     resource_uri: Optional[str] = Field(
         default=None,
-        description="MCP Resource URI（perceives://pdf/<job_id>/<filename>），跨主机场景下经 resources/read 拉取",
+        description="MCP Resource URI（perceives://pdf/<job_id>/<filename>），跨主机场景下经 resources/read 拉取；引用了却没有文件的占位项为空，读之前要判空",
     )
     width: Optional[int] = Field(default=None, description="图片宽度（像素）")
     height: Optional[int] = Field(default=None, description="图片高度（像素）")
@@ -114,7 +120,13 @@ class PDFResponse(BaseModel):
         description=(
             "随响应透出的图片资产指针列表（filename + image_path + resource_uri）。"
             "图片原字节落盘到 image_path；同时由 tool 层动态注册为 MCP Resource，"
-            "客户端可通过 resource_uri 经 resources/read 跨主机拉取。无图时为 None。"
+            "客户端可通过 resource_uri 经 resources/read 跨主机拉取。"
+            "清单的排法看实际转换的引擎：mineru、pymupdf、pypdf（含 auto 降级到它们）按正文引用的先后排，"
+            "正文没引用的放最后，同一张图引用几次就列几次，引用了却没有文件的留一项占位，"
+            "resource_uri 为空，读之前要判空；auto 流水线每张图只列一次，不留占位，"
+            "次序不保证与正文一致。"
+            "一张图的文件都没有时（包括正文引用了、图却全没落盘）为 None；"
+            "docling、marker、smart 暂不提供，恒为 None。"
         ),
     )
     orchestration_info: Optional[Dict[str, Any]] = Field(
@@ -122,6 +134,22 @@ class PDFResponse(BaseModel):
         description="LLM 编排信息（仅 method=smart 时存在）",
     )
     error: Optional[str] = Field(default=None, description="错误信息（如果有）")
+
+
+def has_body(content: Optional[str]) -> bool:
+    """正文去掉 HTML 注释和空白后还有没有东西：分页、分批的注释不算正文。"""
+    return bool(re.sub(r"<!--.*?-->", "", content or "", flags=re.DOTALL).strip())
+
+
+def fail_if_blank(response: PDFResponse) -> PDFResponse:
+    """什么算转出来了：见 :func:`has_body`。空正文一律改记为失败。"""
+    if response.success and not has_body(response.content):
+        # 原来带着的说明（比如有几个切片失败）不能跟着丢
+        error = EMPTY_BODY_ERROR
+        if response.error:
+            error = f"{error}（{response.error}）"
+        return response.model_copy(update={"success": False, "error": error})
+    return response
 
 
 class BatchPDFResponse(BaseModel):

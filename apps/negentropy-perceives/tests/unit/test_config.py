@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 from pydantic import ValidationError
 
-from negentropy.perceives import __version__
+from negentropy.perceives import __version__, _config_loader
 from negentropy.perceives.config import (
     NegentropyPerceivesSettings,
     _flatten_nested_yaml,
@@ -23,6 +23,26 @@ from negentropy.perceives.config import (
     reload_settings,
     settings,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_local_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """本机的配置不许漏进断言：值会对不上，失败信息里还会带出 key。
+
+    要换掉的是 ``_config_loader`` 里的名字。内置默认之外的值缓存在
+    ``_user_yaml_data``，导入时已经读过一次本机文件，换完要重读一遍。
+    """
+    for name in list(os.environ):
+        if name.startswith("NEGENTROPY_PERCEIVES_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setattr(
+        _config_loader, "_get_user_config_path", lambda: tmp_path / "no-such.yaml"
+    )
+    # 先登记原值，用例结束时还原
+    monkeypatch.setattr(
+        _config_loader, "_user_yaml_data", _config_loader._user_yaml_data
+    )
+    _config_loader._prepare_user_yaml()
 
 
 class TestNegentropyPerceivesSettings:
@@ -545,23 +565,15 @@ class TestYamlConfigLoading:
 class TestBuildSettings:
     """测试 build_settings 配置构建函数。"""
 
-    def test_build_with_defaults_only(self, tmp_path):
+    def test_build_with_defaults_only(self):
         """仅使用内置默认构建配置，所有字段有合理默认值。"""
-        import negentropy.perceives.config as config_module
-
-        # 隔离用户配置文件，确保仅 bundled 默认生效
-        with patch.object(
-            config_module,
-            "_get_user_config_path",
-            return_value=tmp_path / "nonexistent.yaml",
-        ):
-            with patch.dict(os.environ, {}, clear=True):
-                cfg = build_settings()
-                assert cfg.server_name == "negentropy-perceives"
-                assert cfg.transport_mode == "http"
-                assert cfg.http_port == 2992
-                assert cfg.concurrent_requests == 16
-                assert cfg.log_level == "INFO"
+        with patch.dict(os.environ, {}, clear=True):
+            cfg = build_settings()
+            assert cfg.server_name == "negentropy-perceives"
+            assert cfg.transport_mode == "http"
+            assert cfg.http_port == 2992
+            assert cfg.concurrent_requests == 16
+            assert cfg.log_level == "INFO"
 
     def test_build_with_custom_yaml(self, tmp_path):
         """自定义 YAML 覆盖默认值（显式 -c 配置优先级高于环境变量）。"""

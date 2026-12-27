@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import os
+
+# PyMuPDF 找表格时会往 stdout 打一句推荐语，混进不带 -o 时打印的 JSON
+os.environ.setdefault("PYMUPDF_SUGGEST_LAYOUT_ANALYZER", "0")
+
 try:
     import typer
 except ImportError:

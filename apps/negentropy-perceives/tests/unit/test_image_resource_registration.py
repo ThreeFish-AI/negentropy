@@ -7,13 +7,18 @@
 3. ``ImageAssetModel.resource_uri`` 字段被回填为注册的 URI。
 4. 缺失/不存在的 ``image_path`` 跳过注册，不影响其它图片。
 5. 批量响应（BatchPDFResponse）每个子响应分配独立 job_id。
+6. mineru 转出来的图从工具出口交出去；docling、marker 与没有图时 ``image_assets`` 为 None。
 """
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
+import pytest
+from fastmcp import Client
 from fastmcp.resources import FileResource
 
 from negentropy.perceives.models import (
@@ -26,7 +31,7 @@ from negentropy.perceives.tools._image_resources import (
     register_batch_pdf_response_images,
     register_pdf_response_images,
 )
-from negentropy.perceives.tools._registry import app
+from negentropy.perceives.tools import app
 
 URI_PATTERN = re.compile(rf"^{URI_SCHEME}://pdf/[0-9a-f]{{12}}/[\w.\-]+$")
 
@@ -153,3 +158,106 @@ class TestRegisterBatchResponse:
         assert uri1.resource_uri and uri2.resource_uri
         # 不同 job_id
         assert uri1.resource_uri.split("/")[3] != uri2.resource_uri.split("/")[3]
+
+
+class TestNamedEngineImages:
+    """点名引擎转出来的图，从 ``parse_pdf_to_markdown`` 工具出口验。"""
+
+    @staticmethod
+    async def _image_assets(
+        monkeypatch: pytest.MonkeyPatch,
+        items: list[dict],
+        method: str = "mineru",
+        engine: str = "mineru",
+        **arguments,
+    ) -> list[dict] | None:
+        result = {
+            "success": True,
+            "method_used": engine,
+            "markdown": '<img src="./images/img_p0_0.png" width="64" />',
+            "enhanced_assets": {"images": {"items": items}},
+        }
+        processor = SimpleNamespace(process_pdf=AsyncMock(return_value=result))
+        monkeypatch.setattr(
+            "negentropy.perceives.ops.pdf.create_pdf_processor", lambda **_: processor
+        )
+        # auto 先走 pipeline，走不通才轮到引擎降级链
+        monkeypatch.setattr(
+            "negentropy.perceives.ops.pdf.attempt_pipeline",
+            AsyncMock(return_value=None),
+        )
+        async with Client(app) as client:
+            response = await client.call_tool(
+                "parse_pdf_to_markdown",
+                {"pdf_source": "paper.pdf", "method": method, **arguments},
+            )
+        return response.structured_content["image_assets"]
+
+    @staticmethod
+    def _saved_item(tmp_path: Path) -> dict:
+        path = tmp_path / "img_p0_0.png"
+        path.write_bytes(_png_bytes())
+        return {"filename": path.name, "local_path": str(path)}
+
+    async def test_details_are_passed_through(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        item = self._saved_item(tmp_path)
+        details = {"caption": "图 1", "page": 2, "width": 64, "height": 48}
+        (asset,) = await self._image_assets(monkeypatch, [{**item, **details}])
+
+        assert URI_PATTERN.match(asset.pop("resource_uri"))
+        assert asset == {
+            "filename": "img_p0_0.png",
+            "mime_type": "image/png",
+            "image_path": item["local_path"],
+            "caption": "图 1",
+            "page_number": 2,
+            "width": 64,
+            "height": 48,
+        }
+
+    @pytest.mark.parametrize(
+        ("method", "engine", "handed_out"),
+        [
+            ("mineru", "mineru", True),
+            ("auto", "mineru", True),
+            ("auto", "docling", False),
+            ("docling", "docling", False),
+            ("marker", "marker", False),
+        ],
+    )
+    async def test_only_mineru_hands_out_images(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        method: str,
+        engine: str,
+        handed_out: bool,
+    ) -> None:
+        """docling、marker 连转几份都存进同一个目录，A 的地址会读到 B 的图。"""
+        items = [self._saved_item(tmp_path)]
+        assets = await self._image_assets(monkeypatch, items, method, engine)
+        assert (assets is not None) == handed_out
+
+    @pytest.mark.parametrize(
+        "items",
+        [
+            [],
+            [{"filename": None, "local_path": None}],
+            [{"filename": "img_p0_0.png", "local_path": "/nonexistent/img_p0_0.png"}],
+        ],
+        ids=["没有图", "没有 local_path", "文件不在"],
+    )
+    async def test_none_without_saved_image(
+        self, monkeypatch: pytest.MonkeyPatch, items: list[dict]
+    ) -> None:
+        assert await self._image_assets(monkeypatch, items) is None
+
+    async def test_none_when_images_not_wanted(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        items = [self._saved_item(tmp_path)]
+        assert (
+            await self._image_assets(monkeypatch, items, extract_images=False) is None
+        )

@@ -5,10 +5,17 @@
 
 from pathlib import Path
 
+import pytest
 
 # 仓库根目录（tests/unit/ → tests/ → negentropy-perceives/ → apps/ → repo root）
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
 WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
+
+# 看的是本项目的 workflow 在不在：目标仓库可能有自己的 .github/workflows
+pytestmark = pytest.mark.skipif(
+    not (WORKFLOWS_DIR / "negentropy-perceives-ci.yml").is_file(),
+    reason="外层仓库没有 negentropy-perceives 的 workflow",
+)
 
 
 def _read_workflow(name: str) -> str:

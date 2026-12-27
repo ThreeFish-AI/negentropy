@@ -3,10 +3,12 @@
 测试 6 个 @app.tool() 装饰器的 MCP 工具函数
 """
 
+import asyncio
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
+from negentropy.perceives.tools import app
 from negentropy.perceives.tools.extraction import (
     discover_links,
     inspect_page,
@@ -293,7 +295,7 @@ class TestMCPToolsPDF:
 
     @pytest.mark.asyncio
     async def test_parse_pdfs_to_markdown_success(self):
-        """测试批量PDF转换成功"""
+        """批量每份走单篇那条路：正文、失败原因都跟单篇一样。"""
         with (
             patch(
                 "negentropy.perceives.ops.pdf.create_pdf_processor"
@@ -303,15 +305,11 @@ class TestMCPToolsPDF:
             mock_limiter.wait = AsyncMock()
 
             mock_processor = Mock()
-            mock_processor.batch_process_pdfs = AsyncMock(
-                return_value={
-                    "success": True,
-                    "results": [
-                        {"success": True, "markdown": "# PDF 1", "content": "# PDF 1"},
-                        {"success": True, "markdown": "# PDF 2", "content": "# PDF 2"},
-                    ],
-                    "summary": {"total": 2, "successful": 2, "failed": 0},
-                }
+            mock_processor.process_pdf = AsyncMock(
+                side_effect=[
+                    {"success": True, "markdown": "# PDF 1"},
+                    {"success": False, "error": "broken file"},
+                ]
             )
             mock_get_processor.return_value = mock_processor
 
@@ -326,8 +324,102 @@ class TestMCPToolsPDF:
                 output_format="markdown",
             )
 
-            assert result.success is True
-            assert result.total_pdfs == 2
+            assert (result.total_pdfs, result.successful_count) == (2, 1)
+            assert result.results[0].content == "# PDF 1"
+            assert result.results[1].pdf_source.endswith("doc2.pdf")
+            assert result.results[1].error == "broken file"
+
+    @pytest.mark.asyncio
+    async def test_parse_pdfs_to_markdown_bad_range_names_every_source(self):
+        result = await parse_pdfs_to_markdown(
+            pdf_sources=["one.pdf", "two.pdf"],
+            method="pymupdf",
+            include_metadata=True,
+            page_range=[3, 1],
+            output_format="markdown",
+        )
+
+        assert result.failed_count == 2
+        assert [r.pdf_source for r in result.results] == ["one.pdf", "two.pdf"]
+        assert all("Start page" in r.error for r in result.results)
+
+    @pytest.mark.asyncio
+    async def test_parse_pdfs_to_markdown_timeout_keeps_finished_ones(self):
+        """批量超时：转完的照样交回，没转的写明超时，也不再往下转。"""
+        started = []
+
+        async def process_pdf(pdf_source, **_):
+            started.append(pdf_source)
+            if len(started) > 1:
+                await asyncio.sleep(30)
+            return {"success": True, "markdown": "first"}
+
+        with (
+            patch(
+                "negentropy.perceives.ops.pdf.create_pdf_processor"
+            ) as mock_get_processor,
+            patch("negentropy.perceives.ops.pdf.rate_limiter") as mock_limiter,
+        ):
+            mock_limiter.wait = AsyncMock()
+            mock_get_processor.return_value.process_pdf = process_pdf
+
+            result = await parse_pdfs_to_markdown(
+                pdf_sources=["a.pdf", "b.pdf", "c.pdf"],
+                method="pymupdf",
+                include_metadata=True,
+                page_range=None,
+                output_format="markdown",
+                timeout=1,
+            )
+
+        assert started == ["a.pdf", "b.pdf"]
+        assert [r.success for r in result.results] == [True, False, False]
+        assert result.results[0].content == "first"
+        assert all("超时" in r.error for r in result.results[1:])
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("method", ["auto", "pymupdf", "docling"])
+    async def test_blank_body_is_a_failure(self, method):
+        """不管走哪条路（流水线、引擎、兜底），正文只有空白就不算转出来了。"""
+        blank = " \n\n "
+        with (
+            patch(
+                "negentropy.perceives.ops.pdf.create_pdf_processor"
+            ) as mock_get_processor,
+            patch(
+                "negentropy.perceives.pipeline.run_pdf_pipeline",
+                return_value=Mock(
+                    success=True,
+                    markdown=blank,
+                    image_assets=None,
+                    metadata={},
+                    page_count=1,
+                    word_count=0,
+                    images_count=0,
+                    tables_count=0,
+                    formulas_count=0,
+                    code_blocks_count=0,
+                    engines_used={},
+                    stage_results={},
+                ),
+            ),
+            patch("negentropy.perceives.ops.pdf.rate_limiter") as mock_limiter,
+        ):
+            mock_limiter.wait = AsyncMock()
+            mock_get_processor.return_value.process_pdf = AsyncMock(
+                return_value={"success": True, "markdown": blank}
+            )
+
+            result = await parse_pdf_to_markdown(
+                pdf_source="paper.pdf",
+                method=method,
+                include_metadata=True,
+                page_range=None,
+                output_format="markdown",
+            )
+
+        assert result.success is False
+        assert "扫描件" in result.error
 
     @pytest.mark.asyncio
     async def test_parse_pdfs_to_markdown_empty_list(self):
@@ -387,3 +479,21 @@ class TestMCPToolsValidation:
                     "Invalid schema",
                 ]
             )
+
+
+class TestPageRangeDescription:
+    """``page_range`` 的说明是客户端唯一看得到的约定。"""
+
+    @pytest.mark.parametrize(
+        ("tool_name", "example"),
+        [
+            ("parse_pdf_to_markdown", "[0, 10] 提取原文第 1 到 10 页"),
+            ("parse_pdfs_to_markdown", "[0, 5] 为所有PDF提取前 5 页"),
+        ],
+    )
+    async def test_says_end_page_is_not_included(self, tool_name: str, example: str):
+        tool = await app.get_tool(tool_name)
+        description = tool.parameters["properties"]["page_range"]["description"]
+        assert "结束页不算在内" in description
+        assert "marker 不支持页码范围" in description
+        assert example in description

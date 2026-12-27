@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### 点名 mineru 转 PDF：只转要的那几页，正文引用的图都交出来（I-280，2026-12-27）
+
+- `parse-pdf -m mineru --page-start 3 --page-end 4` 以前会把第 5 页也转出来，整篇按段转时每个接缝重复一页；现在传给 MinerU 的结束页减一，空范围不再启动 MinerU。`auto` 的公式阶段也用 mineru，一并受益。
+- 正文引用的图以前一张都存不下来，现在都落在正文旁边的 `images/`，包括图表、印章、没认出内容的表格与公式截图，以及表格格子里嵌的图。文件名沿用 MinerU 的哈希名，分段转进同一个目录不会互相盖掉。
+- 经 MCP 点名 mineru 转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，有文件的每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给；批量工具 `parse_pdfs_to_markdown` 的结果现在也带 `image_assets`。docling、marker 的图暂时不经 MCP 交出去：它们每次转换都把图存进同一个目录，后一份会盖掉前一份。命令行 `parse-pdf -o` 存图时，docling、marker、pymupdf、pypdf 和 `auto` 的图名可能跟别的 PDF 重复（`auto` 里是矢量图渲染出的 `fig_p…`），后存的盖掉先存的，几份 PDF 别存到同一个文件夹；mineru 用哈希名，不受影响。加 `--remote` 时，docling、marker 的图取不到。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
+- 转换失败时，`parse-pdf` 不再把 `-o` 指的文件写空：退出码 1，说清原因，不写文件、不搬图。以前会打「Output saved」、退出码 0。
+- `parse-pdfs` 的图现在落在 `results.md` 旁边的 `images/`，加 `--remote` 也一样；几份 PDF 的图撞名时后面的改名，引用一起改。经 MCP 转换时，实际引擎是 pymupdf、pypdf 的图也能按 `resource_uri` 读到。
+- 缺了内容不再当成功：超过 60 页、每段都空的文档报失败，空段不存断点；只有几段没转出来时正文照写、退出码 1、写明缺哪几页；`parse-pdfs --remote` 连旧版服务时，空正文也判失败，不再盖掉原来的 `results.md`。
+- `auto` 转加密或损坏的 PDF 会说出原因；批量没给超时时按份数放宽上限；`-o` 的目录不存在时自动建；`parse-pdfs` 不带 `-o` 打印的 JSON 能解析了，正文里的方括号不再让 `parse-pdf` 崩掉；公式提取只读所选页。
+- `parse-pdf --remote` 加 `-o` 能存下正文了，以前必定抛 TypeError。
+- 命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会不声不响地转全本。
+- `page_range` 的结束页不算在内，两个工具的说明、命令行帮助和使用手册都写明了；`parse_pdf_to_markdown` 的示例从 `[1, 10]` 改成 `[0, 10]`，照原来的填会漏掉第 1 页。marker 不支持页码范围，给了也转全本，也写进了说明。
+
 ### 高危以上安全告警一轮升完（I-269，2026-12-26）
 
 - 后端：authlib 1.9.12、certifi 2026.11.20、joserfc 1.7.7、litellm 1.101.6、pyasn1 0.6.5、soupsieve 4.1.6；microsandbox 0.1.8 已从 PyPI 索引下架，改用官方文件服务器的 wheel 直链留住原版本，[pyproject.toml](apps/negentropy/pyproject.toml) 除 certifi 外的地板写成闭区间。

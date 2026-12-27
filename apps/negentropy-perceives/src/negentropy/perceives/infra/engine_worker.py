@@ -54,12 +54,20 @@ def _safe_log(level: int, msg: str, *args: Any) -> None:
 
 
 __all__ = [
+    "EngineError",
     "EngineWorker",
     "EngineWorkerPool",
     "get_engine_pool",
     "set_engine_pool",
     "shutdown_engine_pool",
 ]
+
+
+class EngineError(RuntimeError):
+    """引擎认得出原因的失败；消息原样交给用户。
+
+    子进程里抛出时，父进程按原类型重抛，不加类名前缀。
+    """
 
 
 # ---------------------------------------------------------------------------
@@ -183,6 +191,8 @@ class EngineWorker:
         error = response.get("error", "未知错误")
         if exc_class == "TimeoutError":
             raise TimeoutError(error)
+        if exc_class == "EngineError":
+            raise EngineError(error)
         raise RuntimeError(f"{exc_class}: {error}")
 
     async def terminate(self) -> None:

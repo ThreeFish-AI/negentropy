@@ -72,18 +72,6 @@ class TestRunTestsScript:
         stale_file.write_text("stale")
 
         result = subprocess.run(
-            [
-                "bash",
-                "-c",
-                f"cd {tmp_path} && source {self.script} 2>/dev/null; cleanup",
-            ],
-            capture_output=True,
-            text=True,
-            env={**os.environ, "PATH": os.environ["PATH"]},
-        )
-        # cleanup 函数会创建 tests/reports/ 目录
-        # 由于 set -e 和 source 方式，直接验证 clean 模式
-        result = subprocess.run(
             [str(self.script), "clean"],
             capture_output=True,
             text=True,
@@ -91,15 +79,26 @@ class TestRunTestsScript:
         )
         assert result.returncode == 0
         assert (tmp_path / "tests" / "reports").is_dir()
+        assert not stale_file.exists()
 
-    def test_unknown_option_exits_nonzero(self):
-        """未知选项返回非零退出码。"""
+    def test_unknown_option_exits_before_installing(self, tmp_path):
+        """不认得的参数直接报错，不先跑 uv 装依赖。"""
+        calls = tmp_path / "uv.log"
+        fake_uv = tmp_path / "uv"
+        fake_uv.write_text(f'#!/bin/sh\necho "$@" >> "{calls}"\n')
+        fake_uv.chmod(0o755)
+
         result = subprocess.run(
             [str(self.script), "nonexistent_mode"],
             capture_output=True,
             text=True,
+            cwd=tmp_path,
+            env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
         )
+
         assert result.returncode != 0
+        assert "未知选项" in result.stdout
+        assert not calls.exists()
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason=WINDOWS_SKIP_REASON)

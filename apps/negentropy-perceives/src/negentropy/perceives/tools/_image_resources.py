@@ -41,6 +41,8 @@ def _register_assets(assets: Iterable[ImageAssetModel], job_id: str) -> None:
             )
             continue
         uri = f"{URI_SCHEME}://pdf/{job_id}/{asset.filename}"
+        if asset.resource_uri == uri:
+            continue  # 正文重复引用的图在列表里重复出现，注册一次就够
         try:
             app.add_resource(
                 FileResource(

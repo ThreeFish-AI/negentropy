@@ -151,7 +151,8 @@ class PDFEngine(Protocol):
             embed_images: 是否将图片以 base64 嵌入 Markdown。
 
         Returns:
-            ``EngineConversionResult`` 转换成功时返回统一结果，失败返回 ``None``。
+            ``EngineConversionResult``；引擎不可用时返回 ``None``，转换失败时抛异常
+            （异常消息会交给点名该引擎的用户）。
         """
         ...
 

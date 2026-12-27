@@ -140,12 +140,12 @@ NEGENTROPY_PERCEIVES_MARKER_INFERENCE_RAM_GB=18 \
 
 ## 关联代码
 
-- 设备探测：[`pdf/hardware/detection.py`](../../src/negentropy/perceives/pdf/hardware/detection.py)
-- Batch 缩放：[`pdf/hardware/device_config.py`](../../src/negentropy/perceives/pdf/hardware/device_config.py)
-- Docling 引擎：[`pdf/engines/docling.py`](../../src/negentropy/perceives/pdf/engines/docling.py)
-- MinerU 引擎：[`pdf/engines/mineru.py`](../../src/negentropy/perceives/pdf/engines/mineru.py)
-- Marker 引擎：[`pdf/engines/marker.py`](../../src/negentropy/perceives/pdf/engines/marker.py)
-- PyMuPDF 并行：[`pipeline/stages/pdf/text_extraction.py`](../../src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py)
+- 设备探测：[`pdf/hardware/detection.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/hardware/detection.py)
+- Batch 缩放：[`pdf/hardware/device_config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/hardware/device_config.py)
+- Docling 引擎：[`pdf/engines/docling.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py)
+- MinerU 引擎：[`pdf/engines/mineru.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py)
+- Marker 引擎：[`pdf/engines/marker.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/marker.py)
+- PyMuPDF 并行：[`pipeline/stages/pdf/text_extraction.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py)
 
 ## 参考文献 (IEEE)
 

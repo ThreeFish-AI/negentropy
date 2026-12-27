@@ -95,6 +95,35 @@ uv run --env NEGENTROPY_PERCEIVES_ENABLE_JAVASCRIPT=true \
 
 > 全部环境变量配置项见[环境变量完整参考](#环境变量完整参考)。
 
+### 命令行转换
+
+```bash
+# 单篇：正文写进 -o 指的文件，正文引用的图放在旁边的 images/
+uv run perceives parse-pdf paper.pdf -o out/paper.md
+
+# 指定引擎与页码：页码从 0 起，结束页不算在内（marker 不支持页码范围）
+uv run perceives parse-pdf paper.pdf -m mineru --page-start 0 --page-end 5 -o out/paper.md
+
+# 批量：结果写进 -o 目录里的 results.md，内容默认是 JSON（-f markdown 改成 Markdown）
+uv run perceives parse-pdfs a.pdf b.pdf -o out
+
+# 交给另一台机器上的服务转换
+uv run perceives parse-pdf paper.pdf --remote http://host:2992/mcp -o out/paper.md
+```
+
+`--method` 可取的值与含义见 [parse_pdf_to_markdown](#5-parse_pdf_to_markdown--pdf-转-markdown)，默认 `auto`。
+
+转不出来时：
+
+- 退出码 1，末尾一行写明原因：引擎失败带上错误输出末尾、超时或没有产出，页码超出范围写明全文几页，正文为空会提示可能是扫描件或空白页。`--remote` 连不上、参数被拒、对方没回结构化结果时也是一句原因。
+- `parse-pdf` 这时不写 `-o` 指的文件，也不搬图，原有内容保持原样。
+- `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。
+- `auto` 转超过 60 页的文档是分段转的。只有一部分段没转出来时，正文照写，退出码 1，并写明缺哪几页。
+
+`parse-pdfs` 的图落在 `results.md` 旁边的 `images/`。几份 PDF 的图撞名而内容不同时，后面那份的图名加 `-2`、`-3`，正文里的引用一起改。
+
+`--remote` 的图按 `resource_uri` 从对方取回写进 `images/`，不读对方给的任何本机路径。实际转换的引擎是 `docling`、`marker`（含 `auto` 降级到它们）或 `smart` 时，服务端不给图的地址，图取不回来，命令会点名是哪几张，正文照写。
+
 ### 代码质量检查
 
 > 基础 Ruff / MyPy / Pre-commit 命令见[开发指南 · 代码质量保障](./development.md#代码质量保障)
@@ -756,7 +785,7 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 | `pdf_source`       | `str`            | 必填       | PDF URL 或本地文件绝对路径                |
 | `method`           | `PDFMethod`      | `auto`     | 提取方法                                  |
 | `include_metadata` | `bool`           | `true`     | 包含 PDF 元数据（标题、作者、页数等）     |
-| `page_range`       | `List[int]`      | `null`     | 页面范围 `[start, end]`（页码从 0 开始）  |
+| `page_range`       | `List[int]`      | `null`     | 页面范围 `[start, end]`，页码从 0 开始，结束页不算在内；`marker` 不支持，给了也转全本 |
 | `output_format`    | `str`            | `markdown` | 输出格式（`markdown` / `text`）           |
 | `extract_images`   | `bool`           | `true`     | 提取图像                                  |
 | `extract_tables`   | `bool`           | `true`     | 提取表格                                  |
@@ -819,6 +848,8 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 }
 ```
 
+**失败时**：回 `success: false`，`error` 写原因。点名的引擎自己失败（错误输出末尾、超时、没有产出、正文为空各说各的）不会换别的引擎重试，`auto` 才会换下一个。页码超出范围（写明全文几页）、正文去掉空白后为空，同样算失败。
+
 > **引擎门控**：`docling_enabled`、`opendataloader_enabled`、`mineru_enabled`、`marker_enabled` 四个环境变量控制各引擎的可用性（默认均为 `true`）。未安装对应依赖的引擎会自动跳过（`is_available()` 检测），不会报错；如需在已安装环境下显式禁用某引擎，可通过环境变量或 YAML 覆盖为 `false`。
 
 #### 启用 PDF 引擎（Docling / OpenDataLoader / MinerU / Marker / PyMuPDF）
@@ -863,7 +894,7 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行�
 
 ### 6. parse_pdfs_to_markdown — 批量 PDF 转 Markdown
 
-并发处理多个 PDF 文档的 Markdown 转换。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。
+逐份转换多个 PDF，每一项与单篇工具的返回一致（正文、失败原因、`image_assets`）。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。`timeout` 整批共用；不给时按 `task_timeout_seconds`（默认 900 秒）乘份数算。到点时已转完的结果保留，其余各项写超时原因，还没开始转的写「整批超时，这份没开始」。
 
 **使用示例：**
 
@@ -891,13 +922,16 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行�
   "failed_count": 1,
   "results": [
     {"success": true, "pdf_source": "https://example.com/doc1.pdf", "content": "...", "page_count": 10, "word_count": 1500},
-    {"success": true, "pdf_source": "/local/path/doc2.pdf", "content": "...", "page_count": 25, "word_count": 5000}
+    {"success": true, "pdf_source": "/local/path/doc2.pdf", "content": "...", "page_count": 25, "word_count": 5000},
+    {"success": false, "pdf_source": "https://example.com/doc3.pdf", "error": "正文是空的：所选页面可能是扫描件或空白页，没有可提取的文字"}
   ],
   "total_pages": 35,
   "total_word_count": 6500,
   "total_conversion_time": 12.34
 }
 ```
+
+顶层 `success` 只表示批量跑完了，有没有失败看 `failed_count` 和每一项的 `success`、`error`。
 
 ## API 编程接口
 

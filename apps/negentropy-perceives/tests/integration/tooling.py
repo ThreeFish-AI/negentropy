@@ -16,6 +16,16 @@ DEFAULT_PDF_TOOL_KWARGS = {
 }
 
 
+def per_document(batch_mock):
+    """把「整批」的桩改成逐份调用：批量工具每份走一次 ``process_pdf``。"""
+
+    async def process_pdf(pdf_source, **kwargs):
+        batch = await batch_mock([pdf_source], **kwargs)
+        return batch["results"][0]
+
+    return process_pdf
+
+
 async def get_tool_map() -> dict[str, object]:
     """返回 MCP 工具名称到工具对象的映射。"""
     return {tool.name: tool for tool in await app.list_tools()}

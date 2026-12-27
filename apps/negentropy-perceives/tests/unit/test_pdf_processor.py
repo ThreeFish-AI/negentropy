@@ -53,11 +53,25 @@
 """
 
 import pytest
-from unittest.mock import Mock, patch, AsyncMock
+from unittest.mock import MagicMock, Mock, patch, AsyncMock
 from pathlib import Path
 import tempfile
 import os
 
+import fitz
+
+from negentropy.perceives.pdf.llm.orchestrator import (
+    EngineResult,
+    OrchestrationResult,
+)
+from negentropy.perceives.pipeline.models import PreprocessingInput
+from negentropy.perceives.pipeline.stages.pdf.preprocessing import (
+    FitzPreprocessor,
+    PyPDFPreprocessor,
+)
+from negentropy.perceives.models import EMPTY_BODY_ERROR
+from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
+from negentropy.perceives.pdf.math_formula import DoclingFormulaEnricher
 from negentropy.perceives.pdf.processor import PDFProcessor
 
 
@@ -593,6 +607,9 @@ class TestAutoExtraction:
                     "Both PyMuPDF and pypdf extraction methods failed"
                     in result["error"]
                 )
+                # 抛出来的原因也要带给调用方
+                assert "PyMuPDF failed" in result["error"]
+                assert "pypdf failed" in result["error"]
 
             finally:
                 if tmp_path.exists():
@@ -1093,3 +1110,215 @@ class TestMinerUMarkerDispatch:
         result = await self.processor.process_pdf("test.pdf", method="invalid_engine")
         assert result["success"] is False
         assert "Method must be one of" in result["error"]
+
+
+class TestNamedEngineFailureReason:
+    """点名的引擎抛了异常：原因交给用户；``auto`` 照旧换下一个引擎。"""
+
+    @staticmethod
+    def _pool_that_fails() -> AsyncMock:
+        pool = AsyncMock()
+        pool.run.side_effect = RuntimeError("model blew up")
+        return pool
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("method", "display"), [("docling", "Docling"), ("marker", "Marker")]
+    )
+    async def test_named_engine(self, tmp_path, method, display):
+        processor = PDFProcessor()
+        setattr(processor, f"_{method}_engine", object())
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+
+        with patch(
+            "negentropy.perceives.infra.get_engine_pool",
+            return_value=self._pool_that_fails(),
+        ):
+            result = await processor.process_pdf(str(pdf), method=method)
+
+        assert result["success"] is False
+        assert result["error"] == f"{display} 转换失败：model blew up"
+
+
+class TestPageRangePastEnd:
+    """首页超出全文：报失败并说清一共几页，不能交回一份空正文。"""
+
+    @pytest.fixture
+    def three_pages(self, tmp_path):
+        path = tmp_path / "three.pdf"
+        doc = fitz.open()
+        for number in (1, 2, 3):
+            doc.new_page().insert_text((72, 72), f"Body of page {number}")
+        doc.save(str(path))
+        doc.close()
+        return path
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "method",
+        ["auto", "smart", "docling", "mineru", "marker", "pymupdf", "pypdf"],
+    )
+    async def test_processor_reports_page_count(self, three_pages, method):
+        """拦在任何引擎和 LLM 编排之前。"""
+        pool = AsyncMock()
+        with (
+            patch("negentropy.perceives.infra.get_engine_pool", return_value=pool),
+            patch(
+                "negentropy.perceives.pdf.llm.orchestrator.LLMOrchestrator.orchestrate"
+            ) as orchestrate,
+        ):
+            result = await PDFProcessor().process_pdf(
+                str(three_pages), method=method, page_range=(3, 4)
+            )
+
+        assert result["success"] is False
+        assert "全文共 3 页" in result["error"]
+        pool.run.assert_not_awaited()
+        orchestrate.assert_not_called()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("method", ["pymupdf", "pypdf"])
+    async def test_range_ending_past_the_last_page_is_clamped(
+        self, three_pages, method
+    ):
+        result = await PDFProcessor().process_pdf(
+            str(three_pages), method=method, page_range=(2, 9)
+        )
+        assert result["success"] is True
+        assert "Body of page 3" in result["text"]
+        assert "Body of page 2" not in result["text"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("preprocessor", [FitzPreprocessor, PyPDFPreprocessor])
+    async def test_pipeline_stops_at_preprocessing(self, three_pages, preprocessor):
+        """``auto`` 先走流水线：这里不拦，会得到一次「成功」的空结果。"""
+        result = await preprocessor()._run(
+            PreprocessingInput(source=str(three_pages), page_range=(3, 4))
+        )
+        assert result.success is False
+        assert "全文共 3 页" in result.error
+
+
+class TestAutoFailureSaysWhy:
+    """auto 以前只说「两个方法都失败」，加密、打不开只剩日志里有。"""
+
+    @pytest.mark.asyncio
+    async def test_encrypted_pdf(self, tmp_path):
+        path = tmp_path / "locked.pdf"
+        doc = fitz.open()
+        doc.new_page().insert_text((72, 72), "secret")
+        doc.save(
+            str(path), encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o"
+        )
+        doc.close()
+
+        result = await PDFProcessor(enable_enhanced_features=False)._auto_extract(path)
+
+        assert "encrypted" in result["error"], result["error"]
+        assert "pypdf extraction failed" in result["error"]
+
+
+class TestFormulaModelReadsSelectedPages:
+    """公式模型以前不管选了哪几页都读整本，别页的公式混进结果。"""
+
+    @staticmethod
+    def _docling_that_finds_formula_on_page_2():
+        """Docling 的页码从 1 起、两头都算；公式在第 2 页。"""
+        converter = MagicMock()
+
+        def convert(source, page_range=(1, 10**9)):
+            found = "$$E = mc^2$$" if page_range[0] <= 2 <= page_range[1] else ""
+            reply = MagicMock()
+            reply.document.export_to_markdown.return_value = found
+            return reply
+
+        converter.return_value.convert.side_effect = convert
+        return patch("docling.document_converter.DocumentConverter", converter)
+
+    @pytest.mark.asyncio
+    async def test_page_with_only_drawings_is_not_filled_from_another(self, tmp_path):
+        path = tmp_path / "frame-first.pdf"
+        doc = fitz.open()
+        doc.new_page().draw_rect(fitz.Rect(50, 50, 545, 790))
+        doc.new_page().insert_text((72, 72), "E = mc^2 lives on page two")
+        doc.save(str(path))
+        doc.close()
+
+        with self._docling_that_finds_formula_on_page_2():
+            result = await parse_pdf_to_markdown(
+                str(path), method="pymupdf", page_range=[0, 1]
+            )
+
+        assert (result.success, result.error) == (False, EMPTY_BODY_ERROR), (
+            result.content
+        )
+
+    def test_selected_pages_reach_docling(self):
+        with self._docling_that_finds_formula_on_page_2() as converter:
+            enricher = DoclingFormulaEnricher()
+            picked = enricher.get_markdown_with_formulas("a.pdf", page_range=(1, 3))
+            whole = enricher.get_markdown_with_formulas("a.pdf")
+
+        calls = converter.return_value.convert.call_args_list
+        assert calls[0].kwargs == {"page_range": (2, 3)}
+        assert calls[1].kwargs == {}
+        assert picked == whole == "$$E = mc^2$$"
+
+
+class TestBlankPagesRunNoFormulaModel:
+    """所选页面上什么都没有时不起公式模型：它读的是整本，会拿别页的公式把空白页填成「成功」。"""
+
+    @pytest.mark.asyncio
+    async def test_blank_page_is_not_filled_with_formulas_from_other_pages(
+        self, tmp_path
+    ):
+        path = tmp_path / "blank-first.pdf"
+        doc = fitz.open()
+        doc.new_page()
+        doc.new_page().insert_text((72, 72), "E = mc^2 lives on page two")
+        doc.save(str(path))
+        doc.close()
+
+        with patch(
+            "negentropy.perceives.pdf._enhanced_assets.DoclingFormulaEnricher"
+        ) as enricher:
+            enricher.is_available.return_value = True
+            read = enricher.return_value.get_markdown_with_formulas
+            read.return_value = "$$E = mc^2$$"
+            result = await parse_pdf_to_markdown(
+                str(path), method="pymupdf", page_range=[0, 1]
+            )
+
+        assert (result.success, result.error) == (False, EMPTY_BODY_ERROR), (
+            result.content
+        )
+        read.assert_not_called()
+
+
+class TestSmartEmptyBody:
+    """smart 模式引擎都跑通了却没有正文：说正文是空的，而不是「仅 X 引擎成功」。"""
+
+    @pytest.mark.asyncio
+    async def test_reason_names_the_empty_body(self, tmp_path):
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4")
+        blank = OrchestrationResult(
+            content="",
+            engine_results=[EngineResult(engine="pymupdf", success=True, content="")],
+            synthesis_reasoning="仅 pymupdf 引擎成功，直接使用其输出",
+        )
+        with (
+            patch(
+                "negentropy.perceives.pdf.llm.client.LLMClient.is_available",
+                return_value=True,
+            ),
+            patch(
+                "negentropy.perceives.pdf.llm.orchestrator.LLMOrchestrator.orchestrate",
+                return_value=blank,
+            ),
+        ):
+            result = await PDFProcessor().process_pdf(str(pdf), method="smart")
+
+        assert result["success"] is False
+        assert "扫描件" in result["error"]

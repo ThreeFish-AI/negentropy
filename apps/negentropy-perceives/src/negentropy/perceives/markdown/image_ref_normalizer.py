@@ -111,6 +111,19 @@ class ImageMeta(Protocol):
     def caption(self) -> Optional[str]: ...
 
 
+def referenced_image_names(markdown: str) -> list[str]:
+    """按出现先后列出正文引用的本地图片文件名，同一张图引用几次就列几次。"""
+    refs = [(m.start(), m.group(2)) for m in _IMAGE_REF_RE.finditer(markdown)]
+    refs += [(m.start(), m.group(1)) for m in _HTML_IMG_SRC_RE.finditer(markdown)]
+    paths = [path.strip() for _, path in sorted(refs)]
+    names = [
+        re.split(r"[/\\]", path)[-1]
+        for path in paths
+        if not path.startswith(("http://", "https://", "data:", "blob:"))
+    ]
+    return [name for name in names if name]
+
+
 def normalize_image_references(
     markdown: str,
     images: Sequence[ImageMeta],

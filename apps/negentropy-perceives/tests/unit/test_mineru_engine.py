@@ -8,10 +8,19 @@
 - content_list.json 输出归一化
 - 结构化元素提取（表格、公式、图片）
 - PDFProcessor 的 mineru/marker 方法调度
+- 假的 mineru 命令：不装 MinerU 也走完整条 convert()
 """
 
+import base64
 import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
 import tempfile
+import types
 from pathlib import Path
 from unittest.mock import patch
 
@@ -774,6 +783,492 @@ class TestPDFProcessorMinerUIntegration:
         finally:
             proc.cleanup()
             Path(pdf_path).unlink(missing_ok=True)
+
+
+# ============================================================
+# 假的 mineru 命令：整条 convert() 走一遍
+# ============================================================
+# 照 MinerU 3.x 的规矩产出：页码从 0 数、--end 那一页算在内、范围为空就报错退出；
+# 产物在 <输出>/<文档名>/<后端目录>/ 下，page_idx 从这一段的首页重新数起，
+# 图在同级 images/ 里，名字由整页内容、段内页号和位置算出来。
+# 表格都有整表截图：认出内容的写成 HTML，正文只引用格子里嵌的图；没认出的拿截图顶上。
+# 格子里的图只按内容命名，同一个图标出现两次就是同一个文件。
+# 「PDF」是一份 JSON：外层是页，内层是这一页的块。
+_FAKE_MINERU = """\
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument("-p", type=Path)
+parser.add_argument("-o", type=Path)
+parser.add_argument("-b")
+parser.add_argument("--start", type=int, default=0)
+parser.add_argument("--end", type=int)
+args = parser.parse_args()
+
+pages = json.loads(args.p.read_text(encoding="utf-8"))
+last = len(pages) - 1 if args.end is None else min(args.end, len(pages) - 1)
+if not 0 <= args.start <= last:
+    sys.exit("Requested page range is empty")
+
+backend_dir = {"pipeline": "auto", "vlm": "vlm", "hybrid": "hybrid_auto"}
+out = args.o / args.p.stem / backend_dir[args.b.split("-")[0]]
+(out / "images").mkdir(parents=True)
+
+
+def save_image(key, pixels):
+    path = f"images/{hashlib.sha256(key.encode()).hexdigest()}.jpg"
+    (out / path).write_text(pixels, encoding="utf-8")
+    return path
+
+
+markdown, content_list = [], []
+for page_idx, blocks in enumerate(pages[args.start : last + 1]):
+    page = json.dumps(blocks)
+    for position, block in enumerate(blocks):
+        item = {"type": block["type"], "page_idx": page_idx}
+        key = f"{block['type']}/{page}_{page_idx}_{position}"
+        if block["type"] == "text":
+            item["text"] = block["text"]
+            markdown.append(block["text"])
+        else:
+            item["img_path"] = save_image(key, block["pixels"])
+            if "cell" in block:
+                cell = save_image(block["cell"], block["cell"])
+                item["table_body"] = f'<table><tr><td><img src="{cell}"/></td></tr></table>'
+                markdown.append(item["table_body"])
+            elif not block.get("unreferenced"):
+                markdown.append(f"![]({item['img_path']})")
+        content_list.append(item)
+
+name = args.p.stem
+(out / f"{name}.md").write_text("\\n\\n".join(markdown), encoding="utf-8")
+(out / f"{name}_content_list.json").write_text(
+    json.dumps(content_list), encoding="utf-8"
+)
+"""
+
+
+@pytest.fixture
+def fake_mineru(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """把假的 ``mineru`` 放到 PATH 最前面；本机装没装 MinerU 都不影响结果。"""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    command = bin_dir / "mineru"
+    command.write_text(f"#!{sys.executable}\n{_FAKE_MINERU}", encoding="utf-8")
+    command.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setitem(sys.modules, "mineru", None)
+    monkeypatch.setattr(MinerUEngine, "is_available", staticmethod(lambda: True))
+    # 失败时引擎会 pkill 整机的 mineru-api，测试里不能真杀
+    monkeypatch.setattr(
+        MinerUEngine, "_cleanup_residual_processes", staticmethod(lambda: None)
+    )
+
+
+@pytest.fixture
+def engine_in_process(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """引擎在本进程里跑：平时的 worker 是子进程，看不到 ``fake_mineru`` 的打桩。
+
+    临时目录换成一个软链接，macOS 的 ``/var`` 就是这样：路径一旦被 resolve，
+    就跟引擎给的对不上。
+    """
+    from negentropy.perceives.infra import EngineWorkerPool, engine_worker
+
+    pool = EngineWorkerPool(isolation="inline")
+    monkeypatch.setattr(engine_worker, "_pool_singleton", pool)
+    (tmp_path / "real_tmp").mkdir()
+    (tmp_path / "tmp").symlink_to(tmp_path / "real_tmp", target_is_directory=True)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows 按名字只找 .exe，放不了脚本当假命令"
+)
+@pytest.mark.usefixtures("fake_mineru")
+class TestMinerUConvertWithFakeCommand:
+    """假的 ``mineru`` 命令配真的 ``convert()``：参数、产物目录、归一化一起验。"""
+
+    @staticmethod
+    def _write_pdf(tmp_path: Path, pages: list) -> str:
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_text(json.dumps(pages), encoding="utf-8")
+        return str(pdf)
+
+    @pytest.fixture
+    def six_pages(self, tmp_path: Path) -> str:
+        return self._write_pdf(
+            tmp_path,
+            [[{"type": "text", "text": f"第 {n} 页正文"}] for n in range(1, 7)],
+        )
+
+    @pytest.mark.parametrize(
+        ("page_range", "expected"),
+        [
+            ((3, 4), [4]),
+            ((0, 3), [1, 2, 3]),
+            ((4, 99), [5, 6]),
+            (None, [1, 2, 3, 4, 5, 6]),
+        ],
+    )
+    def test_converts_only_requested_pages(
+        self, six_pages: str, tmp_path: Path, page_range, expected: list[int]
+    ) -> None:
+        """page_range 不含结束页，MinerU 的 --end 含：转出来的页要正好对上。"""
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        result = engine.convert(six_pages, page_range=page_range)
+
+        assert result is not None
+        assert [int(n) for n in re.findall(r"第 (\d) 页", result.markdown)] == expected
+
+    def test_consecutive_ranges_join_without_repeated_pages(
+        self, six_pages: str, tmp_path: Path
+    ) -> None:
+        """整篇按段转再拼起来，接缝处不重页也不漏页。"""
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        parts = [
+            engine.convert(six_pages, page_range=r) for r in [(0, 2), (2, 4), (4, 6)]
+        ]
+
+        joined = "\n".join(part.markdown for part in parts if part is not None)
+        assert [int(n) for n in re.findall(r"第 (\d) 页", joined)] == [1, 2, 3, 4, 5, 6]
+
+    def test_empty_range_never_launches_mineru(
+        self, six_pages: str, tmp_path: Path
+    ) -> None:
+        """(0, 0) 减一后是 -1，Python API 会当成转到最后一页，得在启动前拦下。"""
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        assert engine.convert(six_pages, page_range=(3, 3)) is None
+        assert engine.convert(six_pages, page_range=(0, 0)) is None
+        assert not (tmp_path / "out").exists()
+
+    @staticmethod
+    def _save_like_cli(result: MinerUConversionResult, dest: Path) -> list[Path]:
+        """照命令行的走法把图拷到正文旁边，返回正文引用的每张图该在的位置。"""
+        from negentropy.perceives.cli.commands.parse_pdf import _copy_image_assets
+        from negentropy.perceives.pdf.processor import PDFProcessor
+
+        built = PDFProcessor(enable_enhanced_features=False)._build_result_from_engine(
+            result, "mineru", "paper.pdf", False, "markdown"
+        )
+        _copy_image_assets(types.SimpleNamespace(**built), str(dest / "paper.md"))
+        refs = re.findall(r'(?:!\[\]\(|<img src=")([^")]+)', built["markdown"])
+        return [dest / ref for ref in refs]
+
+    @pytest.mark.parametrize(
+        "backend", ["pipeline", "vlm-auto-engine", "hybrid-auto-engine"]
+    )
+    def test_images_land_next_to_markdown(self, tmp_path: Path, backend: str) -> None:
+        """图在 <文档名>/<后端目录>/images/ 里，三种后端的目录名各不相同。"""
+        pdf = self._write_pdf(tmp_path, [[{"type": "image", "pixels": "图 1"}]])
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend=backend)
+        result = engine.convert(pdf)
+
+        assert result is not None
+        (saved,) = self._save_like_cli(result, tmp_path)
+        assert saved.read_text(encoding="utf-8") == "图 1"
+
+    def test_images_of_two_ranges_do_not_overwrite_each_other(
+        self, tmp_path: Path
+    ) -> None:
+        """两段的首图段内页号与位置都一样，落到同一个 images/ 也不能互相盖掉。"""
+        pdf = self._write_pdf(
+            tmp_path, [[{"type": "image", "pixels": f"图 {n}"}] for n in (1, 2)]
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        saved = []
+        for page_range in [(0, 1), (1, 2)]:
+            result = engine.convert(pdf, page_range=page_range)
+            assert result is not None
+            saved += self._save_like_cli(result, tmp_path)
+
+        assert [p.read_text(encoding="utf-8") for p in saved] == ["图 1", "图 2"]
+
+    def test_every_image_referenced_by_markdown_is_delivered(
+        self, tmp_path: Path
+    ) -> None:
+        """图表、没认出内容的表格、格子里嵌的图都不归 image 类型，正文照样引用。"""
+        pdf = self._write_pdf(
+            tmp_path,
+            [
+                [
+                    {"type": "image", "pixels": "照片"},
+                    {"type": "chart", "pixels": "柱状图"},
+                    {"type": "table", "pixels": "没认出内容的表格"},
+                    {"type": "table", "pixels": "整表截图", "cell": "格子里的图标"},
+                ]
+            ],
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        result = engine.convert(pdf)
+        assert result is not None
+        saved = self._save_like_cli(result, tmp_path)
+
+        expected = ["照片", "柱状图", "没认出内容的表格", "格子里的图标"]
+        assert [p.read_text(encoding="utf-8") for p in saved] == expected
+        # 正文没引用的整表截图不跟着交出来
+        assert sorted((tmp_path / "images").iterdir()) == sorted(saved)
+
+    def test_missing_referenced_image_is_logged(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """正文引用了、文件却不在：交不出图，至少留一条日志。"""
+        pdf = self._write_pdf(
+            tmp_path, [[{"type": "text", "text": "![](images/lost.jpg)"}]]
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        with caplog.at_level(logging.WARNING):
+            result = engine.convert(pdf)
+
+        assert result is not None
+        assert result.images == []
+        assert [m for m in caplog.messages if "图片未找到" in m and "lost.jpg" in m]
+
+    # 引擎先列 image 条目、再列正文引用的其余图，次序跟正文对不上；
+    # 图标被引用两次，lost.jpg 引用了但没有文件，还有一张图正文没引用。
+    _MIXED_IMAGES = [
+        {"type": "image", "pixels": "没被引用的图", "unreferenced": True},
+        {"type": "table", "pixels": "整表截图", "cell": "图标"},
+        {"type": "chart", "pixels": "柱状图"},
+        {"type": "text", "text": "![](images/lost.jpg)"},
+        {"type": "table", "pixels": "另一张整表截图", "cell": "图标"},
+        {"type": "image", "pixels": "照片"},
+    ]
+
+    @pytest.mark.usefixtures("engine_in_process")
+    async def test_mcp_client_gets_images_in_reference_order(
+        self, tmp_path: Path
+    ) -> None:
+        """主应用按次序给图命名：第 i 项必须是正文第 i 处引用的那张。"""
+        from fastmcp import Client
+
+        from negentropy.perceives.tools import app
+
+        pdf = self._write_pdf(tmp_path, [self._MIXED_IMAGES])
+        add_resource = patch.object(app, "add_resource", wraps=app.add_resource)
+        served = []
+        async with Client(app) as client:
+            with add_resource as spy:
+                response = await client.call_tool(
+                    "parse_pdf_to_markdown", {"pdf_source": pdf, "method": "mineru"}
+                )
+            data = response.structured_content
+            for asset in data["image_assets"]:
+                assert asset["mime_type"] == "image/jpeg"
+                if asset["resource_uri"] is None:
+                    served.append(None)
+                    continue
+                (content,) = await client.read_resource(asset["resource_uri"])
+                assert content.mimeType == "image/jpeg"
+                served.append(base64.b64decode(content.blob).decode("utf-8"))
+
+        refs = re.findall(r'images/([^")]+)', data["content"])
+        assert [a["filename"] for a in data["image_assets"]][: len(refs)] == refs
+        assert served == ["图标", "柱状图", None, "图标", "照片", "没被引用的图"]
+        assert spy.call_count == 4  # 重复引用的图标只注册一次
+
+    @pytest.mark.usefixtures("engine_in_process")
+    def test_cli_saves_each_image_once_under_its_own_name(self, tmp_path: Path) -> None:
+        """命令行会同时看到两份图片清单，同一张图只抄一份，名字跟正文引用一致。"""
+        from typer.testing import CliRunner
+
+        from negentropy.perceives.cli.app import app
+
+        pdf = self._write_pdf(tmp_path, [self._MIXED_IMAGES])
+        saved = tmp_path / "saved"
+        saved.mkdir()
+        with patch.object(shutil, "copy2", wraps=shutil.copy2) as copy:
+            result = CliRunner().invoke(
+                app, ["parse-pdf", pdf, "-m", "mineru", "-o", str(saved / "paper.md")]
+            )
+        assert result.exit_code == 0, result.output
+
+        names = {p.name for p in (saved / "images").iterdir()}
+        refs = re.findall(r'images/([^")]+)', (saved / "paper.md").read_text("utf-8"))
+        assert set(refs) - names == {"lost.jpg"}
+        # 图标、柱状图、照片，加上没被引用的那张
+        assert copy.call_count == len(names) == 4
+
+    def test_reference_outside_images_dir_is_ignored(self, tmp_path: Path) -> None:
+        """正文来自 PDF，不可信：借 ../ 指到别处的「图」不能读出来。"""
+        (tmp_path / "private.png").write_text("别处的文件", encoding="utf-8")
+        ref = f"images/{'../' * 5}private.png"
+        pdf = self._write_pdf(
+            tmp_path, [[{"type": "text", "text": f'![]({ref}) <img src="{ref}"/>'}]]
+        )
+        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
+        result = engine.convert(pdf)
+
+        assert result is not None
+        assert result.images == []
+
+
+_BROKEN = 'echo "进度 10%" >&2; echo "boom-7431: weights file is truncated" >&2; exit 1'
+
+
+def _replace_fake_mineru(tmp_path: Path, script: str) -> None:
+    command = tmp_path / "bin" / "mineru"
+    command.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows 按名字只找 .exe，放不了脚本当假命令"
+)
+@pytest.mark.usefixtures("fake_mineru", "engine_in_process")
+class TestMinerUFailureReasons:
+    """点名 mineru 时，失败要说得出原因，而不是「Unknown extraction error」。"""
+
+    async def _convert(self, tmp_path: Path, script: str):
+        from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
+
+        _replace_fake_mineru(tmp_path, script)
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_text("[]", encoding="utf-8")
+        response = await parse_pdf_to_markdown(str(pdf), method="mineru")
+        assert not response.success
+        assert response.error.startswith("MinerU 转换失败：")
+        return response.error
+
+    @pytest.mark.parametrize(
+        ("script", "expected"),
+        [
+            (_BROKEN, ["退出码 1", "boom-7431"]),
+            ("exit 3", ["退出码 3", "没有错误输出"]),
+            ("exit 0", ["content_list.json"]),
+            ('echo "model missing" >&2', ["content_list.json", "model missing"]),
+            # -o 是第 4 个参数
+            (
+                'mkdir -p "$4/p/auto"; echo "[]" > "$4/p/auto/p_content_list.json"',
+                ["正文是空的"],
+            ),
+        ],
+    )
+    async def test_reason_reaches_the_response(
+        self, tmp_path: Path, script: str, expected: list[str]
+    ) -> None:
+        error = await self._convert(tmp_path, script)
+        for text in expected:
+            assert text in error
+
+    async def test_only_the_tail_of_stderr_is_quoted(self, tmp_path: Path) -> None:
+        noisy = 'i=0; while [ $i -lt 300 ]; do echo "line-$i" >&2; i=$((i+1)); done'
+        error = await self._convert(tmp_path, f"{noisy}; exit 1")
+        assert "line-299" in error and "line-200" not in error
+
+    async def test_timeout_is_named(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def hang(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+        monkeypatch.setattr(subprocess, "run", hang)
+        assert "超过 600 秒" in await self._convert(tmp_path, "exit 0")
+
+    async def test_missing_command_is_named(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
+        assert "找不到 mineru 命令" in await self._convert(tmp_path, "exit 0")
+
+    @pytest.mark.parametrize("remote", [False, True])
+    def test_cli_says_why_and_keeps_the_old_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, remote: bool
+    ) -> None:
+        from fastmcp.client.transports import FastMCPTransport
+        from typer.testing import CliRunner
+
+        from negentropy.perceives.cli.app import app
+        from negentropy.perceives.tools import app as server
+
+        monkeypatch.setattr(
+            "fastmcp.client.transports.StreamableHttpTransport",
+            lambda **_: FastMCPTransport(server),
+        )
+        _replace_fake_mineru(tmp_path, _BROKEN)
+        pdf, old = tmp_path / "paper.pdf", tmp_path / "paper.md"
+        pdf.write_text("[]", encoding="utf-8")
+        old.write_text("原来的内容", encoding="utf-8")
+        where = ["--remote", "http://in-process"] if remote else []
+
+        # 实时日志一输出，CliRunner 就收不到后面的内容
+        logging.disable(logging.CRITICAL)
+        try:
+            result = CliRunner().invoke(
+                app,
+                ["parse-pdf", str(pdf), *where, "-m", "mineru", "-o", str(old)],
+            )
+        finally:
+            logging.disable(logging.NOTSET)
+
+        assert result.exit_code == 1, result.output
+        assert "boom-7431" in result.output.strip().splitlines()[-1]
+        assert old.read_text("utf-8") == "原来的内容"
+
+
+async def test_engine_error_keeps_its_message_across_processes() -> None:
+    """子进程里抛的 ``EngineError`` 到了父进程，原话不加类名前缀。"""
+    from negentropy.perceives.infra.engine_worker import EngineError, EngineWorker
+
+    class _Conn:
+        def send(self, request):
+            self.request_id = request["id"]
+
+        def recv(self):
+            return {
+                "id": self.request_id,
+                "ok": False,
+                "exc_class": "EngineError",
+                "error": "超过 600 秒没跑完",
+            }
+
+    worker = EngineWorker("mineru")
+    worker._conn = _Conn()
+    worker.is_alive = lambda: True
+    with pytest.raises(EngineError, match="^超过 600 秒没跑完$"):
+        await worker.call("convert", {})
+
+
+class TestMinerUPageRangeArguments:
+    """两条调用路径都要把不含尾的 page_range 换成 MinerU 的含尾页号。"""
+
+    @pytest.mark.parametrize(
+        ("page_range", "expected"),
+        [
+            ((3, 4), ["--start", "3", "--end", "3"]),
+            ((0, 3), ["--start", "0", "--end", "2"]),
+            (None, []),
+        ],
+    )
+    def test_cli_command(self, page_range, expected: list[str]) -> None:
+        cmd = MinerUEngine()._build_cli_cmd(
+            "a.pdf", Path("out"), "pipeline", page_range
+        )
+        assert (
+            cmd == ["mineru", "-p", "a.pdf", "-o", "out", "-b", "pipeline"] + expected
+        )
+
+    @pytest.mark.parametrize(
+        ("page_range", "expected"),
+        [((3, 4), (3, 3)), ((0, 3), (0, 2)), (None, (None, None))],
+    )
+    def test_python_api(
+        self, page_range, expected, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[dict] = []
+        cli = types.ModuleType("mineru.cli")
+        cli.pdf_parse = lambda **kwargs: calls.append(kwargs)  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "mineru", types.ModuleType("mineru"))
+        monkeypatch.setitem(sys.modules, "mineru.cli", cli)
+
+        MinerUEngine(backend="pipeline")._convert_via_python_api(
+            "a.pdf", tmp_path, page_range
+        )
+
+        (kwargs,) = calls
+        assert (kwargs.get("start_page_id"), kwargs.get("end_page_id")) == expected
 
 
 # ============================================================

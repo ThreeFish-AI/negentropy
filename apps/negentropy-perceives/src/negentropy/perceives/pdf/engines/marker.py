@@ -346,7 +346,8 @@ class MarkerEngine:
                 使用文件引用模式）。
 
         Returns:
-            ``MarkerConversionResult`` 或 ``None``（当 Marker 不可用或转换失败时）。
+            ``MarkerConversionResult``；Marker 不可用时返回 ``None``。
+            转换失败时原样抛出异常。
         """
         if not self.is_available():
             return None
@@ -411,7 +412,7 @@ class MarkerEngine:
             )
         except Exception as e:
             logger.warning("Marker 转换失败: %s", e)
-            return None
+            raise
 
     # ------------------------------------------------------------------
     # 结构化元素提取

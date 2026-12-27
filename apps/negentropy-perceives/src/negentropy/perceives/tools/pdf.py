@@ -51,8 +51,8 @@ async def parse_pdf_to_markdown(
         Optional[List[int]],
         Field(
             default=None,
-            description="""页面范围 [start, end] 用于部分提取，两个整数表示起始页和结束页。
-                示例：[1, 10]提取第 1-10页。页码从 0 开始计数""",
+            description="""页面范围 [start, end] 用于部分提取。页码从 0 开始计数，结束页不算在内。
+                示例：[0, 10] 提取原文第 1 到 10 页。marker 不支持页码范围，给了也转全本""",
         ),
     ],
     output_format: Annotated[
@@ -182,7 +182,7 @@ async def parse_pdfs_to_markdown(
         List[str],
         Field(
             ...,
-            description="""PDF 源列表，支持混合使用 URL 和本地文件路径。URL 将并发下载，本地文件需确保存在且可读。
+            description="""PDF 源列表，支持混合使用 URL 和本地文件路径。逐份处理，本地文件需确保存在且可读。
                 示例：[
                     "https://example.com/doc1.pdf",
                     "/path/to/doc2.pdf",
@@ -212,8 +212,8 @@ async def parse_pdfs_to_markdown(
     page_range: Annotated[
         Optional[List[int]],
         Field(
-            description="""应用于所有PDF的统一页面范围 [start, end]。如未指定则提取全部页面。页码从 0 开始计数。
-                示例：[0, 5] 为所有PDF提取前 5 页""",
+            description="""应用于所有PDF的统一页面范围 [start, end]。如未指定则提取全部页面。页码从 0 开始计数，结束页不算在内。
+                示例：[0, 5] 为所有PDF提取前 5 页。marker 不支持页码范围，给了也转全本""",
         ),
     ] = None,
     output_format: Annotated[
@@ -260,18 +260,18 @@ async def parse_pdfs_to_markdown(
         Field(
             default=None,
             ge=1,
-            description="整批任务级超时秒数（整批共用）。为空则使用配置 task_timeout_seconds（默认 900s / 15 min）。",
+            description="整批任务级超时秒数（整批共用）。为空则按 task_timeout_seconds（默认 900s / 15 min）乘份数。",
         ),
     ] = None,
 ) -> BatchPDFResponse:
     """
-    Parse multiple PDF documents into Markdown format concurrently.
+    Parse multiple PDF documents into Markdown format.
 
     This tool provides batch processing for converting multiple PDFs to Markdown.
-    It processes all PDFs concurrently for better performance.
+    Each PDF goes through the same conversion as parse_pdf_to_markdown, one at a
+    time; a failed one carries its own error and does not stop the others.
 
     Capabilities:
-    - Concurrent processing of multiple PDFs
     - Support for both URLs and local file paths
     - Consistent extraction settings across all PDFs
     - Detailed summary statistics

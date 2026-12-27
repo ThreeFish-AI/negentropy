@@ -146,14 +146,20 @@ def extract_formulas_dual_path(
     高保真路径：Docling CodeFormula（需安装可选依赖）
     降级路径：PyMuPDF 字体分析 + Unicode→LaTeX 映射
     """
-    if not enhanced_processor:
+    # 所选页面什么都没有就不提取，省得为空白页加载公式模型
+    if not enhanced_processor or not any(
+        doc[i].get_text().strip() or doc[i].get_images() or doc[i].get_drawings()
+        for i in range(start_page, end_page)
+    ):
         return
 
     if DoclingFormulaEnricher.is_available():
         try:
             logger.info("使用 Docling CodeFormula 模型提取公式")
             enricher = DoclingFormulaEnricher()
-            docling_md = enricher.get_markdown_with_formulas(str(pdf_path))
+            docling_md = enricher.get_markdown_with_formulas(
+                str(pdf_path), page_range=(start_page, end_page)
+            )
             inject_docling_formulas(enhanced_processor, docling_md)
             return
         except Exception as e:

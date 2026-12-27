@@ -118,7 +118,8 @@ class NegentropyPerceivesClient:
             self._connected = True
         except Exception as exc:  # pragma: no cover - delegated to FastMCP
             raise NegentropyPerceivesConnectionError(
-                f"Failed to connect to negentropy-perceives service at {self.base_url}"
+                f"Failed to connect to negentropy-perceives service at {self.base_url}: "
+                f"{exc}"
             ) from exc
 
     async def close(self) -> None:
@@ -172,7 +173,21 @@ class NegentropyPerceivesClient:
             )
         except Exception as exc:  # pragma: no cover - delegated to FastMCP
             raise NegentropyPerceivesToolError(
-                f"Tool '{name}' failed on negentropy-perceives service"
+                f"Tool '{name}' failed on negentropy-perceives service: {exc}"
+            ) from exc
+
+    async def read_resource(self, uri: str) -> list[Any]:
+        """Read an MCP resource, e.g. an extracted image (MCP mode only)."""
+        if self._mode == "direct":
+            raise NegentropyPerceivesError(
+                "read_resource() is not available in direct mode"
+            )
+        await self.connect()
+        try:
+            return await self._client.read_resource(uri)
+        except Exception as exc:  # pragma: no cover - delegated to FastMCP
+            raise NegentropyPerceivesError(
+                f"Failed to read resource {uri}: {exc}"
             ) from exc
 
     # ── Typed convenience methods ──
@@ -366,7 +381,7 @@ class NegentropyPerceivesClient:
         embed_images: bool = False,
         enhanced_options: dict[str, Any] | None = None,
     ) -> BatchPDFResponse:
-        """Parse multiple PDF documents into Markdown format concurrently."""
+        """Parse multiple PDF documents into Markdown format."""
         if self._mode == "direct":
             from .ops.pdf import parse_pdfs_to_markdown as _op
 

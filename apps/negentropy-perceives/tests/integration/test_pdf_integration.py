@@ -5,6 +5,7 @@ import tempfile
 import os
 from unittest.mock import patch, MagicMock
 
+from negentropy.perceives.models import PDFResponse
 from negentropy.perceives.pdf.processor import PDFProcessor
 from tests.integration.tooling import build_pdf_tool_kwargs, select_tools
 
@@ -141,8 +142,13 @@ class TestPDFToolsIntegration:
             "negentropy.perceives.ops.pdf.create_pdf_processor"
         ) as mock_get_processor:
             mock_get_processor.return_value = pdf_processor
-            with patch.object(pdf_processor, "batch_process_pdfs") as mock_batch:
-                mock_batch.return_value = batch_result
+            with (
+                patch(
+                    "negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None
+                ),
+                patch.object(pdf_processor, "process_pdf") as mock_batch,
+            ):
+                mock_batch.side_effect = batch_result["results"]
 
                 # Execute batch tool
                 result = await batch_tool.fn(
@@ -197,19 +203,12 @@ class TestPDFToolsIntegration:
                 )
                 assert result.success is False
 
-        # Test empty PDF sources list for batch tool - should be validated by the tool
-        with patch(
-            "negentropy.perceives.ops.pdf.create_pdf_processor",
-            return_value=pdf_processor,
-        ):
-            with patch.object(pdf_processor, "batch_process_pdfs") as mock_batch:
-                mock_batch.return_value = {
-                    "success": False,
-                    "error": "PDF sources list cannot be empty",
-                }
-
-                result = await batch_tool.fn(pdf_sources=[], **build_pdf_tool_kwargs())
-                assert result.success is False
+        # Test empty PDF sources list for batch tool - 不该去转任何一份
+        with patch("negentropy.perceives.ops.pdf.parse_pdf_to_markdown") as single:
+            result = await batch_tool.fn(pdf_sources=[], **build_pdf_tool_kwargs())
+            assert result.success is False
+            assert result.total_pdfs == 0
+            single.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_pdf_tools_with_page_range(
@@ -507,9 +506,12 @@ class TestPDFIntegrationWithRealProcessing:
                     "negentropy.perceives.ops.pdf.create_pdf_processor",
                     return_value=test_pdf_processor,
                 ),
-                patch.object(test_pdf_processor, "batch_process_pdfs") as mock_batch,
+                patch(
+                    "negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None
+                ),
+                patch.object(test_pdf_processor, "process_pdf") as mock_batch,
             ):
-                mock_batch.return_value = {
+                mock_batch.side_effect = {
                     "success": True,
                     "results": [
                         {
@@ -534,7 +536,7 @@ class TestPDFIntegrationWithRealProcessing:
                         "method_used": "auto",
                         "output_format": "markdown",
                     },
-                }
+                }["results"]
 
                 result = await batch_tool.fn(
                     pdf_sources=[real_path, fake_path],
@@ -748,27 +750,18 @@ class TestPDFIntegrationWithRealProcessing:
                 )
                 assert result.success is False
 
-        # Test empty batch list - validation happens at execution
+        # 批量逐份走单篇那条路：一份失败带自己的原因，不影响另一份
+        common = {"method": "auto", "output_format": "markdown", "conversion_time": 0}
+        replies = [
+            PDFResponse(success=True, pdf_source="/a.pdf", content="A", **common),
+            PDFResponse(success=False, pdf_source="/b.pdf", error="打不开", **common),
+        ]
         with patch(
-            "negentropy.perceives.ops.pdf.create_pdf_processor",
-            return_value=pdf_processor,
-        ):
-            with patch.object(pdf_processor, "batch_process_pdfs") as mock_batch:
-                mock_batch.return_value = {
-                    "success": False,
-                    "error": "PDF sources list cannot be empty",
-                }
-
-                result = await batch_tool.fn(
-                    pdf_sources=[],
-                    method="auto",
-                    include_metadata=True,
-                    page_range=None,
-                    output_format="markdown",
-                    extract_images=True,
-                    extract_tables=True,
-                    extract_formulas=True,
-                    embed_images=False,
-                    enhanced_options=None,
-                )
-                assert result.success is False
+            "negentropy.perceives.ops.pdf.parse_pdf_to_markdown", side_effect=replies
+        ) as single:
+            result = await batch_tool.fn(
+                pdf_sources=["/a.pdf", "/b.pdf"], **build_pdf_tool_kwargs()
+            )
+            assert single.await_count == 2
+            assert (result.successful_count, result.failed_count) == (1, 1)
+            assert [r.error for r in result.results] == [None, "打不开"]

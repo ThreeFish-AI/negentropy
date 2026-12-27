@@ -83,6 +83,8 @@ def _format_as_markdown(data: dict[str, Any]) -> str:
             item_url = item.get("url") or item.get("pdf_source", f"Item {i}")
             item_success = item.get("success", False)
             lines.append(f"{i}. {'OK' if item_success else 'FAIL'} — {item_url}")
+        for item in results:
+            lines.extend(["", "---", "", _format_as_markdown(item)])
 
     return "\n".join(lines)
 
@@ -110,6 +112,9 @@ def _format_as_plain(data: dict[str, Any]) -> str:
     stats = _extract_stats(data)
     for key, value in stats.items():
         lines.append(f"{key}: {value}")
+
+    for item in data.get("results", []):
+        lines.extend(["", _format_as_plain(item)])
 
     return "\n".join(lines)
 

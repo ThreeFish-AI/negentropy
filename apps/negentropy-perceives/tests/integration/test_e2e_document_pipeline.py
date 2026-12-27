@@ -14,6 +14,7 @@ import time
 from unittest.mock import patch
 
 from negentropy.perceives.tools import web_scraper
+from tests.integration.tooling import per_document
 
 
 # ---------------------------------------------------------------------------
@@ -458,7 +459,8 @@ class TestDocumentPipeline:
                 "negentropy.perceives.ops.pdf.create_pdf_processor",
                 return_value=pdf_processor,
             ),
-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
+            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
+            patch.object(pdf_processor, "process_pdf") as mock_batch_pdf,
         ):
 
             async def mock_batch_process(
@@ -503,7 +505,7 @@ class TestDocumentPipeline:
                     },
                 }
 
-            mock_batch_pdf.side_effect = mock_batch_process
+            mock_batch_pdf.side_effect = per_document(mock_batch_process)
 
             start_time = time.time()
             pdf_batch_result = await batch_pdf_tool.fn(

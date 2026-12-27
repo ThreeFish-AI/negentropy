@@ -7,11 +7,11 @@
 ``convert()`` 安全返回 ``None``，由上层 ``PDFProcessor`` 自动切换至
 其他可用路径。
 
-MinerU 输出结构（v2.x+）：
-    输出目录/
-    ├── content_list.json          # 结构化内容列表（含 text/table/image/equation 类型）
-    └── auto/                      # 自动生成的 Markdown 文件
-        └── <filename>.md
+MinerU 输出结构（v3.x）：
+    输出目录/<文档名>/<后端目录>/     # 后端目录：auto、vlm 或 hybrid_auto
+    ├── <文档名>.md
+    ├── <文档名>_content_list.json  # 结构化内容列表（含 text/table/image/equation 类型）
+    └── images/                    # 正文与 img_path 都以 images/<sha256>.jpg 引用
 
 设计模式参考: 与 ``docling_engine.py`` 保持对称结构，便于上层统一调度。
 """
@@ -26,7 +26,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from ...infra.engine_worker import EngineError
+
 logger = logging.getLogger(__name__)
+
+# 正文引用的本地图：``![](images/x.jpg)`` 与表格 HTML 里的 ``<img src="images/x.jpg"/>``。
+# 正文来自 PDF、不可信，文件名不许带路径分隔符，免得借 ``../`` 读到别处。
+_LOCAL_IMAGE_REF_RE = re.compile(r'(?:\]\(|\bsrc=")(images/[^/\\()"\s]+)')
 
 
 # ---------------------------------------------------------------------------
@@ -335,10 +341,18 @@ class MinerUEngine:
                 使用文件引用模式）。
 
         Returns:
-            ``MinerUConversionResult`` 或 ``None``（当 MinerU 不可用或转换失败时）。
+            ``MinerUConversionResult``；MinerU 不可用或页码范围为空时返回 ``None``。
+
+        Raises:
+            EngineError: 转换失败，消息里带原因。
         """
         if not self.is_available():
             logger.debug("MinerU 不可用，跳过转换")
+            return None
+
+        # 空范围减一后会变成 -1，MinerU 的 Python API 把它当成「转到最后一页」
+        if page_range is not None and page_range[0] >= page_range[1]:
+            logger.warning("MinerU 页码范围为空，跳过转换: %s", page_range)
             return None
 
         # 确保输出目录存在
@@ -405,8 +419,9 @@ class MinerUEngine:
 
             # 页码范围处理
             if page_range is not None:
-                api_kwargs["start_page_id"] = page_range[0]
-                api_kwargs["end_page_id"] = page_range[1]
+                start, last = self._to_inclusive_range(page_range)
+                api_kwargs["start_page_id"] = start
+                api_kwargs["end_page_id"] = last
 
             logger.info(
                 "MinerU Python API 调用: path=%s, backend=%s, output=%s",
@@ -438,7 +453,7 @@ class MinerUEngine:
         调用命令格式：
             ``mineru -p <input> -o <output_dir> -b <backend>``
 
-        可选页码范围（MinerU v3.x）：
+        可选页码范围（MinerU v3.x，0-based，``--end`` 那一页算在内）：
             ``mineru -p <input> -o <output_dir> -b <backend> --start N --end N``
 
         容错策略：
@@ -467,31 +482,44 @@ class MinerUEngine:
                 timeout=600,
                 env=env,
             )
-
-            if result.returncode != 0:
-                return self._handle_cli_failure(
-                    result,
-                    pdf_path,
-                    output_dir,
-                    backend,
-                    page_range,
-                )
-
-            if result.stdout:
-                logger.debug("MinerU CLI 输出: %s", result.stdout[:200])
-
-            return self._normalize_output(output_dir, pdf_path)
-
-        except FileNotFoundError:
-            logger.warning("MinerU CLI 命令未找到，请确认 mineru 已安装且在 PATH 中")
-            return None
-        except subprocess.TimeoutExpired:
-            logger.warning("MinerU CLI 执行超时（600 秒）")
+        except FileNotFoundError as e:
+            raise EngineError("找不到 mineru 命令，请确认已安装且在 PATH 中") from e
+        except subprocess.TimeoutExpired as e:
             self._cleanup_residual_processes()
-            return None
-        except Exception as e:
-            logger.warning("MinerU CLI 执行异常: %s", e)
-            return None
+            raise EngineError("mineru 超过 600 秒没跑完") from e
+
+        if result.returncode != 0:
+            return self._handle_cli_failure(
+                result,
+                pdf_path,
+                output_dir,
+                backend,
+                page_range,
+            )
+
+        if result.stdout:
+            logger.debug("MinerU CLI 输出: %s", result.stdout[:200])
+
+        return self._require_output(output_dir, pdf_path, result.stderr)
+
+    def _require_output(
+        self, output_dir: Path, pdf_path: str, stderr: Optional[str]
+    ) -> MinerUConversionResult:
+        """``mineru`` 正常退出后必须有产物，没有就是失败。"""
+        result = self._normalize_output(output_dir, pdf_path)
+        if result is None:
+            tail = self._stderr_tail(stderr)
+            raise EngineError(
+                "mineru 没有产出可用的 content_list.json"
+                + (f"：{tail}" if tail else "")
+            )
+        return result
+
+    @staticmethod
+    def _stderr_tail(stderr: Optional[str]) -> str:
+        """stderr 最后几行拼成一行；进度条用 ``\r`` 刷新，也按行切。"""
+        lines = [s.strip() for s in re.split(r"[\r\n]+", stderr or "") if s.strip()]
+        return " | ".join(lines[-3:])[-500:]
 
     def _build_cli_cmd(
         self,
@@ -503,9 +531,15 @@ class MinerUEngine:
         """构建 MinerU CLI 命令行。"""
         cmd = ["mineru", "-p", pdf_path, "-o", str(output_dir), "-b", backend]
         if page_range is not None:
-            cmd.extend(["--start", str(page_range[0])])
-            cmd.extend(["--end", str(page_range[1])])
+            start, last = self._to_inclusive_range(page_range)
+            cmd.extend(["--start", str(start), "--end", str(last)])
         return cmd
+
+    @staticmethod
+    def _to_inclusive_range(page_range: Tuple[int, int]) -> Tuple[int, int]:
+        """不含结束页的 ``(start, end)`` → MinerU 的 (首页, 末页)，末页算在内。"""
+        start, end = page_range
+        return start, end - 1
 
     def _handle_cli_failure(
         self,
@@ -514,8 +548,11 @@ class MinerUEngine:
         output_dir: Path,
         backend: str,
         page_range: Optional[Tuple[int, int]],
-    ) -> Optional[MinerUConversionResult]:
-        """处理 MinerU CLI 执行失败：尝试部分恢复 + backend 降级重试。"""
+    ) -> MinerUConversionResult:
+        """处理 MinerU CLI 执行失败：尝试部分恢复 + backend 降级重试。
+
+        都救不回来时抛 ``EngineError``，说的是最后一次尝试的原因。
+        """
         stderr_tail = result.stderr[-4000:] if result.stderr else "无错误输出"
         stdout_tail = result.stdout[-2000:] if result.stdout else ""
 
@@ -554,6 +591,10 @@ class MinerUEngine:
             )
             return partial
 
+        def failure(failed: subprocess.CompletedProcess, label: str) -> EngineError:
+            tail = self._stderr_tail(failed.stderr) or "没有错误输出"
+            return EngineError(f"mineru 退出码 {failed.returncode}{label}：{tail}")
+
         # VLM 后端降级：vlm-auto-engine → pipeline（CPU 模式，慢但稳定）
         if "vlm" in backend or "auto-engine" in backend:
             fallback_backend = "pipeline"
@@ -577,23 +618,20 @@ class MinerUEngine:
                     text=True,
                     timeout=300,
                 )
-                if retry_result.returncode == 0:
-                    return self._normalize_output(output_dir, pdf_path)
+            except subprocess.TimeoutExpired as e:
+                raise EngineError("mineru 用 pipeline 后端重试超过 300 秒没跑完") from e
 
-                retry_stderr = (
-                    retry_result.stderr[-4000:] if retry_result.stderr else ""
-                )
-                logger.warning(
-                    "MinerU pipeline backend 重试也失败 (exit_code=%d): %s",
-                    retry_result.returncode,
-                    retry_stderr,
-                )
-            except subprocess.TimeoutExpired:
-                logger.warning("MinerU pipeline backend 重试超时（300 秒）")
-            except Exception as e:
-                logger.warning("MinerU pipeline backend 重试异常: %s", e)
+            if retry_result.returncode == 0:
+                return self._require_output(output_dir, pdf_path, retry_result.stderr)
 
-        return None
+            logger.warning(
+                "MinerU pipeline backend 重试也失败 (exit_code=%d): %s",
+                retry_result.returncode,
+                (retry_result.stderr or "")[-4000:],
+            )
+            raise failure(retry_result, "（pipeline 后端重试）")
+
+        raise failure(result, "")
 
     @staticmethod
     def _cleanup_residual_processes() -> None:
@@ -618,15 +656,9 @@ class MinerUEngine:
     ) -> Optional[MinerUConversionResult]:
         """将 MinerU 输出归一化为 ``MinerUConversionResult``。
 
-        MinerU 输出目录结构（v2.x+）：
-            output_dir/
-            ├── content_list.json   # 结构化内容列表
-            └── auto/               # Markdown 输出
-                └── <name>.md
-
-        解析流程：
+        输出目录结构见模块说明。解析流程：
             1. 读取 ``content_list.json`` 获取结构化数据
-            2. 读取 ``auto/`` 目录下的 Markdown 文件获取完整文本
+            2. 读取 Markdown 文件获取完整文本
             3. 从 content_list 中提取表格、公式、图片等结构化元素
 
         Args:
@@ -664,7 +696,7 @@ class MinerUEngine:
         # 提取结构化元素
         tables = self._extract_tables(content_list)
         formulas = self._extract_formulas(content_list, markdown)
-        images = self._extract_images(content_list, output_dir)
+        images = self._extract_images(content_list, content_list_path.parent, markdown)
         code_blocks = self._extract_code_blocks(content_list)
 
         # 提取元数据
@@ -1002,25 +1034,37 @@ class MinerUEngine:
     def _extract_images(
         self,
         content_list: List[Dict[str, Any]],
-        output_dir: Path,
+        base_dir: Path,
+        markdown: str = "",
     ) -> List[MinerUImage]:
-        """从 content_list 提取图片信息。
+        """提取图片信息：content_list 的 image 条目，加上正文引用的其余图片。
 
-        MinerU content_list 中 type="image" 的条目包含图片路径和元数据。
-        图片文件通常保存在输出目录的 ``images/`` 子目录中。
+        图表、印章、没认出内容的表格与公式（拿截图顶上）归在别的 type 下，
+        表格里嵌的图没有单独条目，但正文都会引用，不交出来就是死链。
 
         Args:
             content_list: MinerU content_list.json 内容。
-            output_dir: MinerU 输出根目录（用于解析图片相对路径）。
+            base_dir: content_list.json 所在目录，``img_path`` 相对于它。
+            markdown: MinerU 输出的 Markdown 文本。
 
         Returns:
             提取的图片列表。
         """
         images: List[MinerUImage] = []
 
-        for item in content_list:
-            if item.get("type") != "image":
+        items = [item for item in content_list if item.get("type") == "image"]
+        listed = {item.get("img_path") for item in items}
+        for ref in dict.fromkeys(_LOCAL_IMAGE_REF_RE.findall(markdown)):
+            if ref in listed:
                 continue
+            if (base_dir / ref).is_file():
+                items.append({"img_path": ref})
+            else:
+                logger.warning(
+                    "MinerU 图片未找到，正文里的链接会失效: %s", base_dir / ref
+                )
+
+        for item in items:
             try:
                 page_no = item.get("page_no", None)
                 caption = item.get("text", "")
@@ -1039,16 +1083,21 @@ class MinerUEngine:
                     if img_p.is_absolute():
                         local_path = str(img_p)
                     else:
-                        # 相对于输出目录
+                        # 相对于 content_list.json 所在目录
                         candidates = [
-                            output_dir / img_path,
-                            output_dir / "images" / img_path,
-                            output_dir / "auto" / img_path,
+                            base_dir / img_path,
+                            base_dir / "images" / img_path,
+                            base_dir / "auto" / img_path,
                         ]
                         for candidate in candidates:
                             if candidate.exists():
                                 local_path = str(candidate)
                                 break
+                        else:
+                            logger.warning(
+                                "MinerU 图片未找到，正文里的链接会失效: %s",
+                                base_dir / img_path,
+                            )
 
                 # 尝试读取图片尺寸
                 width, height = self._read_image_dimensions(local_path)
