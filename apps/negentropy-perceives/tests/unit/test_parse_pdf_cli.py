@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import click
+import fitz
 import pytest
 from click.testing import Result
 from fastmcp.client.transports import FastMCPTransport
@@ -70,6 +71,39 @@ def engine_image(tmp_path: Path) -> Path:
     path.parent.mkdir()
     path.write_bytes(b"png")
     return path
+
+
+def _write_pdf(path: Path, *pages: str) -> None:
+    """造一份真的 PDF；空串就是一页白纸。"""
+    doc = fitz.open()
+    for text in pages:
+        page = doc.new_page()
+        if text:
+            page.insert_text((72, 72), text)
+    doc.save(str(path))
+    doc.close()
+
+
+@pytest.mark.parametrize("method", ["pymupdf", "pypdf"])
+def test_page_past_the_end_keeps_the_old_file(
+    parse_pdf: Callable[..., Result],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+) -> None:
+    """以前是 success=True、正文空串，把 -o 的文件写成 0 字节。"""
+    monkeypatch.chdir(tmp_path)
+    _write_pdf(tmp_path / "paper.pdf", "one", "two", "three")
+    old = tmp_path / "paper.md"
+    old.write_text("原来的内容", encoding="utf-8")
+
+    result = parse_pdf(
+        "-m", method, "--page-start", "3", "--page-end", "4", "-o", "paper.md"
+    )
+
+    assert result.exit_code == 1, result.output
+    assert "全文共 3 页" in result.output
+    assert old.read_text("utf-8") == "原来的内容"
 
 
 @pytest.mark.parametrize("option", ["--page-start", "--page-end"])

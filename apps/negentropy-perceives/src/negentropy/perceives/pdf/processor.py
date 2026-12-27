@@ -347,6 +347,17 @@ class PDFProcessor:
                         "source": pdf_source,
                     }
 
+            # 首页超出全文时各引擎要么给空结果、要么报各自的错，在这里统一拦下
+            if page_range:
+                from ..core.types import page_range_past_end
+                from ..pipeline.batch_merge import detect_pdf_total_pages
+
+                error = page_range_past_end(
+                    page_range, detect_pdf_total_pages(str(pdf_path))
+                )
+                if error:
+                    return {"success": False, "error": error, "source": pdf_source}
+
             # Derive PDF basename for image naming
             pdf_name = Path(pdf_source).stem if pdf_source else ""
 

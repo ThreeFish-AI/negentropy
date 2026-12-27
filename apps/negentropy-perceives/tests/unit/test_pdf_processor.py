@@ -58,6 +58,14 @@ from pathlib import Path
 import tempfile
 import os
 
+import fitz
+
+from negentropy.perceives.pipeline.models import PreprocessingInput
+from negentropy.perceives.pipeline.stages.pdf.preprocessing import (
+    FitzPreprocessor,
+    PyPDFPreprocessor,
+)
+
 from negentropy.perceives.pdf.processor import PDFProcessor
 
 
@@ -1122,3 +1130,62 @@ class TestNamedEngineFailureReason:
 
         assert result["success"] is False
         assert result["error"] == f"{display} 转换失败：model blew up"
+
+
+class TestPageRangePastEnd:
+    """首页超出全文：报失败并说清一共几页，不能交回一份空正文。"""
+
+    @pytest.fixture
+    def three_pages(self, tmp_path):
+        path = tmp_path / "three.pdf"
+        doc = fitz.open()
+        for number in (1, 2, 3):
+            doc.new_page().insert_text((72, 72), f"Body of page {number}")
+        doc.save(str(path))
+        doc.close()
+        return path
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "method",
+        ["auto", "smart", "docling", "mineru", "marker", "pymupdf", "pypdf"],
+    )
+    async def test_processor_reports_page_count(self, three_pages, method):
+        """拦在任何引擎和 LLM 编排之前。"""
+        pool = AsyncMock()
+        with (
+            patch("negentropy.perceives.infra.get_engine_pool", return_value=pool),
+            patch(
+                "negentropy.perceives.pdf.llm.orchestrator.LLMOrchestrator.orchestrate"
+            ) as orchestrate,
+        ):
+            result = await PDFProcessor().process_pdf(
+                str(three_pages), method=method, page_range=(3, 4)
+            )
+
+        assert result["success"] is False
+        assert "全文共 3 页" in result["error"]
+        pool.run.assert_not_awaited()
+        orchestrate.assert_not_called()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("method", ["pymupdf", "pypdf"])
+    async def test_range_ending_past_the_last_page_is_clamped(
+        self, three_pages, method
+    ):
+        result = await PDFProcessor().process_pdf(
+            str(three_pages), method=method, page_range=(2, 9)
+        )
+        assert result["success"] is True
+        assert "Body of page 3" in result["text"]
+        assert "Body of page 2" not in result["text"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("preprocessor", [FitzPreprocessor, PyPDFPreprocessor])
+    async def test_pipeline_stops_at_preprocessing(self, three_pages, preprocessor):
+        """``auto`` 先走流水线：这里不拦，会得到一次「成功」的空结果。"""
+        result = await preprocessor()._run(
+            PreprocessingInput(source=str(three_pages), page_range=(3, 4))
+        )
+        assert result.success is False
+        assert "全文共 3 页" in result.error

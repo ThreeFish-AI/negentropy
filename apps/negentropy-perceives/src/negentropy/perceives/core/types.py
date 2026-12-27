@@ -5,7 +5,7 @@
 """
 
 import time
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Sequence
 
 from ..infra.parsing import validate_url as validate_url  # noqa: F401 – re-exported
 
@@ -20,6 +20,18 @@ ScrapeMethod = Literal[
 ]
 PDFMethod = Literal["auto", "pymupdf", "pypdf", "docling", "smart", "mineru", "marker"]
 PDFOutputFormat = Literal["markdown", "text"]
+
+
+def page_range_past_end(
+    page_range: Optional[Sequence[int]], total_pages: Optional[int]
+) -> Optional[str]:
+    """首页超出全文时返回原因；结束页超出不算错，由各处截到末页。"""
+    if not page_range or not total_pages or page_range[0] < total_pages:
+        return None
+    return (
+        f"页码超出范围：全文共 {total_pages} 页，页码从 0 起最大 {total_pages - 1}，"
+        f"要求从 {page_range[0]} 开始"
+    )
 
 
 def validate_page_range(

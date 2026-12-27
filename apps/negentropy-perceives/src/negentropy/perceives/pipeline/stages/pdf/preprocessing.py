@@ -85,6 +85,13 @@ class FitzPreprocessor(PDFToolBase):
                     doc.close()
                     return StageResult(success=False, error="PDF 已加密，需提供密码")
 
+            from ....core.types import page_range_past_end
+
+            range_error = page_range_past_end(input_data.page_range, doc.page_count)
+            if range_error:
+                doc.close()
+                return StageResult(success=False, error=range_error)
+
             # 3. 提取元数据
             metadata: Dict[str, Any] = {}
             raw_meta = doc.metadata or {}
@@ -187,6 +194,12 @@ class PyPDFPreprocessor(PDFToolBase):
                     return StageResult(success=False, error="PDF 已加密，需提供密码")
 
             page_count = len(reader.pages)
+
+            from ....core.types import page_range_past_end
+
+            range_error = page_range_past_end(input_data.page_range, page_count)
+            if range_error:
+                return StageResult(success=False, error=range_error)
 
             # 3. 提取元数据
             metadata: Dict[str, Any] = {}
