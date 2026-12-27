@@ -260,7 +260,7 @@ async def parse_pdfs_to_markdown(
         Field(
             default=None,
             ge=1,
-            description="整批任务级超时秒数（整批共用）。为空则使用配置 task_timeout_seconds（默认 900s / 15 min）。",
+            description="整批任务级超时秒数（整批共用）。为空则按 task_timeout_seconds（默认 900s / 15 min）乘份数。",
         ),
     ] = None,
 ) -> BatchPDFResponse:

@@ -1,5 +1,6 @@
 """响应数据模型定义。"""
 
+import re
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
@@ -120,12 +121,12 @@ class PDFResponse(BaseModel):
             "随响应透出的图片资产指针列表（filename + image_path + resource_uri）。"
             "图片原字节落盘到 image_path；同时由 tool 层动态注册为 MCP Resource，"
             "客户端可通过 resource_uri 经 resources/read 跨主机拉取。"
-            "清单的排法看实际转换的引擎：mineru（含 auto 降级到 mineru）按正文引用的先后排，"
+            "清单的排法看实际转换的引擎：mineru、pymupdf、pypdf（含 auto 降级到它们）按正文引用的先后排，"
             "正文没引用的放最后，同一张图引用几次就列几次，引用了却没有文件的留一项占位，"
             "resource_uri 为空，读之前要判空；auto 流水线每张图只列一次，不留占位，"
             "次序不保证与正文一致。"
             "一张图的文件都没有时（包括正文引用了、图却全没落盘）为 None；"
-            "docling、marker、pymupdf、pypdf、smart 暂不提供，恒为 None。"
+            "docling、marker、smart 暂不提供，恒为 None。"
         ),
     )
     orchestration_info: Optional[Dict[str, Any]] = Field(
@@ -135,10 +136,19 @@ class PDFResponse(BaseModel):
     error: Optional[str] = Field(default=None, description="错误信息（如果有）")
 
 
+def has_body(content: Optional[str]) -> bool:
+    """正文去掉 HTML 注释和空白后还有没有东西：分页、分批的注释不算正文。"""
+    return bool(re.sub(r"<!--.*?-->", "", content or "", flags=re.DOTALL).strip())
+
+
 def fail_if_blank(response: PDFResponse) -> PDFResponse:
-    """什么算转出来了：正文去掉空白后还有东西。空正文一律改记为失败。"""
-    if response.success and not (response.content or "").strip():
-        return response.model_copy(update={"success": False, "error": EMPTY_BODY_ERROR})
+    """什么算转出来了：见 :func:`has_body`。空正文一律改记为失败。"""
+    if response.success and not has_body(response.content):
+        # 原来带着的说明（比如有几个切片失败）不能跟着丢
+        error = EMPTY_BODY_ERROR
+        if response.error:
+            error = f"{error}（{response.error}）"
+        return response.model_copy(update={"success": False, "error": error})
     return response
 
 

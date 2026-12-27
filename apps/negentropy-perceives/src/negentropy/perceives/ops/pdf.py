@@ -4,15 +4,23 @@ import asyncio
 import logging
 import mimetypes
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from ..config import settings
 from ..core.execution import OperationError, run_operation
 from ..core.pipeline_support import attempt_pipeline
 from ..core.services import create_pdf_processor
 from ..core.types import PDFMethod, PDFOutputFormat, elapsed_ms, validate_page_range
 from ..infra import rate_limiter
-from ..models import BatchPDFResponse, ImageAssetModel, PDFResponse, fail_if_blank
+from ..models import (
+    BatchPDFResponse,
+    ImageAssetModel,
+    PDFResponse,
+    fail_if_blank,
+    has_body,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -111,17 +119,21 @@ def _batch_pdf_error_response(
     method: PDFMethod,
     output_format: PDFOutputFormat,
     done: List[PDFResponse],
+    started: List[str],
 ) -> Callable[[OperationError], BatchPDFResponse]:
     """创建批量 PDF 操作的错误响应构建器。
 
-    ``done`` 里是出错前已经转完的；其余每份都带上批量级的失败原因。
+    ``done`` 里是出错前已经转完的；其余每份都带上批量级的失败原因，
+    超时时还没开始转的（不在 ``started`` 里）另说明。
     """
 
     def _build(err: OperationError) -> BatchPDFResponse:
-        rest = [
-            _pdf_error_response(source, method, output_format)(err)
-            for source in (pdf_sources or [])[len(done) :]
-        ]
+        rest = []
+        for index in range(len(done), len(pdf_sources or [])):
+            unstarted = err.kind == "timeout" and index >= len(started)
+            reason = replace(err, message="整批超时，这份没开始") if unstarted else err
+            build = _pdf_error_response(pdf_sources[index], method, output_format)
+            rest.append(build(reason))
         return _batch_response(done + rest, success=False, seconds=err.elapsed_seconds)
 
     return _build
@@ -362,10 +374,11 @@ async def parse_pdf_to_markdown(
                 conversion_time=elapsed_ms(_start) / 1000.0,
                 enhanced_assets=result.get("enhanced_assets"),
                 # docling、marker 每次都把图存进同一个目录，后一份会盖掉前一份，
-                # 地址交出去就可能读到别人的图；mineru 每次用新目录，才交。
+                # 地址交出去就可能读到别人的图；其余三个每次用新目录，才交。
                 image_assets=(
                     _engine_image_assets(result.get("enhanced_assets"), _content)
-                    if extract_images and result.get("method_used") == "mineru"
+                    if extract_images
+                    and result.get("method_used") in ("mineru", "pymupdf", "pypdf")
                     else None
                 ),
                 orchestration_info=result.get("orchestration_info"),
@@ -402,6 +415,7 @@ async def parse_pdfs_to_markdown(
     embed_images: bool = False,
     enhanced_options: Optional[Dict[str, Any]] = None,
     timeout: Optional[int] = None,
+    on_result: Optional[Callable[[PDFResponse], PDFResponse]] = None,
 ) -> BatchPDFResponse:
     """批量将 PDF 文档解析为 Markdown。
 
@@ -416,12 +430,16 @@ async def parse_pdfs_to_markdown(
         extract_formulas: 是否提取公式
         embed_images: 是否嵌入图像
         enhanced_options: 统一的增强处理选项
+        timeout: 整批共用的超时秒数；不给时按单篇默认值乘份数
+        on_result: 每份转完、下一份开始前调用；要趁图还没被下一份盖掉时处理用它
 
     Returns:
         BatchPDFResponse 包含批量解析结果和统计信息
     """
     start_time = time.time()
     done: List[PDFResponse] = []
+    started: List[str] = []
+    budget = timeout or settings.task_timeout_seconds * max(len(pdf_sources or []), 1)
 
     async def _business_logic() -> BatchPDFResponse:
         if not pdf_sources:
@@ -437,6 +455,7 @@ async def parse_pdfs_to_markdown(
         # 每份走单篇那条路，正文、失败原因、图片清单才跟单篇一样。逐份转：引擎
         # 本来就一次只跑一个，同时发起只会让排队时间算进各 Stage 的超时。
         for source in pdf_sources:
+            started.append(source)
             response = await parse_pdf_to_markdown(
                 source,
                 method=method,
@@ -454,15 +473,17 @@ async def parse_pdfs_to_markdown(
             task = asyncio.current_task()
             if task is not None and task.cancelling():
                 raise asyncio.CancelledError
-            done.append(response)
+            done.append(on_result(response) if on_result else response)
 
         return _batch_response(done, success=True, seconds=time.time() - start_time)
 
     return await run_operation(
         "pdf",
         _business_logic,
-        timeout=timeout,
-        error_fn=_batch_pdf_error_response(pdf_sources, method, output_format, done),
+        timeout=budget,
+        error_fn=_batch_pdf_error_response(
+            pdf_sources, method, output_format, done, started
+        ),
     )
 
 
@@ -527,6 +548,7 @@ async def _run_batched_pipeline(
 
     completed: List[Any] = [None] * len(slice_ranges)
     partial_failures: List[Tuple[int, int, str]] = []
+    reasons: List[str] = []  # 兜底引擎说的原因（加密、打不开），全失败时带给调用方
 
     # 逐批超时：固定 5 分钟，保障每批有充足处理时间
     per_slice_timeout: float = DEFAULT_PER_SLICE_TIMEOUT_SECONDS
@@ -580,6 +602,7 @@ async def _run_batched_pipeline(
                 output_dir=output_dir,
                 slice_index=i,
                 total_slices=len(slice_ranges),
+                reasons=reasons,
             )
             if fallback is not None:
                 completed[i] = fallback
@@ -600,6 +623,7 @@ async def _run_batched_pipeline(
                 output_dir=output_dir,
                 slice_index=i,
                 total_slices=len(slice_ranges),
+                reasons=reasons,
             )
             if fallback is not None:
                 completed[i] = fallback
@@ -645,7 +669,8 @@ async def _run_batched_pipeline(
             method="pipeline_auto_batch",
             output_format=output_format,
             error="所有切片均失败："
-            + "; ".join(f"[{s},{e}): {err}" for s, e, err in partial_failures),
+            + "; ".join(f"[{s},{e}): {err}" for s, e, err in partial_failures)
+            + ("；原因：" + "；".join(dict.fromkeys(reasons)) if reasons else ""),
             conversion_time=elapsed_ms(start_time) / 1000.0,
         )
 
@@ -776,6 +801,7 @@ async def _fallback_slice_lightweight(
     output_dir: Optional[str],
     slice_index: int,
     total_slices: int,
+    reasons: List[str],
 ) -> Optional[Any]:
     """切片超时/二次失败后的轻量引擎兜底：用 pymupdf 回收文字内容。
 
@@ -829,9 +855,11 @@ async def _fallback_slice_lightweight(
             end,
             exc,
         )
+        reasons.append(str(exc))
         return None
 
     if not result.get("success"):
+        reasons.append(result.get("error", "unknown"))
         logger.warning(
             "[batch %d/%d] 轻量兜底失败 pages=%d-%d error=%s",
             slice_index + 1,
@@ -1162,7 +1190,7 @@ def _save_slice_checkpoint(
     page_end: int,
     result,
 ) -> None:
-    """切片成功完成时落盘 checkpoint。
+    """切片成功完成时落盘 checkpoint。没有正文的不存：装好 OCR 后重跑要真的重转。
 
     分两文件：
         - ``slice_{i}.markdown.txt``：纯 markdown 文本（可能较大，单独存）。
@@ -1172,6 +1200,8 @@ def _save_slice_checkpoint(
 
     md_path = checkpoint_dir / f"slice_{index}.markdown.txt"
     meta_path = checkpoint_dir / f"slice_{index}.json"
+    if not has_body(getattr(result, "markdown", "")):
+        return
     try:
         md_path.write_text(getattr(result, "markdown", "") or "", encoding="utf-8")
     except OSError as exc:
@@ -1269,6 +1299,8 @@ def _load_slice_checkpoint(checkpoint_dir: Path, index: int):
         markdown = md_path.read_text(encoding="utf-8")
     except OSError as exc:
         logger.warning("checkpoint markdown 读取失败 %s: %s", md_path, exc)
+        return None
+    if not has_body(markdown):  # 以前的版本存过空切片
         return None
 
     from ..pipeline.models import ImageAsset

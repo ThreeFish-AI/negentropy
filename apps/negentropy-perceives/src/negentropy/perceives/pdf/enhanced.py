@@ -327,6 +327,17 @@ class EnhancedPDFProcessor:
             "images": {
                 "count": len(self.images),
                 "files": [img.filename for img in self.images],
+                "items": [
+                    {
+                        "filename": img.filename,
+                        "local_path": img.local_path,
+                        "width": img.width,
+                        "height": img.height,
+                        "caption": img.caption,
+                        "page": img.page_number,
+                    }
+                    for img in self.images
+                ],
                 "total_size_mb": sum(
                     os.path.getsize(img.local_path)
                     for img in self.images

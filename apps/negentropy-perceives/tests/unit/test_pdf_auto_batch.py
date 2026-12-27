@@ -22,8 +22,10 @@ import json
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+import fitz
 import pytest
 
+from negentropy.perceives.models import EMPTY_BODY_ERROR, PDFResponse, fail_if_blank
 from negentropy.perceives.ops import pdf as pdf_ops
 from negentropy.perceives.pipeline.models import ImageAsset, PipelineResult
 
@@ -814,3 +816,124 @@ def test_default_constants_are_documented_values() -> None:
     )
     # 逐批超时常量须为正整数（5 分钟基线，保障每批充足处理时间）
     assert pdf_ops.DEFAULT_PER_SLICE_TIMEOUT_SECONDS > 0
+
+
+# ---------------------------------------------------------------------------
+# 整份没有正文 / 全部失败时的原因
+# ---------------------------------------------------------------------------
+
+
+def _run_batch(monkeypatch, tmp_path, results, pdf_source="/tmp/fake.pdf", pages=61):
+    log = _PipelineCallLog()
+    monkeypatch.setattr(
+        "negentropy.perceives.pipeline.run_pdf_pipeline", log.make_stub(results)
+    )
+    response = asyncio.run(
+        pdf_ops._run_batched_pipeline(
+            pdf_source=pdf_source,
+            output_format="markdown",
+            total_pages=pages,
+            batch_size=20,
+            extract_images=True,
+            extract_tables=True,
+            extract_formulas=True,
+            embed_images=False,
+            output_dir=str(tmp_path),
+            start_time=0.0,
+            resume=True,
+        )
+    )
+    return response, log
+
+
+def test_document_of_blank_slices_is_a_failure(monkeypatch, tmp_path) -> None:
+    """以前切片之间的分批注释让它看着有正文，原文件被几行注释盖掉、退出码 0。"""
+    path = tmp_path / "blank.pdf"
+    doc = fitz.open()
+    doc.new_page()
+    doc.save(str(path))
+    doc.close()
+    log = _PipelineCallLog()
+    monkeypatch.setattr(
+        "negentropy.perceives.pipeline.run_pdf_pipeline",
+        log.make_stub([_ok_pipeline_result(markdown="") for _ in range(4)]),
+    )
+    monkeypatch.setattr(
+        "negentropy.perceives.pipeline.batch_merge.detect_pdf_total_pages",
+        lambda source: 61,
+    )
+
+    response = asyncio.run(
+        pdf_ops.parse_pdf_to_markdown(
+            str(path), enhanced_options={"output_dir": str(tmp_path)}
+        )
+    )
+
+    assert (response.success, response.error) == (False, EMPTY_BODY_ERROR), (
+        response.content
+    )
+    assert len(log.calls) == 4
+
+
+def test_blank_slices_are_not_checkpointed(monkeypatch, tmp_path) -> None:
+    """装好 OCR 后在同一目录重跑，要真的重转。"""
+    blank = [_ok_pipeline_result(markdown=" \n") for _ in range(4)]
+    _run_batch(monkeypatch, tmp_path, blank)
+
+    text = [_ok_pipeline_result(markdown=f"第 {i} 段") for i in range(4)]
+    response, log = _run_batch(monkeypatch, tmp_path, text)
+
+    assert len(log.calls) == 4
+    assert response.success and "第 3 段" in response.content
+
+
+def test_blank_checkpoint_from_an_earlier_version_is_ignored(tmp_path) -> None:
+    (tmp_path / "slice_0.markdown.txt").write_text("", encoding="utf-8")
+    (tmp_path / "slice_0.json").write_text('{"status": "ok"}', encoding="utf-8")
+
+    assert pdf_ops._load_slice_checkpoint(tmp_path, 0) is None
+
+
+def test_comments_alone_are_not_a_body() -> None:
+    response = PDFResponse(
+        success=True,
+        pdf_source="a.pdf",
+        method="auto",
+        output_format="markdown",
+        content="<!-- batch boundary: pages 21-40 -->\n\n<!-- Page 1 -->\n",
+        conversion_time=0.0,
+    )
+
+    assert fail_if_blank(response).error == EMPTY_BODY_ERROR
+
+
+def test_all_slices_failing_says_why(monkeypatch, tmp_path) -> None:
+    """加密文件超过 60 页走分批：以前只说每个切片 failed after retry。"""
+    path = tmp_path / "locked.pdf"
+    doc = fitz.open()
+    for _ in range(3):
+        doc.new_page().insert_text((72, 72), "secret")
+    doc.save(str(path), encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o")
+    doc.close()
+
+    response, _ = _run_batch(monkeypatch, tmp_path, [], pdf_source=str(path), pages=3)
+
+    assert not response.success
+    assert "encrypted" in response.error, response.error
+
+
+def test_blank_document_still_reports_failed_slices() -> None:
+    """有切片失败、其余又没有正文时，别让人以为只是扫描件。"""
+    response = PDFResponse(
+        success=True,
+        pdf_source="a.pdf",
+        method="pipeline_auto_batch",
+        output_format="markdown",
+        content="<!-- batch boundary: pages 21-40 -->",
+        error="partial success: 1/4 切片失败",
+        conversion_time=0.0,
+    )
+
+    error = fail_if_blank(response).error
+
+    assert error.startswith(EMPTY_BODY_ERROR) and "1/4 切片失败" in error
