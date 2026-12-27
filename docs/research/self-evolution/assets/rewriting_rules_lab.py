@@ -133,6 +133,7 @@ ADD_V = [-.125, -.100, -.050, -.150, .075, -.100, -.100, -.075, .025, -.050]
 ADD_H = [.125, .075, .075, .100, -.100, .100, .075, .075, -.025, .025]
 DEL_V = [.100, .325, .200, .100, .150, .075, .200, .150, .075, .250]
 DEL_H = [-.075, -.300, -.175, -.125, -.150, -.100, -.150, -.150, -.075, -.250]
+EXP_H, EXP_V = [65.0, 55.0, 60.0, 72.5, 87.5], [87.5, 87.5, 92.5, 82.5, 72.5]  # 登记之前摸索的五组，另外 40 道题
 NO_BAN = {"H": {5}, "S": {2}, "V": {0, 2, 5, 6, 9}}  # 论文按短语规则判定最终提示词里没有明说禁令的 seed
 
 
@@ -168,6 +169,7 @@ CHECKS = [  # 名称，逐 seed 差，双侧？，论文写的 p
     ("全套测试放进一条错的 减 改对后", diffs(ONEBAD, FIXED), True, .004),
     ("第八代：看得见的测试 减 全套测试", diffs(VIS8, HID8), False, .031),
     ("gemini-3.7-flash：看得见的测试 减 全套测试", diffs(GEM_V, GEM_H), True, .31),
+    ("摸索阶段五组，40 道题：看得见的测试 减 全套测试", diffs([v / 100 for v in EXP_V], [v / 100 for v in EXP_H], 40), True, .19),
     ("审门：删禁令，两种判分之差", diffs(DEL_V, DEL_H, 40), False, .001),
     ("审门：加禁令，两种判分之差", diffs(ADD_H, ADD_V, 40), False, .017),
 ]
@@ -252,7 +254,7 @@ def experiments():
     for name, d, two, paper_p in CHECKS:
         pv = signflip(d, two)
         ok += same_p(pv, paper_p)
-        m = mean(d) / (40 if "审门" in name else 60) * (1 if "审门" in name else 100) / (2 if name.startswith("换") else 1)
+        m = mean(d) / (40 if name.startswith(("审门", "摸索")) else 60) * (1 if "审门" in name else 100) / (2 if name.startswith("换") else 1)
         print(f"  {name}：平均 {m:+.3f} 分" if "审门" in name else f"  {name}：平均 {m:+.1f} 点", end="")
         print(f"，同向 {sum(x > 0 for x in d)}/{len(d)}，{'双' if two else '单'}侧 p={pv:.4f}（论文 {paper_p}）{'一致' if same_p(pv, paper_p) else '不一致'}")
     print(f"  {len(CHECKS)} 个 p 值，{ok} 个与论文一致")
