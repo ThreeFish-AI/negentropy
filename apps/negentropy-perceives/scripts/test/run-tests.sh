@@ -47,6 +47,9 @@ run_pytest() {
     local test_path="$1" report_prefix="$2"
     shift 2
 
+    # 放在这里而不是 main 开头：不认得的参数要先报错，不能先去装依赖
+    preflight
+
     echo -e "${BLUE}======================================${NC}"
     echo -e "${BLUE}运行测试: ${report_prefix} (超时=${SUITE_TIMEOUT}s)${NC}"
     echo -e "${BLUE}======================================${NC}"
@@ -128,8 +131,6 @@ main() {
                      log_info "清理完成"; return ;;
         help)        show_help; return ;;
     esac
-
-    preflight
 
     # 数据驱动路由：mode -> (test_path, report_prefix, extra_args...)
     case "$mode" in
