@@ -203,10 +203,10 @@ class TestCrossToolIntegration:
                 "negentropy.perceives.ops.pdf.create_pdf_processor",
                 return_value=pdf_processor,
             ),
-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
+            patch.object(pdf_processor, "process_pdf") as mock_pdf,
         ):
             mock_batch_scrape.return_value = batch_scrape_results
-            mock_batch_pdf.return_value = batch_pdf_results
+            mock_pdf.side_effect = batch_pdf_results["results"]
 
             # Step 1: Batch convert webpages to markdown
             scrape_urls = ["https://site1.com", "https://site2.com"]
@@ -314,12 +314,6 @@ class TestCrossToolIntegration:
             "word_count": 1000,
         }
 
-        batch_pdf_result = {
-            "success": True,
-            "results": [pdf_result for _ in range(5)],
-            "summary": {"total_pdfs": 5, "successful_count": 5, "failed": 0},
-        }
-
         with (
             patch.object(web_scraper, "scrape_url") as mock_scrape,
             patch(
@@ -327,11 +321,9 @@ class TestCrossToolIntegration:
                 return_value=pdf_processor,
             ),
             patch.object(pdf_processor, "process_pdf") as mock_pdf,
-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
         ):
             mock_scrape.return_value = scrape_result
             mock_pdf.return_value = pdf_result
-            mock_batch_pdf.return_value = batch_pdf_result
 
             # Perform multiple operations with large data
             for i in range(10):
@@ -519,9 +511,9 @@ class TestRealWorldIntegrationScenarios:
                 "negentropy.perceives.ops.pdf.create_pdf_processor",
                 return_value=pdf_processor,
             ),
-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
+            patch.object(pdf_processor, "process_pdf") as mock_pdf,
         ):
-            mock_batch_pdf.return_value = batch_result
+            mock_pdf.side_effect = batch_result["results"]
 
             batch_response = await batch_pdf_tool.fn(
                 pdf_sources=pdf_links,

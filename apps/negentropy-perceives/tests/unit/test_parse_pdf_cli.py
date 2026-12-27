@@ -1,7 +1,8 @@
-"""``perceives parse-pdf``：页码参数、存盘、失败时的退出码，本地与 ``--remote`` 各跑一遍。"""
+"""``perceives parse-pdf`` / ``parse-pdfs``：页码参数、存盘、失败时的退出码，本地与 ``--remote`` 各跑一遍。"""
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -49,7 +50,7 @@ def convert(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
 
 
 @pytest.fixture(params=["local", "remote"])
-def parse_pdf(
+def perceives(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[..., Result]:
     """同一条命令，本地与 ``--remote`` 各跑一遍；远程连的是进程里的服务，不开端口。"""
@@ -60,9 +61,12 @@ def parse_pdf(
             lambda **_: FastMCPTransport(server),
         )
         where = ["--remote", "http://in-process"]
-    return lambda *arguments: CliRunner().invoke(
-        app, ["parse-pdf", "paper.pdf", *where, *arguments]
-    )
+    return lambda *arguments: CliRunner().invoke(app, [*arguments, *where])
+
+
+@pytest.fixture
+def parse_pdf(perceives: Callable[..., Result]) -> Callable[..., Result]:
+    return lambda *arguments: perceives("parse-pdf", "paper.pdf", *arguments)
 
 
 @pytest.fixture
@@ -207,3 +211,72 @@ def test_failure_without_output_prints_result(
     assert result.exit_code == 1
     assert "**Status**: Failed" in result.output
     assert error in result.output  # 方括号不能被当成终端样式吃掉
+
+
+# ── parse-pdfs ──
+
+
+def _saved_batch(directory: Path) -> list[dict]:
+    return json.loads((directory / "results.md").read_text("utf-8"))["results"]
+
+
+@pytest.fixture
+def two_papers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    _write_pdf(tmp_path / "a.pdf", "Alpha body text")
+    _write_pdf(tmp_path / "b.pdf", "Beta body text")
+    return tmp_path
+
+
+def test_batch_content_matches_single(
+    perceives: Callable[..., Result], two_papers: Path
+) -> None:
+    """批量以前只读 ``content``，每份都报成功、正文全是空串。"""
+    single = perceives("parse-pdf", "a.pdf", "-m", "pymupdf", "-o", "one.md")
+    batch = perceives("parse-pdfs", "a.pdf", "b.pdf", "-m", "pymupdf", "-o", "out")
+
+    assert (single.exit_code, batch.exit_code) == (0, 0), batch.output
+    first, second = _saved_batch(two_papers / "out")
+    assert first["content"] == (two_papers / "one.md").read_text("utf-8")
+    assert "Alpha body text" in first["content"]
+    assert "Beta body text" in second["content"]
+
+
+@pytest.mark.parametrize("format", ["markdown", "plain"])
+def test_batch_text_formats_carry_every_body(
+    perceives: Callable[..., Result], two_papers: Path, format: str
+) -> None:
+    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-m", "pymupdf", "-f", format)
+
+    assert result.exit_code == 0, result.output
+    assert "Alpha body text" in result.output and "Beta body text" in result.output
+
+
+def test_batch_with_one_failure_writes_the_rest_and_says_which(
+    perceives: Callable[..., Result], two_papers: Path
+) -> None:
+    result = perceives("parse-pdfs", "a.pdf", "gone.pdf", "-m", "pymupdf", "-o", "out")
+
+    assert result.exit_code == 1, result.output
+    assert "gone.pdf" in result.output and "does not exist" in result.output
+    done, failed = _saved_batch(two_papers / "out")
+    assert "Alpha body text" in done["content"]
+    assert (failed["success"], failed["pdf_source"]) == (False, "gone.pdf")
+    assert "does not exist" in failed["error"]
+
+
+def test_batch_with_nothing_converted_touches_nothing(
+    perceives: Callable[..., Result], two_papers: Path
+) -> None:
+    old = two_papers / "out" / "results.md"
+    old.parent.mkdir()
+    old.write_text("原来的内容", encoding="utf-8")
+
+    result = perceives("parse-pdfs", "no1.pdf", "no2.pdf", "-o", "out")
+    fresh = perceives("parse-pdfs", "no1.pdf", "-o", "not-created")
+
+    assert (result.exit_code, fresh.exit_code) == (1, 1), result.output
+    assert "no1.pdf" in result.output and "no2.pdf" in result.output
+    assert "saved" not in result.output
+    assert old.read_text("utf-8") == "原来的内容"
+    assert not (two_papers / "not-created").exists()

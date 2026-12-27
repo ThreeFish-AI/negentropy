@@ -14,6 +14,7 @@ import gc
 from unittest.mock import patch
 
 from negentropy.perceives.tools import web_scraper
+from tests.integration.tooling import per_document
 
 
 class TestPerformance:
@@ -181,10 +182,11 @@ class TestPerformance:
                 "negentropy.perceives.ops.pdf.create_pdf_processor",
                 return_value=pdf_processor,
             ),
+            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
             patch.object(
                 pdf_processor,
-                "batch_process_pdfs",
-                side_effect=mock_batch_with_memory_tracking,
+                "process_pdf",
+                side_effect=per_document(mock_batch_with_memory_tracking),
             ),
         ):
             start_time = time.time()

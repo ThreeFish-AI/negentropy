@@ -366,7 +366,7 @@ class NegentropyPerceivesClient:
         embed_images: bool = False,
         enhanced_options: dict[str, Any] | None = None,
     ) -> BatchPDFResponse:
-        """Parse multiple PDF documents into Markdown format concurrently."""
+        """Parse multiple PDF documents into Markdown format."""
         if self._mode == "direct":
             from .ops.pdf import parse_pdfs_to_markdown as _op
 

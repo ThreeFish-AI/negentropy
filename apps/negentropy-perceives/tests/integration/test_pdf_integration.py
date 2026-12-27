@@ -141,8 +141,13 @@ class TestPDFToolsIntegration:
             "negentropy.perceives.ops.pdf.create_pdf_processor"
         ) as mock_get_processor:
             mock_get_processor.return_value = pdf_processor
-            with patch.object(pdf_processor, "batch_process_pdfs") as mock_batch:
-                mock_batch.return_value = batch_result
+            with (
+                patch(
+                    "negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None
+                ),
+                patch.object(pdf_processor, "process_pdf") as mock_batch,
+            ):
+                mock_batch.side_effect = batch_result["results"]
 
                 # Execute batch tool
                 result = await batch_tool.fn(
@@ -507,9 +512,12 @@ class TestPDFIntegrationWithRealProcessing:
                     "negentropy.perceives.ops.pdf.create_pdf_processor",
                     return_value=test_pdf_processor,
                 ),
-                patch.object(test_pdf_processor, "batch_process_pdfs") as mock_batch,
+                patch(
+                    "negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None
+                ),
+                patch.object(test_pdf_processor, "process_pdf") as mock_batch,
             ):
-                mock_batch.return_value = {
+                mock_batch.side_effect = {
                     "success": True,
                     "results": [
                         {
@@ -534,7 +542,7 @@ class TestPDFIntegrationWithRealProcessing:
                         "method_used": "auto",
                         "output_format": "markdown",
                     },
-                }
+                }["results"]
 
                 result = await batch_tool.fn(
                     pdf_sources=[real_path, fake_path],

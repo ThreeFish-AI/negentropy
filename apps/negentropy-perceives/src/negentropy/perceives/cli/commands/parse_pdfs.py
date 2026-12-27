@@ -34,20 +34,22 @@ def run(
         None, "--remote", help="MCP server URL (remote mode)"
     ),
 ) -> None:
-    """Parse multiple PDF documents into Markdown format concurrently."""
+    """Parse multiple PDF documents into Markdown format."""
     asyncio.run(_run(pdf_sources, method, output, format, output_format, remote))
 
 
 async def _run(pdf_sources, method, output, format, output_format, remote):
     if remote:
+        from ...models import BatchPDFResponse
         from ...sdk import NegentropyPerceivesClient
 
         async with NegentropyPerceivesClient(base_url=remote) as client:
-            result = await client.parse_pdfs_to_markdown(
+            reply = await client.parse_pdfs_to_markdown(
                 pdf_sources=pdf_sources,
                 method=method,
                 output_format=output_format,
             )
+        result = BatchPDFResponse.model_validate(reply.structured_content)
     else:
         from ...ops.pdf import parse_pdfs_to_markdown
 
@@ -58,7 +60,9 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
         )
 
     formatted = format_result(result, format=format)
-    if output:
+    if not output:
+        console.print(formatted, markup=False)
+    elif result.successful_count:  # 一份都没转出来就不写，不碰原来的文件
         from pathlib import Path
 
         out_path = Path(output)
@@ -66,5 +70,11 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
         out_file = out_path / "results.md"
         out_file.write_text(formatted, encoding="utf-8")
         console.print(f"[green]Output saved to {out_file}[/green]")
-    else:
-        console.print(formatted)
+
+    for item in result.results:
+        if not item.success:
+            typer.secho(
+                f"转换失败：{item.pdf_source}：{item.error}", fg="red", err=True
+            )
+    if result.failed_count or not result.successful_count:
+        raise typer.Exit(code=1)

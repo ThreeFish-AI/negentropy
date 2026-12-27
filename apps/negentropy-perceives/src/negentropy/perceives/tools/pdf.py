@@ -182,7 +182,7 @@ async def parse_pdfs_to_markdown(
         List[str],
         Field(
             ...,
-            description="""PDF 源列表，支持混合使用 URL 和本地文件路径。URL 将并发下载，本地文件需确保存在且可读。
+            description="""PDF 源列表，支持混合使用 URL 和本地文件路径。逐份处理，本地文件需确保存在且可读。
                 示例：[
                     "https://example.com/doc1.pdf",
                     "/path/to/doc2.pdf",
@@ -265,13 +265,13 @@ async def parse_pdfs_to_markdown(
     ] = None,
 ) -> BatchPDFResponse:
     """
-    Parse multiple PDF documents into Markdown format concurrently.
+    Parse multiple PDF documents into Markdown format.
 
     This tool provides batch processing for converting multiple PDFs to Markdown.
-    It processes all PDFs concurrently for better performance.
+    Each PDF goes through the same conversion as parse_pdf_to_markdown, one at a
+    time; a failed one carries its own error and does not stop the others.
 
     Capabilities:
-    - Concurrent processing of multiple PDFs
     - Support for both URLs and local file paths
     - Consistent extraction settings across all PDFs
     - Detailed summary statistics

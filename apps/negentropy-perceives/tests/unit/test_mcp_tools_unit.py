@@ -3,6 +3,7 @@
 测试 6 个 @app.tool() 装饰器的 MCP 工具函数
 """
 
+import asyncio
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -294,7 +295,7 @@ class TestMCPToolsPDF:
 
     @pytest.mark.asyncio
     async def test_parse_pdfs_to_markdown_success(self):
-        """测试批量PDF转换成功"""
+        """批量每份走单篇那条路：正文、失败原因都跟单篇一样。"""
         with (
             patch(
                 "negentropy.perceives.ops.pdf.create_pdf_processor"
@@ -304,15 +305,11 @@ class TestMCPToolsPDF:
             mock_limiter.wait = AsyncMock()
 
             mock_processor = Mock()
-            mock_processor.batch_process_pdfs = AsyncMock(
-                return_value={
-                    "success": True,
-                    "results": [
-                        {"success": True, "markdown": "# PDF 1", "content": "# PDF 1"},
-                        {"success": True, "markdown": "# PDF 2", "content": "# PDF 2"},
-                    ],
-                    "summary": {"total": 2, "successful": 2, "failed": 0},
-                }
+            mock_processor.process_pdf = AsyncMock(
+                side_effect=[
+                    {"success": True, "markdown": "# PDF 1"},
+                    {"success": False, "error": "broken file"},
+                ]
             )
             mock_get_processor.return_value = mock_processor
 
@@ -327,8 +324,58 @@ class TestMCPToolsPDF:
                 output_format="markdown",
             )
 
-            assert result.success is True
-            assert result.total_pdfs == 2
+            assert (result.total_pdfs, result.successful_count) == (2, 1)
+            assert result.results[0].content == "# PDF 1"
+            assert result.results[1].pdf_source.endswith("doc2.pdf")
+            assert result.results[1].error == "broken file"
+
+    @pytest.mark.asyncio
+    async def test_parse_pdfs_to_markdown_bad_range_names_every_source(self):
+        result = await parse_pdfs_to_markdown(
+            pdf_sources=["one.pdf", "two.pdf"],
+            method="pymupdf",
+            include_metadata=True,
+            page_range=[3, 1],
+            output_format="markdown",
+        )
+
+        assert result.failed_count == 2
+        assert [r.pdf_source for r in result.results] == ["one.pdf", "two.pdf"]
+        assert all("Start page" in r.error for r in result.results)
+
+    @pytest.mark.asyncio
+    async def test_parse_pdfs_to_markdown_timeout_keeps_finished_ones(self):
+        """批量超时：转完的照样交回，没转的写明超时，也不再往下转。"""
+        started = []
+
+        async def process_pdf(pdf_source, **_):
+            started.append(pdf_source)
+            if len(started) > 1:
+                await asyncio.sleep(30)
+            return {"success": True, "markdown": "first"}
+
+        with (
+            patch(
+                "negentropy.perceives.ops.pdf.create_pdf_processor"
+            ) as mock_get_processor,
+            patch("negentropy.perceives.ops.pdf.rate_limiter") as mock_limiter,
+        ):
+            mock_limiter.wait = AsyncMock()
+            mock_get_processor.return_value.process_pdf = process_pdf
+
+            result = await parse_pdfs_to_markdown(
+                pdf_sources=["a.pdf", "b.pdf", "c.pdf"],
+                method="pymupdf",
+                include_metadata=True,
+                page_range=None,
+                output_format="markdown",
+                timeout=1,
+            )
+
+        assert started == ["a.pdf", "b.pdf"]
+        assert [r.success for r in result.results] == [True, False, False]
+        assert result.results[0].content == "first"
+        assert all("超时" in r.error for r in result.results[1:])
 
     @pytest.mark.asyncio
     async def test_parse_pdfs_to_markdown_empty_list(self):
