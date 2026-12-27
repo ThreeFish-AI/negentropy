@@ -46,9 +46,16 @@ async def test_pypdf_fallbacks_read_a_real_pdf(tmp_path: Path) -> None:
     )
     assert processed["metadata"]["title"] == "Fallback Sample"
 
-    # 编排器的页码从 1 数，含头含尾
+    # 编排器跟别处一样：页码从 0 数，含头不含尾
     orchestrator = LLMOrchestrator(llm_client=MagicMock())
-    engine = await orchestrator._run_pypdf(pdf_path, (2, 3))
+    engine = await orchestrator._run_pypdf(pdf_path, (1, 3))
     assert engine.success, engine.error
     assert engine.content == f"{pages[1]}\n\n{pages[2]}"
     assert engine.metadata["page_count"] == 2
+
+    engine = await orchestrator._run_pymupdf(pdf_path, (1, 2))
+    assert engine.success, engine.error
+    assert engine.content.strip() == pages[1]
+
+    sampled = orchestrator._quick_scan(pdf_path, (1, 2)).sample_text
+    assert sampled.strip() == pages[1]

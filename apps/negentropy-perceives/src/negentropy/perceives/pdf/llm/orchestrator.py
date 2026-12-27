@@ -328,7 +328,7 @@ class LLMOrchestrator:
             start_page = 0
             end_page = doc.page_count
             if page_range:
-                start_page = max(0, page_range[0] - 1)
+                start_page = max(0, page_range[0])
                 end_page = min(doc.page_count, page_range[1])
 
             sample_texts: List[str] = []
@@ -655,7 +655,7 @@ class LLMOrchestrator:
             start_page = 0
             end_page = doc.page_count
             if page_range:
-                start_page = max(0, page_range[0] - 1)
+                start_page = max(0, page_range[0])
                 end_page = min(doc.page_count, page_range[1])
 
             pages_text: List[str] = []
@@ -869,7 +869,7 @@ class LLMOrchestrator:
             start_page = 0
             end_page = len(reader.pages)
             if page_range:
-                start_page = max(0, page_range[0] - 1)
+                start_page = max(0, page_range[0])
                 end_page = min(len(reader.pages), page_range[1])
 
             pages_text: List[str] = []

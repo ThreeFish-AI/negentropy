@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### 🔧 修复
 
+- **`--method smart` 的页码不再多减一** — 编排器的预扫描、PyMuPDF、pypdf 三处把从 0 起的页码又减了 1，要第 2 页会带上第 1 页。现在跟全工程一致：从 0 起，结束页不算在内。
 - **`--remote` 的图按 `resource_uri` 取回来** — 以前只会从对方回复里的 `image_path`、`enhanced_assets.output_directory` 等路径抄文件：连另一台机器时一张都存不下来，同一台上又等于照对方给的路径读本机文件。现在趁连接开着按 `resource_uri` 取图写进 `images/`，`--remote` 时不读任何对方给的路径；没取到的图逐个点名，正文照写。服务端只给 `mineru` 与 `auto` 的图交地址，`--remote` 配 `docling`、`marker`、`pymupdf`、`pypdf` 时图只点名、不落盘。SDK 新增 `read_resource()`。
 - **`--remote` 出错只说一句原因** — 写错 `-m`、对方没回结构化结果、连不上服务端时，原来甩一长串 traceback，现在 `parse-pdf` 与 `parse-pdfs` 打一行原因并退出码 1。SDK 的 `NegentropyPerceivesToolError`、`NegentropyPerceivesConnectionError` 消息带上底层原因。
 - **正文是空白就算失败** — 空白页、没有文字层且没提出图的页面，以前返回 `success=True`、正文空串，`parse-pdf -o` 把原文件写成 0 字节；现在返回 `success=False`（原因写明正文是空的、可能是扫描件），命令行退出码 1，不写文件、不搬图。规则在单篇出口处统一判，批量与 MCP 客户端同样适用。`smart` 模式引擎跑通却没有正文时也改报这个原因。
