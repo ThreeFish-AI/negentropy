@@ -118,8 +118,11 @@ uv run perceives parse-pdf paper.pdf --remote http://host:2992/mcp -o out/paper.
 - 退出码 1，末尾一行写明原因：引擎失败带上错误输出末尾、超时或没有产出，页码超出范围写明全文几页，正文为空会提示可能是扫描件或空白页。`--remote` 连不上、参数被拒、对方没回结构化结果时也是一句原因。
 - `parse-pdf` 这时不写 `-o` 指的文件，也不搬图，原有内容保持原样。
 - `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。
+- `auto` 转超过 60 页的文档是分段转的。只有一部分段没转出来时，正文照写，退出码 1，并写明缺哪几页。
 
-`--remote` 的图按 `resource_uri` 从对方取回写进 `images/`，不读对方给的任何本机路径。服务端只给 `mineru` 与 `auto` 的图交地址，配 `docling`、`marker`、`pymupdf`、`pypdf` 时图取不回来，命令会点名是哪几张，正文照写。`parse-pdfs` 不搬图。
+`parse-pdfs` 的图落在 `results.md` 旁边的 `images/`。几份 PDF 的图撞名而内容不同时，后面那份的图名加 `-2`、`-3`，正文里的引用一起改。
+
+`--remote` 的图按 `resource_uri` 从对方取回写进 `images/`，不读对方给的任何本机路径。实际转换的引擎是 `docling`、`marker`（含 `auto` 降级到它们）或 `smart` 时，服务端不给图的地址，图取不回来，命令会点名是哪几张，正文照写。
 
 ### 代码质量检查
 
@@ -891,7 +894,7 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行�
 
 ### 6. parse_pdfs_to_markdown — 批量 PDF 转 Markdown
 
-逐份转换多个 PDF，每一项与单篇工具的返回一致（正文、失败原因、`image_assets`）。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。`timeout` 整批共用（默认 900 秒），到点时已转完的结果保留，其余各项写超时原因。
+逐份转换多个 PDF，每一项与单篇工具的返回一致（正文、失败原因、`image_assets`）。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。`timeout` 整批共用；不给时按 `task_timeout_seconds`（默认 900 秒）乘份数算。到点时已转完的结果保留，其余各项写超时原因，还没开始转的写「整批超时，这份没开始」。
 
 **使用示例：**
 
