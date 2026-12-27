@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### 🔧 修复
 
+- **`image_assets` 的说明对上了实际行为** — 清单怎么排、有没有占位按实际转换的引擎算（`auto` 降级到 `mineru` 时同 `mineru`）；图全没落盘时整个字段是 `None`。只改说明，行为没变。
 - **`parse-pdf`、`parse-pdfs` 的 `--method` 说明列全了引擎** — 以前漏了 `mineru`、`marker`、`smart`；现在直接取自 `PDFMethod`，不会再漏。
 - **`--method smart` 的页码不再多减一** — 编排器的预扫描、PyMuPDF、pypdf 三处把从 0 起的页码又减了 1，要第 2 页会带上第 1 页。现在跟全工程一致：从 0 起，结束页不算在内。
 - **`--remote` 的图按 `resource_uri` 取回来** — 以前只会从对方回复里的 `image_path`、`enhanced_assets.output_directory` 等路径抄文件：连另一台机器时一张都存不下来，同一台上又等于照对方给的路径读本机文件。现在趁连接开着按 `resource_uri` 取图写进 `images/`，`--remote` 时不读任何对方给的路径；没取到的图逐个点名，正文照写。服务端只给 `mineru` 与 `auto` 的图交地址，`--remote` 配 `docling`、`marker`、`pymupdf`、`pypdf` 时图只点名、不落盘。SDK 新增 `read_resource()`。

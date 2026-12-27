@@ -120,10 +120,12 @@ class PDFResponse(BaseModel):
             "随响应透出的图片资产指针列表（filename + image_path + resource_uri）。"
             "图片原字节落盘到 image_path；同时由 tool 层动态注册为 MCP Resource，"
             "客户端可通过 resource_uri 经 resources/read 跨主机拉取。"
-            "mineru 的图按正文引用的先后排，正文没引用的放最后；同一张图引用几次就列几次；"
-            "引用了却没有文件的留一项占位，resource_uri 为空，读之前要判空。"
-            "auto 每张图只列一次，不留占位，次序不保证与正文一致。"
-            "无图时为 None；其余 method 暂不提供，恒为 None。"
+            "清单的排法看实际转换的引擎：mineru（含 auto 降级到 mineru）按正文引用的先后排，"
+            "正文没引用的放最后，同一张图引用几次就列几次，引用了却没有文件的留一项占位，"
+            "resource_uri 为空，读之前要判空；auto 流水线每张图只列一次，不留占位，"
+            "次序不保证与正文一致。"
+            "一张图的文件都没有时（包括正文引用了、图却全没落盘）为 None；"
+            "docling、marker、pymupdf、pypdf、smart 暂不提供，恒为 None。"
         ),
     )
     orchestration_info: Optional[Dict[str, Any]] = Field(
