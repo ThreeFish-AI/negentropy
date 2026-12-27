@@ -1,15 +1,26 @@
-# 把本工程钉成它自己的 pnpm workspace 根——这是本文件存在的首要理由。
-# pnpm 12 起仅靠 `--ignore-workspace` 不够：pnpm 仍会沿 packageManager 向上锚定到仓库根，
-# 用本工程的解析结果覆写根 pnpm-lock.yaml（overrides 全丢）且当场不报错。见 ISSUE-175。
+# 把本工程钉成它自己的 pnpm workspace 根，下面的 allowBuilds 和 overrides 都靠它生效。
+# 安装和重锁都别带 `--ignore-workspace`：带了连本文件也不读，重锁会退回有漏洞的版本，退出码还是 0。
+# 也别删本文件：12.4.2 之前的 pnpm 12 会沿 packageManager 找到仓库根，覆写根 pnpm-lock.yaml。见 ISSUE-175。
 packages: []
 # pnpm 12 的构建脚本许可（package.json 的 pnpm.onlyBuiltDependencies 已不被读取，
 # 静默忽略会使安装以 ERR_PNPM_IGNORED_BUILDS 中断、node_modules 半残）。键名与取值
 # 与 `pnpm approve-builds esbuild --yes` 实际写入的形态逐字一致——勿改回旧键名。
 allowBuilds:
   esbuild: true
-# 传递依赖的安全补丁地板（本工程无直接依赖漂移，故只落在 override 层）。
-# GHSA-2883-xcg3-v3hh (high)：js-yaml < 4.3.2 的 maxTotalMergeKeys 对空 merge 源不限流
-# 致 CPU 耗尽。本工程经 cosmiconfig@8.3.6 传递引入，父包声明 ^4.1.0；限 <5 避免 major
-# 跳跃——无上界时 pnpm 会解到 5.x。与仓库根 pnpm-workspace.yaml 同口径。
+# 传递依赖的安全补丁地板（本工程无直接依赖漂移，故只落在 override 层）。每条都给大版本封顶：
+# 不写上界 pnpm 会跨过去。注释只记漏洞编号和修复版，哪天父包自己够新了，照编号查完就能删。
 overrides:
+  # GHSA-2883-xcg3-v3hh（高危）：4.3.2 修。cosmiconfig 传递引入，父包声明 ^4.1.0。
   js-yaml: '>=4.3.2 <5.0.0'
+  # GHSA-68fv-2mgg-jv7q（高危）：1.2.2 修。
+  source-map-js: '>=1.2.2 <2.0.0'
+  # GHSA-hrr3-gc8f-f4qj（中危）：3.1.8 修；GHSA-w74x-v6f9-j3xg、GHSA-wjr9-j795-jxcr（中危）：3.1.9 修。ajv 传递引入。
+  fast-uri: '>=3.1.9 <4.0.0'
+  # GHSA-ghv9-86vm-4v8m（严重）、GHSA-m6qr-m48x-3xhh（高危）：7.1.0 修；GHSA-w3gc-668g-rf8f（高危）：7.1.1 修。
+  # 都只在 Windows 上触发。execa 传递引入，只认 7.x。
+  cross-spawn: '>=7.1.1 <8.0.0'
+  # GHSA-37g9-w4hg-h9qr（高危）：8.23.0 修。@remotion/renderer 写死了小版本，只能在这里抬。
+  ws: '>=8.23.0 <9.0.0'
+  # GHSA-mrhx-c7xc-m3w5（高危）：4.6.6 修。@remotion/studio、studio-server、studio-protocol、media 写死了小版本，只能在这里抬。
+  # Remotion 每次启动会提示 zod 版本不符，出图不受影响。别按提示执行 remotion add zod，那会装回有漏洞的版本。
+  zod: '>=4.6.6 <5.0.0'

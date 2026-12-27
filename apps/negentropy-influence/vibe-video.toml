@@ -255,8 +255,8 @@ reason = "停在 2026-09-22 分代之前的更早版本（该集晚于此文件�
 [[skeleton.drift]]
 episode = "agent-skills"
 path = "video/pnpm-workspace.yaml"
-fingerprint = "a414005bd403"
-reason = "remotion 全家桶追新 4.0.529→4.0.533（2026-10-06，210 换代重制建集时整组追新，npm view 4.0.533 为当日最新）时 pnpm 12.2 自动追加 minimumReleaseAgeExclude 清单（30 个 @remotion/* + remotion 本体共 31 行精确版本），其余段与模板逐字一致；撤销条件=模板吸收该机制或回退 4.0.529"
+fingerprint = "aeaf24f9cd3b"
+reason = "前面跟其余 29 集共用的标准文本逐字节一致，只在末尾多一段 minimumReleaseAgeExclude（30 个 @remotion/* 加 remotion 本体，共 31 条，都钉在 4.0.533）。来历：2026-10-06 重制建集时 remotion 全家桶从 4.0.529 追到当日最新的 4.0.533，pnpm 12.2 因为版本太新自动写进来。现状：4.0.533 早过了发布时间门，2026-12-26 用 pnpm 12.30.1 去掉这段重锁，锁文件一个字节不变，冻结校验也过，留着只是不影响安装。撤销条件=删掉这段清单，回到标准文本"
 
 [[skeleton.drift]]
 episode = "agent-skills"
