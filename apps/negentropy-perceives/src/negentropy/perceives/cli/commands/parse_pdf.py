@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Optional
+from typing import Optional, get_args
 
+from ...core.types import PDFMethod
 from .._output import format_result
 from .._progress import console
 
@@ -12,6 +13,9 @@ try:
     import typer
 except ImportError:
     raise ImportError("CLI dependencies not installed. Install with: uv add typer rich")
+
+# parse-pdf 与 parse-pdfs 共用；逗号后带空格，窄终端按词换行
+METHOD_HELP = "Extraction method: " + ", ".join(get_args(PDFMethod))
 
 
 def _copy_image_assets(result, output: str) -> None:
@@ -130,9 +134,7 @@ def _copy_image_assets(result, output: str) -> None:
 
 def run(
     pdf_source: str = typer.Argument(..., help="PDF source (URL or local file path)"),
-    method: str = typer.Option(
-        "auto", "--method", "-m", help="Extraction method: auto|docling|pymupdf|pypdf"
-    ),
+    method: str = typer.Option("auto", "--method", "-m", help=METHOD_HELP),
     output: Optional[str] = typer.Option(
         None, "--output", "-o", help="Output file path"
     ),

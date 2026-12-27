@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import get_args
 from unittest.mock import AsyncMock, Mock
 
 import click
@@ -16,6 +18,7 @@ from fastmcp.client.transports import FastMCPTransport
 from typer.testing import CliRunner
 
 from negentropy.perceives.cli.app import app
+from negentropy.perceives.core.types import PDFMethod
 from negentropy.perceives.models import ImageAssetModel, PDFResponse
 from negentropy.perceives.sdk import NegentropyPerceivesClient
 from negentropy.perceives.tools import app as server
@@ -182,6 +185,15 @@ def test_help_explains_page_range() -> None:
     result = CliRunner().invoke(app, ["parse-pdf", "--help"])
     assert "exclusive" in result.output
     assert "marker" in result.output  # marker 不支持页码范围
+
+
+@pytest.mark.parametrize("command", ["parse-pdf", "parse-pdfs"])
+def test_help_lists_every_method(command: str) -> None:
+    result = CliRunner().invoke(app, [command, "--help"], env={"COLUMNS": "80"})
+    # 只看 --method 这一段：后面 --page-range 的说明里也提到了 marker
+    shown = re.sub(r"[│\s]+", " ", result.output).split("--output")[0]
+    for method in get_args(PDFMethod):
+        assert re.search(rf"\b{method}\b", shown), (method, shown)
 
 
 def test_output_file_gets_content_and_images(

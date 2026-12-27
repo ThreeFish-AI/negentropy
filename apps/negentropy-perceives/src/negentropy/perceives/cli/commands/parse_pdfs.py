@@ -7,6 +7,7 @@ from typing import Optional
 
 from .._output import format_result
 from .._progress import console
+from .parse_pdf import METHOD_HELP
 
 try:
     import typer
@@ -18,9 +19,7 @@ def run(
     pdf_sources: list[str] = typer.Argument(
         ..., help="PDF sources (URLs or local file paths)"
     ),
-    method: str = typer.Option(
-        "auto", "--method", "-m", help="Extraction method: auto|docling|pymupdf|pypdf"
-    ),
+    method: str = typer.Option("auto", "--method", "-m", help=METHOD_HELP),
     output: Optional[str] = typer.Option(
         None, "--output", "-o", help="Output directory path"
     ),
