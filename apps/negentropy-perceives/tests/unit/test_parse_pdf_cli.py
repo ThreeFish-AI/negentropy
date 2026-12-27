@@ -101,9 +101,10 @@ def test_page_range_is_passed_through(
     assert convert.call_args.kwargs["page_range"] == expected
 
 
-def test_help_says_end_page_is_exclusive() -> None:
+def test_help_explains_page_range() -> None:
     result = CliRunner().invoke(app, ["parse-pdf", "--help"])
     assert "exclusive" in result.output
+    assert "marker" in result.output  # marker 不支持页码范围
 
 
 def test_output_file_gets_content_and_images(

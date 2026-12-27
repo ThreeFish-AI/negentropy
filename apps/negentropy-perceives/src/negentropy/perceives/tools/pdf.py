@@ -52,7 +52,7 @@ async def parse_pdf_to_markdown(
         Field(
             default=None,
             description="""页面范围 [start, end] 用于部分提取。页码从 0 开始计数，结束页不算在内。
-                示例：[0, 10] 提取原文第 1 到 10 页""",
+                示例：[0, 10] 提取原文第 1 到 10 页。marker 不支持页码范围，给了也转全本""",
         ),
     ],
     output_format: Annotated[
@@ -213,7 +213,7 @@ async def parse_pdfs_to_markdown(
         Optional[List[int]],
         Field(
             description="""应用于所有PDF的统一页面范围 [start, end]。如未指定则提取全部页面。页码从 0 开始计数，结束页不算在内。
-                示例：[0, 5] 为所有PDF提取前 5 页""",
+                示例：[0, 5] 为所有PDF提取前 5 页。marker 不支持页码范围，给了也转全本""",
         ),
     ] = None,
     output_format: Annotated[

@@ -404,4 +404,5 @@ class TestPageRangeDescription:
         tool = await app.get_tool(tool_name)
         description = tool.parameters["properties"]["page_range"]["description"]
         assert "结束页不算在内" in description
+        assert "marker 不支持页码范围" in description
         assert example in description

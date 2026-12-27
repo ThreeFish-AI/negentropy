@@ -86,7 +86,7 @@ class ImageAssetModel(BaseModel):
     )
     resource_uri: Optional[str] = Field(
         default=None,
-        description="MCP Resource URI（perceives://pdf/<job_id>/<filename>），跨主机场景下经 resources/read 拉取",
+        description="MCP Resource URI（perceives://pdf/<job_id>/<filename>），跨主机场景下经 resources/read 拉取；引用了却没有文件的占位项为空，读之前要判空",
     )
     width: Optional[int] = Field(default=None, description="图片宽度（像素）")
     height: Optional[int] = Field(default=None, description="图片高度（像素）")
@@ -116,7 +116,11 @@ class PDFResponse(BaseModel):
         description=(
             "随响应透出的图片资产指针列表（filename + image_path + resource_uri）。"
             "图片原字节落盘到 image_path；同时由 tool 层动态注册为 MCP Resource，"
-            "客户端可通过 resource_uri 经 resources/read 跨主机拉取。无图时为 None。"
+            "客户端可通过 resource_uri 经 resources/read 跨主机拉取。"
+            "mineru 的图按正文引用的先后排，正文没引用的放最后；同一张图引用几次就列几次；"
+            "引用了却没有文件的留一项占位，resource_uri 为空，读之前要判空。"
+            "auto 每张图只列一次，不留占位，次序不保证与正文一致。"
+            "无图时为 None；其余 method 暂不提供，恒为 None。"
         ),
     )
     orchestration_info: Optional[Dict[str, Any]] = Field(
