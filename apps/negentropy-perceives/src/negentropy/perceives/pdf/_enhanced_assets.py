@@ -146,7 +146,11 @@ def extract_formulas_dual_path(
     高保真路径：Docling CodeFormula（需安装可选依赖）
     降级路径：PyMuPDF 字体分析 + Unicode→LaTeX 映射
     """
-    if not enhanced_processor:
+    # 所选页面什么都没有就不提取：Docling 读的是整本，会拿别页的公式把空白页填满
+    if not enhanced_processor or not any(
+        doc[i].get_text().strip() or doc[i].get_images() or doc[i].get_drawings()
+        for i in range(start_page, end_page)
+    ):
         return
 
     if DoclingFormulaEnricher.is_available():

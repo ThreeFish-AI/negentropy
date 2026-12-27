@@ -69,7 +69,8 @@ from negentropy.perceives.pipeline.stages.pdf.preprocessing import (
     FitzPreprocessor,
     PyPDFPreprocessor,
 )
-
+from negentropy.perceives.models import EMPTY_BODY_ERROR
+from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
 from negentropy.perceives.pdf.processor import PDFProcessor
 
 
@@ -1193,6 +1194,36 @@ class TestPageRangePastEnd:
         )
         assert result.success is False
         assert "全文共 3 页" in result.error
+
+
+class TestBlankPagesRunNoFormulaModel:
+    """所选页面上什么都没有时不起公式模型：它读的是整本，会拿别页的公式把空白页填成「成功」。"""
+
+    @pytest.mark.asyncio
+    async def test_blank_page_is_not_filled_with_formulas_from_other_pages(
+        self, tmp_path
+    ):
+        path = tmp_path / "blank-first.pdf"
+        doc = fitz.open()
+        doc.new_page()
+        doc.new_page().insert_text((72, 72), "E = mc^2 lives on page two")
+        doc.save(str(path))
+        doc.close()
+
+        with patch(
+            "negentropy.perceives.pdf._enhanced_assets.DoclingFormulaEnricher"
+        ) as enricher:
+            enricher.is_available.return_value = True
+            read = enricher.return_value.get_markdown_with_formulas
+            read.return_value = "$$E = mc^2$$"
+            result = await parse_pdf_to_markdown(
+                str(path), method="pymupdf", page_range=[0, 1]
+            )
+
+        assert (result.success, result.error) == (False, EMPTY_BODY_ERROR), (
+            result.content
+        )
+        read.assert_not_called()
 
 
 class TestSmartEmptyBody:

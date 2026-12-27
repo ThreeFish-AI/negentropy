@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### 🔧 修复
 
+- **空白页不再被别页的公式「填满」** — `pymupdf`、`pypdf` 路径的 Docling 公式提取读的是整本 PDF，选到空白页时会交回别页的公式并报成功。所选页面上没有文字、图片、线条时现在不跑公式提取，按正文为空处理。
 - **`image_assets` 的说明对上了实际行为** — 清单怎么排、有没有占位按实际转换的引擎算（`auto` 降级到 `mineru` 时同 `mineru`）；图全没落盘时整个字段是 `None`。只改说明，行为没变。
 - **`parse-pdf`、`parse-pdfs` 的 `--method` 说明列全了引擎** — 以前漏了 `mineru`、`marker`、`smart`；现在直接取自 `PDFMethod`，不会再漏。
 - **`--method smart` 的页码不再多减一** — 编排器的预扫描、PyMuPDF、pypdf 三处把从 0 起的页码又减了 1，要第 2 页会带上第 1 页。现在跟全工程一致：从 0 起，结束页不算在内。
