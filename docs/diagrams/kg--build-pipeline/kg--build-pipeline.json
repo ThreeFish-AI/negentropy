@@ -1,0 +1,225 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Wiki 知识图谱：graph.json 从文章目录到浏览器",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/wiki/kg--build-pipeline.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "database": {
+          "label": "文件"
+        },
+        "backend": {
+          "label": "生成与读取"
+        },
+        "frontend": {
+          "label": "页面与组件"
+        },
+        "security": {
+          "label": "停下"
+        },
+        "messagebus": {
+          "label": "空图提示"
+        },
+        "external": {
+          "label": "读者"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "gen",
+      "label": "生成内容包"
+    },
+    {
+      "id": "wiki",
+      "label": "negentropy-wiki 构建"
+    },
+    {
+      "id": "browser",
+      "label": "浏览器"
+    },
+    {
+      "id": "stop",
+      "label": "没有图谱时",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "snapshot",
+    "copy",
+    "pack",
+    "read",
+    "page",
+    "render",
+    "reader"
+  ],
+  "nodes": [
+    {
+      "id": "snapshot",
+      "lane": "gen",
+      "icon": "doc",
+      "type": "database",
+      "label": "graph.json",
+      "sublabel": "文章目录里的快照"
+    },
+    {
+      "id": "copy",
+      "lane": "gen",
+      "type": "backend",
+      "label": "原样复制",
+      "sublabel": "export_wiki_files.py"
+    },
+    {
+      "id": "pack",
+      "lane": "gen",
+      "icon": "doc",
+      "type": "database",
+      "label": "内容包里的图谱",
+      "sublabel": "publications/<slug>/"
+    },
+    {
+      "id": "read",
+      "lane": "wiki",
+      "type": "backend",
+      "label": "读图谱",
+      "sublabel": "content-source.ts"
+    },
+    {
+      "id": "page",
+      "lane": "wiki",
+      "type": "frontend",
+      "label": "图谱页",
+      "sublabel": "[pubSlug]/graph/page.tsx"
+    },
+    {
+      "id": "render",
+      "lane": "browser",
+      "type": "frontend",
+      "label": "WikiGraphRenderer",
+      "sublabel": "默认 d3-force，另有 4 种"
+    },
+    {
+      "id": "reader",
+      "lane": "browser",
+      "icon": "person",
+      "type": "external",
+      "label": "读者",
+      "sublabel": "拖拽、缩放、换渲染器"
+    },
+    {
+      "id": "article",
+      "lane": "browser",
+      "type": "frontend",
+      "label": "文章页",
+      "sublabel": "entry_slugs 的第一篇"
+    },
+    {
+      "id": "halt",
+      "lane": "stop",
+      "icon": "stop",
+      "type": "security",
+      "label": "停止生成",
+      "sublabel": "缺了 graph.json"
+    },
+    {
+      "id": "empty",
+      "lane": "stop",
+      "icon": "neutral",
+      "type": "messagebus",
+      "label": "空图提示",
+      "sublabel": "暂未构建知识图谱"
+    }
+  ],
+  "edges": [
+    {
+      "id": "snapshot-copy",
+      "from": "snapshot",
+      "to": "copy",
+      "label": "发布时",
+      "variant": "emphasis"
+    },
+    {
+      "id": "copy-pack",
+      "from": "copy",
+      "to": "pack",
+      "label": "不改内容",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pack-read",
+      "from": "pack",
+      "to": "read",
+      "label": "next build",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read-page",
+      "from": "read",
+      "to": "page",
+      "label": "节点和边",
+      "variant": "emphasis"
+    },
+    {
+      "id": "page-render",
+      "from": "page",
+      "to": "render",
+      "label": "props 下传",
+      "variant": "emphasis"
+    },
+    {
+      "id": "render-reader",
+      "from": "render",
+      "to": "reader",
+      "label": "交互渲染",
+      "variant": "emphasis"
+    },
+    {
+      "id": "copy-halt",
+      "from": "copy",
+      "to": "halt",
+      "label": "文件不存在",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "page-empty",
+      "from": "page",
+      "to": "empty",
+      "label": "status 是 no_kg",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "reader-article",
+      "from": "reader",
+      "to": "article",
+      "label": "点节点",
+      "variant": "default",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "为什么缺文件要停",
+      "items": [
+        "前端遇到缺文件会静默显示空图，不报错，发布后才会被发现。"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "确实没有图谱",
+      "items": [
+        "在 graph.json 里写 {\"status\": \"no_kg\"}，照常发布。"
+      ]
+    }
+  ]
+}

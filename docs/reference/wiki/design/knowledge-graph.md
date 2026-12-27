@@ -8,6 +8,8 @@ title: "Wiki 知识图谱（按 Publication 切片发布）"
 
 将后端 [`negentropy`](../../../../apps/negentropy) Knowledge 模块构造的知识图谱（KG）按 **Wiki Publication 维度**切片，发布到 [`negentropy-wiki`](../../../../apps/negentropy-wiki) SSG 站点，让用户在 Wiki 浏览文档的同时，能查看这些文档所涉及的实体与关系。
 
+> **站点上的图谱数据从哪来**：发布时原样取文章目录里的 `graph.json`，它是一份已经切好的快照，不连数据库现算（见 [部署指引 §3.3](../deployment.md#33-文章目录的格式)）。下文的切片算法与 API 契约描述主站后端这一侧，产出的结构与 `graph.json` 相同。
+
 ### 核心约束（与设计取向）
 
 | 约束              | 含义                                          | 落地策略                                                                               |
@@ -19,7 +21,7 @@ title: "Wiki 知识图谱（按 Publication 切片发布）"
 
 ## 数据流（与现有 Markdown 发布完全同构）
 
-![Wiki 知识图谱构建管线：后端发布 Publication 后由 WikiExportService 直连 PG 做 SQL 切片并烘焙 graph.json 静态内容包，negentropy-wiki 在 SSG 构建期经 content-source.ts 读取、以 props 下传 WikiGraphRenderer（默认 Sigma WebGL + ForceAtlas2）在浏览器渲染，publish 另经 trigger_wiki_redeploy 旁路通知云端 CI 导出重建。](../../../assets/architecture/wiki/kg--build-pipeline-dark.png)
+![Wiki 知识图谱构建管线：文章目录里的 graph.json 在生成内容包时原样复制进内容包，缺了就停；negentropy-wiki 构建时经 content-source.ts 读取，以 props 下传给 WikiGraphRenderer，由它在浏览器里渲染（默认 d3-force，另有 4 种可换），点节点跳到对应文章；status 是 no_kg 时页面显示空图提示。](../../../assets/architecture/wiki/kg--build-pipeline-dark.png)
 
 > 图源（可 diff 文本）：[`kg--build-pipeline.mmd`](../../../assets/mermaid/wiki/kg--build-pipeline.mmd) · 交互版（下载到本地打开）：[`kg--build-pipeline.html`](../../../assets/architecture/wiki/kg--build-pipeline.html)
 

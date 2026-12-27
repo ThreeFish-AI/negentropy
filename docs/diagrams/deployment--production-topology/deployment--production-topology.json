@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Wiki 生产拓扑：只靠文件，从内容到上线",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/wiki/deployment--production-topology.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "database": {
+          "label": "文件"
+        },
+        "backend": {
+          "label": "脚本与构建"
+        },
+        "cloud": {
+          "label": "线上与自己的托管"
+        },
+        "frontend": {
+          "label": "本地预览"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 92,
+    "gapY": 58
+  },
+  "components": [
+    {
+      "id": "library",
+      "icon": "doc",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ],
+      "type": "database",
+      "label": "文章目录",
+      "sublabel": "WIKI_LIBRARY_DIR"
+    },
+    {
+      "id": "gen",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ],
+      "type": "backend",
+      "label": "检查并生成",
+      "sublabel": "export_wiki_files.py"
+    },
+    {
+      "id": "content",
+      "icon": "doc",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ],
+      "type": "database",
+      "label": "content/",
+      "sublabel": "发布边界 · 不入 git"
+    },
+    {
+      "id": "docs",
+      "icon": "doc",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ],
+      "type": "database",
+      "label": "docs/",
+      "sublabel": "已提交并推送的文档"
+    },
+    {
+      "id": "build",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ],
+      "type": "backend",
+      "label": "构建站点",
+      "sublabel": "next build · pagefind"
+    },
+    {
+      "id": "host",
+      "row": 1,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ],
+      "type": "cloud",
+      "label": "自己的托管",
+      "sublabel": "Docker · nginx · CDN"
+    },
+    {
+      "id": "out",
+      "icon": "doc",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ],
+      "type": "database",
+      "label": "out/",
+      "sublabel": "静态页面与搜索索引"
+    },
+    {
+      "id": "preview",
+      "row": 2,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ],
+      "type": "frontend",
+      "label": "本地预览",
+      "sublabel": "serve out/ · :3092"
+    },
+    {
+      "id": "publish",
+      "row": 3,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ],
+      "type": "backend",
+      "label": "推送站点",
+      "sublabel": "publish-wiki-pages.sh"
+    },
+    {
+      "id": "pages",
+      "row": 3,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ],
+      "type": "cloud",
+      "label": "GitHub Pages",
+      "sublabel": "threefish-ai.github.io"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "一份仓库克隆：除临时目录外只写这里",
+      "wraps": [
+        "docs",
+        "gen",
+        "content",
+        "build",
+        "out",
+        "publish"
+      ],
+      "pad": 34
+    }
+  ],
+  "connections": [
+    {
+      "id": "library-gen",
+      "from": "library",
+      "to": "gen",
+      "label": "文章、图、图谱",
+      "variant": "emphasis"
+    },
+    {
+      "id": "docs-gen",
+      "from": "docs",
+      "to": "gen",
+      "label": "文章和图",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gen-content",
+      "from": "gen",
+      "to": "content",
+      "label": "全部通过才写",
+      "variant": "emphasis"
+    },
+    {
+      "id": "content-build",
+      "from": "content",
+      "to": "build",
+      "label": "构建只读它",
+      "variant": "emphasis"
+    },
+    {
+      "id": "build-out",
+      "from": "build",
+      "to": "out",
+      "label": "输出",
+      "variant": "emphasis"
+    },
+    {
+      "id": "out-publish",
+      "from": "out",
+      "to": "publish",
+      "label": "整份站点",
+      "variant": "emphasis"
+    },
+    {
+      "id": "publish-pages",
+      "from": "publish",
+      "to": "pages",
+      "label": "备份后推送",
+      "variant": "emphasis"
+    },
+    {
+      "id": "out-preview",
+      "from": "out",
+      "to": "preview",
+      "label": "本机打开"
+    },
+    {
+      "id": "out-host",
+      "from": "out",
+      "to": "host",
+      "label": "打包或上传"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "不连数据库，不装后端",
+      "items": [
+        "生成只读文件，构建只认 content/，运行时没有 Node 和后端。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "图片跟着站点走",
+      "items": [
+        "文章目录的图上线到 /assets/，docs/ 的图到 /assets/repo/，线上不从 GitHub raw 取图。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "检查没通过，什么都不动",
+      "items": [
+        "缺图、缺标题、网址撞车时直接停，上一次的 content/ 原样留着。"
+      ]
+    }
+  ]
+}

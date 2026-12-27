@@ -49,7 +49,7 @@
 - [人机交互转录 UI（Routine × Studio 统一架构）](../concepts/subsystems/041-human-machine-interaction-transcript.md) — 回合制转录渲染器（`TranscriptItemsView` + `TranscriptPolicy`）统一 Routine Iterations Full View 与 Home/Studio 中栏对话；语义重映射（Routine 人=一核五翼 / 机=Claude Code；Studio 人=用户 / 机=一核五翼+Claude Code）、机制 vs 策略正交分解、`TranscriptItem` 视图模型与 per-agent 归因映射 · [实操手册](../concepts/user-guide/transcript-view.md) — 两处「人机交互」界面的实操指引（左右分栏语义 / 工具卡展开 / 思考引用 / 节点选中搜索 / FAQ）
 - [Skills](../concepts/design/skills.md)
 - [Negentropy Wiki Ops](../reference/wiki/ops.md)
-- [Wiki 独立部署与内容同步](../reference/wiki/deployment.md) — 纯静态 wiki 独立部署（Docker / 静态托管）+ 本地主站 Catalog 内容同步到远程 wiki 的 step-by-step 指引；含「本地 publish 自动发布到 GitHub Pages」（图片烘焙自包含 + 后端 spawn `publish-wiki-pages.sh` + buildId 幂等）
+- [Wiki 独立部署与内容同步](../reference/wiki/deployment.md) — 纯静态 wiki 的部署（Docker / 静态托管 / GitHub Pages）与内容发布：文章目录（`WIKI_LIBRARY_DIR`）的格式、从文件生成 `content/`（不连数据库）、`publish-wiki-pages.sh` 的演练与推送、六种会停的情况、回滚、环境变量
 - [Wiki 知识图谱（按 Publication 切片发布）](../reference/wiki/design/knowledge-graph.md)
 - [Agents at Wiki —— 浏览器回归验证报告](../reference/wiki/reports/agents-validation.md) — 一主五翼 6 Agents 嵌入 wiki 的端到端验证
 - [Engineering Changelog](../concepts/operations/engineering-changelog.md)
