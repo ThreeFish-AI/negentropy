@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, TypeVar
@@ -40,20 +40,14 @@ def structured_reply(reply: Any, model: type[_Model]) -> _Model:
     return model.model_validate(reply.structured_content)
 
 
-async def fetch_images(
-    client: Any, response: PDFResponse
-) -> tuple[dict[str, bytes], list[str]]:
-    """趁连接开着把图取回来，返回（取到的 名字→内容, 没取到的名字）。
+async def fetch_images(client: Any, response: PDFResponse) -> dict[str, bytes]:
+    """趁连接开着把图取回来，返回取到的 名字→内容。
 
     对方给的本机路径一律不读；文件名也不可信，只取最后一段，而且得是图片名。
     """
-    from ..markdown.image_ref_normalizer import referenced_image_names
-
     fetched: dict[str, bytes] = {}
-    wanted: list[str] = []
     for asset in response.image_assets or []:
         name = Path(asset.filename).name
-        wanted.append(name)
         if name in fetched or not asset.resource_uri:
             continue
         if Path(name).suffix.lower() not in IMAGE_SUFFIXES:
@@ -64,20 +58,18 @@ async def fetch_images(
         except Exception as exc:  # 一张取不到不耽误其余的，最后点名
             typer.secho(f"取图失败 {name}：{exc}", fg="yellow", err=True)
 
-    wanted += referenced_image_names(response.content or "")
-    return fetched, [n for n in dict.fromkeys(wanted) if n and n not in fetched]
+    return fetched
 
 
-def write_images(images: dict[str, bytes], missing: list[str], output: str) -> None:
-    """图写到 ``-o`` 旁边的 ``images/``；没取到的逐个点名。"""
+def write_images(
+    images: dict[str, bytes], output: str, claim: Callable[[str, bytes], str]
+) -> dict[str, str]:
+    """图写到 ``-o`` 旁边的 ``images/``，返回 原名→落盘名。"""
+    placed: dict[str, str] = {}
     if images:
         directory = Path(output).resolve().parent / "images"
         directory.mkdir(parents=True, exist_ok=True)
         for name, data in images.items():
-            (directory / name).write_bytes(data)
-    if missing:
-        typer.secho(
-            f"这些图没取到，正文里引用它们的地方打不开：{', '.join(missing)}",
-            fg="yellow",
-            err=True,
-        )
+            placed[name] = claim(name, data)
+            (directory / placed[name]).write_bytes(data)
+    return placed

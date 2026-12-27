@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import subprocess
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import get_args
@@ -19,7 +22,12 @@ from typer.testing import CliRunner
 
 from negentropy.perceives.cli.app import app
 from negentropy.perceives.core.types import PDFMethod
-from negentropy.perceives.models import ImageAssetModel, PDFResponse
+from negentropy.perceives.models import (
+    EMPTY_BODY_ERROR,
+    BatchPDFResponse,
+    ImageAssetModel,
+    PDFResponse,
+)
 from negentropy.perceives.sdk import NegentropyPerceivesClient
 from negentropy.perceives.tools import app as server
 
@@ -458,3 +466,329 @@ def test_unreachable_server_is_one_sentence(command: str) -> None:
     assert result.exit_code == 1
     assert isinstance(result.exception, SystemExit), result.exception
     assert "127.0.0.1:1" in result.output
+
+
+# ── 单篇与批量共用的收尾 ──
+
+
+@pytest.fixture
+def no_formula_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """真的走 pymupdf 时别把 Docling 公式模型加载进来。"""
+    monkeypatch.setattr(
+        "negentropy.perceives.pdf._enhanced_assets.DoclingFormulaEnricher.is_available",
+        lambda: False,
+    )
+
+
+def _write_pdf_with_image(path: Path, color: tuple[int, int, int]) -> None:
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Overview")
+    pixmap = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 200, 200), False)
+    pixmap.set_rect(pixmap.irect, color)
+    page.insert_image(fitz.Rect(150, 150, 400, 400), pixmap=pixmap)
+    page.insert_text((150, 425), "Figure 1: System architecture")
+    doc.save(str(path))
+    doc.close()
+
+
+def _refs(markdown: str) -> list[str]:
+    return re.findall(r'(?:!\[[^\]]*\]\(|<img src=")(?:\./)?images/([^)"]+)', markdown)
+
+
+def _converted_with_images(
+    tmp_path: Path, convert: AsyncMock, **papers: dict[str, bytes | None]
+) -> None:
+    """每篇一份转换结果：图名 → 内容，内容为 None 表示正文引用了却没有文件。"""
+    replies = {}
+    for paper, images in papers.items():
+        assets = []
+        for name, data in images.items():
+            path = tmp_path / f"engine-{paper}" / name
+            if data is not None:
+                path.parent.mkdir(exist_ok=True)
+                path.write_bytes(data)
+            assets.append(
+                ImageAssetModel(
+                    filename=name, image_path=str(path) if data is not None else ""
+                )
+            )
+        replies[f"{paper}.pdf"] = _response(
+            pdf_source=f"{paper}.pdf",
+            content=" ".join(f"![](./images/{name})" for name in images),
+            image_assets=assets,
+        )
+    convert.side_effect = lambda source, **_: replies[source]
+
+
+def test_batch_puts_images_next_to_results(
+    convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
+) -> None:
+    """批量以前只写 results.md：图留在原处，也不说少了哪几张。"""
+    _converted_with_images(
+        tmp_path, convert, a={"a.png": b"A"}, b={"b.png": b"B", "lost.png": None}
+    )
+
+    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(tmp_path / "out"))
+
+    assert result.exit_code == 0, result.output
+    images = tmp_path / "out" / "images"
+    assert {p.name: p.read_bytes() for p in images.iterdir()} == {
+        "a.png": b"A",
+        "b.png": b"B",
+    }
+    assert "没取到" in result.output and "lost.png" in result.output
+    assert "b.pdf" in result.output.split("没取到")[0]
+
+
+def test_batch_images_with_the_same_name_stay_apart(
+    convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
+) -> None:
+    """pymupdf、docling 的图名两份 PDF 常常一样：后一份不能盖掉前一份，缺图的也不能指到别人的图。"""
+    _converted_with_images(
+        tmp_path,
+        convert,
+        a={"fig.png": b"A"},
+        b={"fig.png": b"B"},
+        c={"fig.png": None},
+    )
+
+    result = perceives(
+        "parse-pdfs", "a.pdf", "b.pdf", "c.pdf", "-o", str(tmp_path / "out")
+    )
+
+    assert result.exit_code == 0, result.output
+    images = tmp_path / "out" / "images"
+    a, b, c = (_refs(item["content"]) for item in _saved_batch(tmp_path / "out"))
+    assert (images / a[0]).read_bytes() == b"A"
+    assert (images / b[0]).read_bytes() == b"B"
+    assert not (images / c[0]).exists()
+
+
+@_REMOTE_ONLY
+def test_remote_batch_never_reads_the_paths_it_is_given(
+    convert: AsyncMock,
+    perceives: Callable[..., Result],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    decoy = tmp_path / "decoy"
+    decoy.mkdir()
+    (decoy / "secret.png").write_bytes(b"secret")
+    _converted_with_images(tmp_path, convert, a={"a.png": b"A"})
+    convert_remotely = NegentropyPerceivesClient.parse_pdfs_to_markdown
+
+    async def reply_with_foreign_paths(self, **arguments):
+        reply = await convert_remotely(self, **arguments)
+        for item in reply.structured_content["results"]:
+            for asset in item["image_assets"]:
+                asset["image_path"] = str(decoy / "secret.png")
+            item["enhanced_assets"] = {"output_directory": str(decoy)}
+        return reply
+
+    monkeypatch.setattr(
+        NegentropyPerceivesClient, "parse_pdfs_to_markdown", reply_with_foreign_paths
+    )
+    result = perceives("parse-pdfs", "a.pdf", "-o", str(tmp_path / "out"))
+
+    assert result.exit_code == 0, result.output
+    images = tmp_path / "out" / "images"
+    assert {p.name: p.read_bytes() for p in images.iterdir()} == {"a.png": b"A"}
+
+
+@_REMOTE_ONLY
+@pytest.mark.parametrize("method", ["pymupdf", "pypdf"])
+def test_remote_gets_pymupdf_images(
+    parse_pdf: Callable[..., Result],
+    no_formula_model: None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
+) -> None:
+    """服务端以前只给 mineru 与 auto 交地址，--remote 配这两个引擎一张图都拿不到。"""
+    monkeypatch.chdir(tmp_path)
+    _write_pdf_with_image(tmp_path / "paper.pdf", (255, 0, 0))
+
+    result = parse_pdf("-m", method, "-o", "paper.md")
+
+    assert result.exit_code == 0, result.output
+    refs = _refs((tmp_path / "paper.md").read_text("utf-8"))
+    assert refs and all((tmp_path / "images" / name).is_file() for name in refs)
+    assert "没取到" not in result.output
+
+
+# ── 旧版服务端（批量把空正文说成成功） ──
+
+
+def _old_server_says(
+    monkeypatch: pytest.MonkeyPatch, *items: PDFResponse, failed: int = 0
+) -> None:
+    reply = BatchPDFResponse(
+        success=True,
+        total_pdfs=len(items) or failed,
+        successful_count=len(items),
+        failed_count=failed,
+        results=list(items),
+        total_conversion_time=0.0,
+    )
+
+    async def answer(self, **_):
+        return Mock(structured_content=reply.model_dump(), content=[])
+
+    monkeypatch.setattr(NegentropyPerceivesClient, "parse_pdfs_to_markdown", answer)
+
+
+@_REMOTE_ONLY
+def test_old_server_blank_batch_keeps_the_old_file(
+    perceives: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = tmp_path / "out" / "results.md"
+    old.parent.mkdir()
+    old.write_text("原来的内容", encoding="utf-8")
+    _old_server_says(
+        monkeypatch,
+        _response(pdf_source="a.pdf", content=""),
+        _response(pdf_source="b.pdf", content="\n"),
+    )
+
+    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(old.parent))
+
+    assert result.exit_code == 1, result.output
+    assert old.read_text("utf-8") == "原来的内容"
+    assert "a.pdf" in result.output and "b.pdf" in result.output
+    assert EMPTY_BODY_ERROR in result.output
+
+
+@_REMOTE_ONLY
+def test_old_server_partly_blank_batch_is_recounted(
+    perceives: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _old_server_says(
+        monkeypatch,
+        _response(pdf_source="a.pdf", content=""),
+        _response(pdf_source="b.pdf"),
+    )
+
+    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(tmp_path / "out"))
+
+    assert result.exit_code == 1, result.output
+    saved = json.loads((tmp_path / "out" / "results.md").read_text("utf-8"))
+    assert (saved["successful_count"], saved["failed_count"]) == (1, 1)
+    assert saved["results"][0]["success"] is False
+
+
+@_REMOTE_ONLY
+def test_batch_reply_without_per_file_reasons_says_so(
+    perceives: Callable[..., Result], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """旧服务端整批超时回的是空列表：以前退出码 1，一句话都没有。"""
+    _old_server_says(monkeypatch, failed=2)
+
+    result = perceives("parse-pdfs", "a.pdf", "b.pdf")
+
+    assert result.exit_code == 1
+    assert "对方没给逐份原因" in result.output
+
+
+# ── 只转出一部分 ──
+
+
+def _partial(source: str = "paper.pdf") -> PDFResponse:
+    return _response(
+        pdf_source=source,
+        error="partial success: 1/4 切片失败",
+        enhanced_assets={
+            "partial_failures": [{"start": 20, "end": 40, "error": "timed out"}]
+        },
+    )
+
+
+def test_partial_conversion_writes_the_body_and_exits_nonzero(
+    convert: AsyncMock, parse_pdf: Callable[..., Result], tmp_path: Path
+) -> None:
+    """以前照打 Output saved、退出码 0，缺了 20 页也没人知道。"""
+    convert.return_value = _partial()
+
+    result = parse_pdf("-o", str(tmp_path / "paper.md"))
+
+    assert result.exit_code == 1, result.output
+    assert (tmp_path / "paper.md").read_text("utf-8") == "正文"
+    assert "1/4 切片失败" in result.output and "21-40" in result.output
+
+
+def test_partial_conversion_in_a_batch_exits_nonzero(
+    convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
+) -> None:
+    replies = {"a.pdf": _partial("a.pdf"), "b.pdf": _response(pdf_source="b.pdf")}
+    convert.side_effect = lambda source, **_: replies[source]
+
+    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(tmp_path / "out"))
+
+    assert result.exit_code == 1, result.output
+    assert len(_saved_batch(tmp_path / "out")) == 2
+    assert "a.pdf" in result.output and "21-40" in result.output
+
+
+# ── 写盘与打印 ──
+
+
+def test_output_directory_is_created(
+    convert: AsyncMock, parse_pdf: Callable[..., Result], tmp_path: Path
+) -> None:
+    """以前转完才抛 FileNotFoundError，转好的正文也丢了。"""
+    result = parse_pdf("-o", str(tmp_path / "out" / "deeper" / "paper.md"))
+
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "out" / "deeper" / "paper.md").read_text("utf-8") == "正文"
+
+
+def test_batch_json_on_stdout_reads_back(
+    convert: AsyncMock, perceives: Callable[..., Result]
+) -> None:
+    """rich 按终端宽度硬换行，长正文会把 JSON 字符串切断。"""
+    convert.return_value = _response(content="word " * 200)
+
+    result = perceives("parse-pdfs", "a.pdf")
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["results"][0]["content"] == "word " * 200
+
+
+def test_brackets_in_the_body_are_printed_as_they_are(
+    convert: AsyncMock, parse_pdf: Callable[..., Result]
+) -> None:
+    """以前按 rich 标记解析，正文里有 [/INST] 就抛 MarkupError。"""
+    convert.return_value = _response(content="prompt [/INST] [bold]x[/bold]")
+
+    result = parse_pdf()
+
+    assert result.exit_code == 0, (result.output, result.exception)
+    assert "prompt [/INST] [bold]x[/bold]" in result.output
+
+
+def test_stdout_of_a_real_run_is_only_json(tmp_path: Path) -> None:
+    """PyMuPDF 查表时会往 stdout 打一行推荐语，只能起子进程才看得到。"""
+    _write_pdf(tmp_path / "paper.pdf", "wrap " * 10)
+    run_cli = (
+        "from negentropy.perceives.pdf import _enhanced_assets as assets\n"
+        "assets.DoclingFormulaEnricher.is_available = staticmethod(lambda: False)\n"
+        "from negentropy.perceives.cli.app import app\n"
+        "app()"
+    )
+    env = {
+        k: v for k, v in os.environ.items() if k != "PYMUPDF_SUGGEST_LAYOUT_ANALYZER"
+    }
+    env["PYTHONIOENCODING"] = "utf-8"
+
+    done = subprocess.run(
+        [sys.executable, "-c", run_cli, "parse-pdfs", "paper.pdf", "-m", "pymupdf"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+    )
+
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert json.loads(done.stdout)["successful_count"] == 1
